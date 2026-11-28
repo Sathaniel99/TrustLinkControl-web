@@ -1,0 +1,45 @@
+import { create } from 'zustand';
+
+export type AppTheme = 'dark' | 'light';
+
+const STORAGE_KEY = 'airdroid-theme';
+
+function readTheme(): AppTheme {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === 'light' ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
+
+/** Aplica el tema al documento; también lo usa el script inicial de index.html. */
+export function applyTheme(theme: AppTheme) {
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  root.classList.toggle('dark', theme === 'dark');
+}
+
+interface ThemeState {
+  theme: AppTheme;
+  setTheme: (theme: AppTheme) => void;
+  toggleTheme: () => void;
+}
+
+export const useThemeStore = create<ThemeState>((set, get) => ({
+  theme: readTheme(),
+  setTheme: (theme) => {
+    applyTheme(theme);
+    try {
+      localStorage.setItem(STORAGE_KEY, theme);
+    } catch {
+      /* el tema sigue funcionando sin persistencia */
+    }
+    set({ theme });
+  },
+  toggleTheme: () => get().setTheme(get().theme === 'dark' ? 'light' : 'dark'),
+}));
+
+/** Sincroniza el DOM con el valor persistido antes del primer render de React. */
+export function initTheme() {
+  applyTheme(useThemeStore.getState().theme);
+}

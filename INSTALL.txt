@@ -1,0 +1,3 @@
+
+https://www.shadcn.io/background
+npx shadcn@latest add "https://www.shadcn.io/r/aurora.json?token=ebb417a6a2c5177afe68a1cd464dd5e1a0fb2f7aa303355e88c566f5fd557aa7"

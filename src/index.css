@@ -1,0 +1,107 @@
+@import "tw-animate-css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --background: #0b1020;
+    --foreground: #e9edf5;
+    --panel-glow: #131c30;
+
+    --card: #111827;
+    --card-foreground: #e9edf5;
+
+    --popover: #111827;
+    --popover-foreground: #e9edf5;
+
+    --primary: #5c7cba;
+    --primary-foreground: #ffffff;
+
+    --secondary: #192234;
+    --secondary-foreground: #e9edf5;
+
+    --muted: #192234;
+    --muted-foreground: #9aa6b8;
+
+    --accent: #192234;
+    --accent-foreground: #e9edf5;
+
+    --destructive: #dc4c4c;
+    --destructive-foreground: #ffffff;
+
+    --border: #293344;
+    --input: #1a2435;
+    --ring: #8ba9df;
+
+    --radius: 0.875rem;
+
+    --chart-1: #5c7cba;
+    --chart-2: #7ba8f4;
+    --chart-3: #b59af4;
+    --chart-4: #e8bc70;
+    --chart-5: #e99c69;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #app {
+    @apply min-h-full;
+  }
+
+  body {
+    @apply bg-background font-sans text-base text-foreground antialiased;
+    margin: 0;
+  }
+
+  .dark {
+    color-scheme: dark;
+  }
+
+  /* Tema global del panel y del escritorio (airdroid-theme). */
+  :root[data-theme='light'] {
+    color-scheme: light;
+    --background: #f4f7fb;
+    --foreground: #182233;
+    --panel-glow: #dbe6f7;
+
+    --card: #ffffff;
+    --card-foreground: #182233;
+
+    --popover: #ffffff;
+    --popover-foreground: #182233;
+
+    --primary: #3b66b5;
+    --primary-foreground: #ffffff;
+
+    --secondary: #e8edf5;
+    --secondary-foreground: #182233;
+
+    --muted: #eef2f8;
+    --muted-foreground: #5d6b80;
+
+    --accent: #e8edf5;
+    --accent-foreground: #182233;
+
+    --destructive: #d64545;
+    --destructive-foreground: #ffffff;
+
+    --border: #d7dfeb;
+    --input: #e4eaf3;
+    --ring: #6f92cf;
+
+    --chart-1: #3b66b5;
+    --chart-2: #3d82d8;
+    --chart-3: #8259c9;
+    --chart-4: #c68b2c;
+    --chart-5: #d17446;
+  }
+}

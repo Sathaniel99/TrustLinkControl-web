@@ -1,0 +1,49 @@
+import { useCallback, useEffect, useState } from 'react';
+import { fetchDeviceEvents, fetchRemoteSessions, type DeviceEventRecord } from '@/lib/deviceApi';
+import { deviceSocket } from '@/lib/ws';
+import { useFamilyStore } from '@/store/family';
+
+export function useDeviceEvents(deviceId?: string | null) {
+  const [events, setEvents] = useState<DeviceEventRecord[]>([]);
+
+  const refresh = useCallback(async () => {
+    if (!deviceId) {
+      setEvents([]);
+      return;
+    }
+    try {
+      setEvents(await fetchDeviceEvents(deviceId));
+    } catch {
+      setEvents([]);
+    }
+  }, [deviceId]);
+
+  useEffect(() => {
+    void refresh();
+    const off = deviceSocket.on((message) => {
+      if (message.type === 'event' && message.device_id === deviceId) void refresh();
+    });
+    return () => { off(); };
+  }, [deviceId, refresh]);
+
+  return { events, refresh };
+}
+
+export function useRemoteSessions() {
+  const sessions = useFamilyStore((state) => state.sessions);
+  const setSessions = useFamilyStore((state) => state.setSessions);
+
+  const refresh = useCallback(async () => {
+    try {
+      setSessions(await fetchRemoteSessions());
+    } catch {
+      setSessions([]);
+    }
+  }, [setSessions]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  return { sessions, refresh };
+}
