@@ -1,9 +1,9 @@
 import axios from 'axios';
 import { useAuthStore } from '../store/auth';
 
-// En producción el panel se sirve desde el mismo dominio que la API, así que
-// una URL relativa evita tener que recompilar el front con la URL pública.
-// VITE_API_BASE sigue disponible para despliegues separados.
+// El panel usa el servidor configurado en .env (por defecto, el despliegue
+// compartido de Websson). Si VITE_API_BASE está vacío, las rutas relativas
+// apuntan al mismo dominio que sirve el panel.
 const baseURL = import.meta.env.VITE_API_BASE || '';
 
 export const api = axios.create({

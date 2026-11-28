@@ -37,9 +37,24 @@ Todas las vistas autenticadas comparten la misma plantilla (`DashboardLayout`): 
 ## Estilos
 Todo el frontend usa utilidades de TailwindCSS; no hay clases CSS artesanales en `index.css` (solo directivas, variables de tema y estilos base). La tipografía es Geist (y Geist Mono para identificadores), con una escala base de 16 px y tamaños de la paleta de Tailwind para mantener jerarquía y legibilidad.
 
-## Variables
-VITE_API_BASE=http://localhost:8080
-VITE_WS_BASE=ws://localhost:8080
+## Variables de entorno
+La plantilla `.env.example` ya apunta al servidor compartido. Para empezar:
+
+```powershell
+copy .env.example .env
+npm.cmd install
+npm.cmd run dev
+```
+
+```dotenv
+VITE_API_BASE=https://bl8jkvw3-express-airdroid-server.apps-2.websson.cloud
+VITE_WS_BASE=wss://bl8jkvw3-express-airdroid-server.apps-2.websson.cloud
+VITE_TURN_URL=
+VITE_TURN_USERNAME=
+VITE_TURN_CREDENTIAL=
+```
+
+Abre `http://localhost:5173` (el servidor permite ese origen por CORS). Para trabajar contra un servidor local, cambia las dos primeras variables por `http://127.0.0.1:8080` y `ws://127.0.0.1:8080`.
 
 ## Comandos
 - `npm.cmd run dev` — servidor de desarrollo

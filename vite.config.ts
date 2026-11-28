@@ -12,15 +12,17 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
-    // El panel usa URLs relativas; en desarrollo las enviamos al servidor local.
+    // Fallback para URLs relativas: el servidor compartido de Websson.
+    // Las variables VITE_API_BASE / VITE_WS_BASE de .env tienen prioridad.
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8080',
+        target: 'https://bl8jkvw3-express-airdroid-server.apps-2.websson.cloud',
         changeOrigin: true,
       },
       '/ws': {
-        target: 'ws://127.0.0.1:8080',
+        target: 'wss://bl8jkvw3-express-airdroid-server.apps-2.websson.cloud',
         ws: true,
+        changeOrigin: true,
       },
     },
   },

@@ -20,9 +20,9 @@ type Waiter = {
 const RESPONSE_TYPES = new Set(['response', 'file-chunk', 'webrtc', 'webrtc-answer', 'webrtc-ice', 'error']);
 
 /**
- * En producción se usa el mismo host que sirve el panel (wss:// si hay TLS).
- * En desarrollo, Vite redirige /ws al servidor local; VITE_WS_BASE sigue
- * permitiendo un despliegue con API en otro dominio.
+ * VITE_WS_BASE apunta al servidor compartido de Websson. Si está vacío se
+ * usa el host que sirve el panel (wss:// si hay TLS); Vite también puede
+ * redirigir /ws a través de su proxy.
  */
 function defaultWsBase(): string {
   const explicitWs = import.meta.env.VITE_WS_BASE;

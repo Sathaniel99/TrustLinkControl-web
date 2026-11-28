@@ -5,22 +5,26 @@ comandos reales y muestra la respuesta de la APK.
 
 ## Arranque
 
-```powershell
-# Servidor (desde server/)
-node --env-file=.env node_modules/tsx/dist/cli.mjs watch src/index.ts
+El panel apunta por defecto al servidor compartido, así que no hace falta
+levantar `server/` en local:
 
-# Panel (desde client_web/)
-node node_modules/vite/bin/vite.js --host --port 5173
+```powershell
+# Desde client_web/
+copy .env.example .env
+npm.cmd install
+npm.cmd run dev
 ```
 
-Abre **http://localhost:5173** (no `127.0.0.1`: el servidor solo autoriza ese
-origen en `CORS_ORIGINS`). Si el servidor está en otra máquina, crea
-`client_web/.env` con:
+Abre **http://localhost:5173** (no `127.0.0.1`: el servidor autoriza ese origen
+en `CORS_ORIGINS`). El `.env` copiado de la plantilla contiene:
 
 ```dotenv
-VITE_API_BASE=http://<ip>:8080
-VITE_WS_BASE=ws://<ip>:8080
+VITE_API_BASE=https://bl8jkvw3-express-airdroid-server.apps-2.websson.cloud
+VITE_WS_BASE=wss://bl8jkvw3-express-airdroid-server.apps-2.websson.cloud
 ```
+
+Si levantas `server/` en local, cambia esas dos líneas por
+`VITE_API_BASE=http://127.0.0.1:8080` y `VITE_WS_BASE=ws://127.0.0.1:8080`.
 
 ## Vista interior del dispositivo (escritorio)
 
@@ -108,7 +112,7 @@ desactiva). El servidor incluye un TURN TCP con credenciales locales:
 adb -s R83X10DHSEY reverse tcp:3478 tcp:3478
 ```
 
-`.env` publica las mismas credenciales en `GET /api/webrtc/ice`, y la APK v3
+El `.env` del servidor publica las mismas credenciales en `GET /api/webrtc/ice`, y la APK v3
 parcheada usa `turn:127.0.0.1:3478?transport=tcp` con
 `iceTransportsType = RELAY`. `node scripts/turn-test.mjs` comprueba el relay
 entre dos clientes TCP.
