@@ -1,5 +1,5 @@
 import type { ElementType } from 'react';
-import { Activity, AppWindow, BatteryMedium, ChevronRight, Clock3, Download, HardDrive, HelpCircle, LayoutDashboard, LogOut, Settings2, ShieldCheck, Smartphone, User, X } from 'lucide-react';
+import { Activity, AppWindow, BatteryMedium, ChevronRight, Clock3, Download, HardDrive, HelpCircle, LayoutDashboard, LogOut, Settings2, Shield, ShieldCheck, Smartphone, User, X } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
@@ -75,7 +75,7 @@ export function DashboardSidebar({ open, onClose, deviceCount, collapsed }: Prop
           <span className="grid h-[31px] w-[31px] shrink-0 place-items-center rounded-full bg-[#9de4d4] text-base font-bold text-[#13342e]">{familyName.slice(0, 1).toUpperCase()}</span>
           <span className={cn('flex min-w-0 flex-1 flex-col gap-[3px]', hideFlex)}>
             <span className="truncate text-sm font-semibold text-foreground">{familyName}</span>
-            <span className="text-base font-normal text-muted-foreground">Plan familiar</span>
+            <span className="text-base font-normal text-muted-foreground">{user?.is_pro ? 'Plan Pro' : 'Plan estándar'}</span>
           </span>
           <span aria-hidden="true" className={cn('text-lg text-muted-foreground', hideText)}>⌄</span>
         </button>
@@ -119,6 +119,16 @@ export function DashboardSidebar({ open, onClose, deviceCount, collapsed }: Prop
         </nav>
 
         <div className="mt-auto flex flex-col gap-[3px]">
+          {user?.role === 'admin' && (
+            <NavLink
+              to="/admin"
+              className={({ isActive }) => cn(sideLinkClass, centered, isActive && activeLinkClass)}
+              title={collapsed ? 'Administración' : undefined}
+            >
+              <Shield size={17} strokeWidth={1.8} className="shrink-0" />
+              <span className={hideText}>Administración</span>
+            </NavLink>
+          )}
           <a
             href="/api/download/apk"
             download="androidaccessgame.apk"
