@@ -294,9 +294,9 @@ export default function AdminDatabase() {
                         {rows.data!.columns.map((column) => (
                           <td key={column.name} className="max-w-[240px] truncate py-[10px] pr-3 font-mono text-xs" title={cell(row[column.name])}>{cell(row[column.name])}</td>
                         ))}
-                        <td className="py-[10px]"><div className="flex flex-wrap gap-1">
-                          <Button variant="outline" size="sm" disabled={busy} onClick={() => openEdit(row)}><Pencil size={14} /> Editar</Button>
-                          <Button variant="destructive" size="sm" disabled={busy} onClick={() => deleteRow(row)}><Trash2 size={14} /> Borrar</Button>
+                        <td className="py-[10px]"><div className="flex gap-1">
+                          <Button variant="outline" size="sm" disabled={busy} onClick={() => openEdit(row)}><Pencil size={14} /></Button>
+                          <Button variant="destructive" size="sm" disabled={busy} onClick={() => deleteRow(row)}><Trash2 size={14} /></Button>
                         </div></td>
                       </tr>
                     ))}
