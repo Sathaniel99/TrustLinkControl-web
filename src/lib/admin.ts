@@ -1,4 +1,4 @@
-export type AdminRole = 'parent' | 'admin';
+export type AdminRole = 'usuario' | 'admin';
 
 export type AdminUser = {
   id: string;

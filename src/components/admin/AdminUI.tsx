@@ -20,8 +20,8 @@ export function ActiveBadge({ active }: { active: boolean }) {
   return <Badge variant={active ? 'success' : 'destructive'}>{active ? 'Activo' : 'Bloqueado'}</Badge>;
 }
 
-export function RoleBadge({ role }: { role: 'parent' | 'admin' }) {
-  return <Badge variant={role === 'admin' ? 'default' : 'outline'}>{role === 'admin' ? 'Admin' : 'Padre'}</Badge>;
+export function RoleBadge({ role }: { role: 'usuario' | 'admin' }) {
+  return <Badge variant={role === 'admin' ? 'default' : 'outline'}>{role === 'admin' ? 'Admin' : 'Usuario'}</Badge>;
 }
 
 export function StatusBadge({ status, online }: { status: string; online?: boolean }) {

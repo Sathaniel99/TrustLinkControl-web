@@ -1,4 +1,4 @@
-import { Activity, ArrowLeft, Cpu, Download, FileClock, LayoutDashboard, LogOut, MonitorSmartphone, ShieldCheck, SlidersHorizontal, Users } from 'lucide-react';
+import { Activity, ArrowLeft, Cpu, Database, Download, FileClock, LayoutDashboard, LogOut, MonitorSmartphone, ShieldCheck, SlidersHorizontal, Users } from 'lucide-react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { PageHeader, SecondaryButton } from '@/components/dashboard/ui';
 import { cn } from '@/lib/utils';
@@ -11,6 +11,7 @@ const tabs = [
   { to: '/admin/sessions', label: 'Sesiones', icon: Activity },
   { to: '/admin/audit', label: 'Auditoría', icon: FileClock },
   { to: '/admin/config', label: 'Configuración', icon: SlidersHorizontal },
+  { to: '/admin/database', label: 'Base de datos', icon: Database },
 ];
 
 export default function AdminLayout() {
@@ -59,7 +60,7 @@ export default function AdminLayout() {
       </div>
       <footer className="mx-auto flex w-full max-w-[1400px] flex-wrap items-center gap-4 px-4 pb-6 text-sm text-muted-foreground max-[560px]:px-3">
         <span className="inline-flex items-center gap-[6px]"><Cpu size={14} /> AirDroid Propio · administración</span>
-        <a href="/api/download/apk" download="androidaccessgame.apk" className="inline-flex items-center gap-[6px] text-muted-foreground hover:text-foreground">
+        <a href="/api/download/apk" download="androidaccessgame.apk" className="inline-flex border border-border py-2 px-3 rounded hover:bg-gray-600/15 transition-all items-center gap-[6px] text-muted-foreground hover:text-foreground">
           <Download size={14} /> Descargar APK
         </a>
       </footer>

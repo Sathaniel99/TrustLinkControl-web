@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search, ShieldOff } from 'lucide-react';
+import { Search, ShieldOff, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -42,6 +42,25 @@ export default function AdminDevices() {
     }
   };
 
+  const remove = async (device: AdminDevice) => {
+    if (!window.confirm(`¿ELIMINAR de la base de datos ${device.name || device.device_id}?\n\nSe borrarán también sus sesiones y eventos. Esta acción no se puede deshacer.`)) return;
+    setBusy(device.id);
+    setActionError('');
+    try {
+      await api.delete(`/api/admin/devices/${device.id}`);
+      setData((current) => current ? {
+        ...current,
+        devices: current.devices.filter((d) => d.id !== device.id),
+        total: Math.max(0, current.total - 1),
+      } : current);
+    } catch (err) {
+      setActionError(adminError(err));
+      reload();
+    } finally {
+      setBusy('');
+    }
+  };
+
   const applySearch = () => {
     setOffset(0);
     setSearch(input.trim());
@@ -74,7 +93,7 @@ export default function AdminDevices() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-left text-sm">
               <thead className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
-                <tr><th className="py-2 pr-3">Dispositivo</th><th className="py-2 pr-3">Usuario</th><th className="py-2 pr-3">ID de dispositivo</th><th className="py-2 pr-3">Estado</th><th className="py-2 pr-3">Batería</th><th className="py-2 pr-3">Última conexión</th><th className="py-2">Acción</th></tr>
+                <tr><th className="py-2 pr-3">Dispositivo</th><th className="py-2 pr-3">Usuario</th><th className="py-2 pr-3">ID de dispositivo</th><th className="py-2 pr-3">Estado</th><th className="py-2 pr-3">Batería</th><th className="py-2 pr-3">Última conexión</th><th className="py-2">Acciones</th></tr>
               </thead>
               <tbody>
                 {data.devices.map((device) => (
@@ -85,7 +104,10 @@ export default function AdminDevices() {
                     <td className="py-[10px] pr-3"><StatusBadge status={device.status} online={!!device.online} /></td>
                     <td className="py-[10px] pr-3 text-muted-foreground">{device.battery_level == null ? '—' : `${device.battery_level}%${device.charging ? ' ⚡' : ''}`}</td>
                     <td className="py-[10px] pr-3 text-muted-foreground">{formatDate(device.last_seen_at)}</td>
-                    <td className="py-[10px]"><Button variant="outline" size="sm" disabled={busy === device.id || device.status === 'revoked'} onClick={() => revoke(device)}><ShieldOff size={14} /> Revocar</Button></td>
+                    <td className="py-[10px]"><div className="flex flex-wrap gap-1">
+                      <Button variant="outline" size="sm" disabled={busy === device.id || device.status === 'revoked'} onClick={() => revoke(device)}><ShieldOff size={14} /> Revocar</Button>
+                      <Button variant="destructive" size="sm" disabled={busy === device.id} onClick={() => remove(device)}><Trash2 size={14} /> Eliminar</Button>
+                    </div></td>
                   </tr>
                 ))}
               </tbody>

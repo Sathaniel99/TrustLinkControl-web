@@ -8,7 +8,7 @@ interface User {
   display_name: string | null;
   created_at: string;
   // Opcionales para no invalidar sesiones guardadas antes del panel de administración.
-  role?: 'parent' | 'admin';
+  role?: 'usuario' | 'admin';
   is_pro?: boolean;
   is_active?: boolean;
 }

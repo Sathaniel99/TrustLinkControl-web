@@ -18,6 +18,7 @@ import AdminDevices from './pages/admin/AdminDevices';
 import AdminSessions from './pages/admin/AdminSessions';
 import AdminAudit from './pages/admin/AdminAudit';
 import AdminConfig from './pages/admin/AdminConfig';
+import AdminDatabase from './pages/admin/AdminDatabase';
 import { initTheme } from './store/theme';
 
 initTheme();
@@ -55,6 +56,7 @@ ReactDOM.createRoot(document.getElementById('app')!).render(
               <Route path="sessions" element={<AdminSessions />} />
               <Route path="audit" element={<AdminAudit />} />
               <Route path="config" element={<AdminConfig />} />
+              <Route path="database" element={<AdminDatabase />} />
             </Route>
           </Route>
         </Route>
