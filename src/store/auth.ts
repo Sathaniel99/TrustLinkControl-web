@@ -7,6 +7,10 @@ interface User {
   parent_id: string;
   display_name: string | null;
   created_at: string;
+  // Opcionales para no invalidar sesiones guardadas antes del panel de administración.
+  role?: 'usuario' | 'admin';
+  is_pro?: boolean;
+  is_active?: boolean;
 }
 
 interface AuthState {

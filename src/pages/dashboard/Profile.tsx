@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Copy, ShieldCheck } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useAuthStore } from '@/store/auth';
 import { sectionDetails } from '@/components/dashboard/dashboard-types';
@@ -37,6 +38,11 @@ export default function Profile() {
           <div className="flex items-center justify-between gap-4">
             <span className="text-base text-muted-foreground">Nombre</span>
             <span className="text-right text-base font-medium text-foreground">{user?.display_name || '-'}</span>
+          </div>
+          <Separator className="bg-border" />
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-base text-muted-foreground">Plan</span>
+            <Badge variant={user?.is_pro ? 'default' : 'secondary'}>{user?.is_pro ? 'Pro' : 'Estándar'}</Badge>
           </div>
           <Separator className="bg-border" />
           <div className="flex items-center justify-between gap-4">
