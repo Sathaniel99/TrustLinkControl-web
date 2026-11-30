@@ -12,6 +12,7 @@ import { TimeSection } from '@/pages/dashboard/pages/time';
 import { WebSection } from '@/pages/dashboard/pages/web';
 import Login from '@/pages/auth/Login';
 import Register from '@/pages/auth/Register';
+import LandingPage from '@/pages/landing/LandingPage';
 import { Spinner } from '@/components/ui/spinner';
 
 const Dashboard = lazy(() => import('@/pages/dashboard/pages/Dashboard'));
@@ -37,10 +38,10 @@ export function AppRoutes() {
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
+        <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route element={<ProtectedRoute />}>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<DashboardLayout />}>
             <Route index element={<Dashboard />} />
             <Route path="devices" element={<DevicesSection />} />

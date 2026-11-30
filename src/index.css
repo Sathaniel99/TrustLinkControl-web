@@ -182,6 +182,50 @@ button, a {
   --sidebar-ring: oklch(0.56 0.021 213.5);
 }
 
+/* Landing page: paleta alegre, calmada y clara, aislada del resto del panel. */
+.landing-page {
+  --background: #f7fcff;
+  --foreground: #1b3552;
+  --card: #ffffff;
+  --card-foreground: #1b3552;
+  --popover: #ffffff;
+  --popover-foreground: #1b3552;
+  --primary: #2f80c9;
+  --primary-foreground: #ffffff;
+  --secondary: #eaf7f1;
+  --secondary-foreground: #1e4b42;
+  --muted: #eef7fb;
+  --muted-foreground: #56758f;
+  --accent: #def2e8;
+  --accent-foreground: #1f5446;
+  --border: #d6e7f2;
+  --input: #eaf3f9;
+  --ring: #7ec8a3;
+  --panel-glow: #dff1ff;
+}
+
+:root[data-theme='dark'] .landing-page,
+.dark .landing-page {
+  --background: #11243a;
+  --foreground: #eef8ff;
+  --card: #17314d;
+  --card-foreground: #eef8ff;
+  --popover: #17314d;
+  --popover-foreground: #eef8ff;
+  --primary: #78c2ff;
+  --primary-foreground: #0e2438;
+  --secondary: #1b4250;
+  --secondary-foreground: #e5fff6;
+  --muted: #1a3856;
+  --muted-foreground: #b5cee2;
+  --accent: #214d52;
+  --accent-foreground: #e8fff7;
+  --border: #2b4f70;
+  --input: #1c3b59;
+  --ring: #86d2b0;
+  --panel-glow: #24517a;
+}
+
 /* Tema global del panel y del escritorio (trustlink-theme). */
 :root[data-theme='light'] {
   color-scheme: light;
