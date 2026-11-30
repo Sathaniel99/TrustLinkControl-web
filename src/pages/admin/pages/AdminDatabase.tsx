@@ -21,6 +21,8 @@ import api from '@/services/http/client';
 import {
   cell,
   inputValue,
+  isBooleanColumn,
+  isRoleColumn,
   LIMIT,
   payloadFrom,
   type DbRow,
@@ -75,7 +77,13 @@ export default function AdminDatabase() {
 
   const openNew = () => {
     const values: Record<string, string> = {};
-    for (const column of rows.data?.columns || []) values[column.name] = '';
+    for (const column of rows.data?.columns || []) {
+      values[column.name] = isBooleanColumn(column)
+        ? '0'
+        : isRoleColumn(column)
+          ? 'usuario'
+          : '';
+    }
     setEditor({ rowid: null, values });
     setMessage(null);
   };
@@ -298,16 +306,6 @@ export default function AdminDatabase() {
         )}
       </AdminPanel>
 
-      {editor && (
-        <AdminDatabaseRowEditor
-          editor={editor}
-          table={table}
-          busy={busy}
-          setEditor={setEditor}
-          onSave={saveRow}
-        />
-      )}
-
       <AdminDatabaseSqlConsole
         sql={sql}
         setSql={setSql}
@@ -337,6 +335,17 @@ export default function AdminDatabase() {
           </div>
         </div>
       </AdminPanel>
+
+      {editor && (
+        <AdminDatabaseRowEditor
+          editor={editor}
+          table={table}
+          columns={rows.data?.columns ?? []}
+          busy={busy}
+          setEditor={setEditor}
+          onSave={saveRow}
+        />
+      )}
 
       <Dialog open={pendingDelete !== null} onOpenChange={(open) => { if (!open) setPendingDelete(null); }}>
         <DialogContent>
