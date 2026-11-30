@@ -1,6 +1,12 @@
 import api from '@/services/http/client';
 import { API_ENDPOINTS } from '@/lib/endpoints';
-import type { AuthResponse, RefreshResponse, RegisterResponse } from '@/types/api/auth';
+import type {
+  AuthResponse,
+  ChangePasswordResponse,
+  RefreshResponse,
+  RegisterResponse,
+  UpdateProfileResponse,
+} from '@/types/api/auth';
 
 export async function login(email: string, password: string): Promise<AuthResponse> {
   const { data } = await api.post<AuthResponse>(API_ENDPOINTS.auth.login, { email, password });
@@ -23,6 +29,24 @@ export async function register(
 export async function refresh(refreshToken: string): Promise<RefreshResponse> {
   const { data } = await api.post<RefreshResponse>(API_ENDPOINTS.auth.refresh, {
     refresh_token: refreshToken,
+  });
+  return data;
+}
+
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string
+): Promise<ChangePasswordResponse> {
+  const { data } = await api.post<ChangePasswordResponse>(API_ENDPOINTS.auth.password, {
+    current_password: currentPassword,
+    new_password: newPassword,
+  });
+  return data;
+}
+
+export async function updateProfile(displayName: string): Promise<UpdateProfileResponse> {
+  const { data } = await api.patch<UpdateProfileResponse>(API_ENDPOINTS.auth.profile, {
+    display_name: displayName,
   });
   return data;
 }

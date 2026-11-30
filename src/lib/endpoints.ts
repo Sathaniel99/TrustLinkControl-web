@@ -11,6 +11,8 @@ export const API_ENDPOINTS = {
     login: '/api/auth/login',
     register: '/api/auth/register',
     refresh: '/api/auth/refresh',
+    password: '/api/auth/password',
+    profile: '/api/auth/profile',
   },
   devices: {
     list: '/api/devices',

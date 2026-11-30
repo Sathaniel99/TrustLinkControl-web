@@ -23,8 +23,8 @@
 }
 
 :root[data-theme='light'] [data-dashboard-header] {
-  background-color: color-mix(in srgb, var(--card) 92%, var(--background));
-  border-color: var(--border);
+  background-color: var(--sidebar);
+  border-color: var(--sidebar-border);
   box-shadow: 0 2px 14px rgba(24, 42, 74, 0.07);
 }
 

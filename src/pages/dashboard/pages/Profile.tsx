@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy, Lock, MailPlus, ShieldCheck, Sparkles, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, KeyRound, Lock, MailPlus, Pencil, ShieldCheck, Sparkles, Trash2, UserPlus, Users, X } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,7 @@ import { Select, type SelectOption } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { toast } from '@/components/ui/toast';
 import { cn } from '@/lib/utils';
+import { changePassword, updateProfile } from '@/services/auth/authService';
 import { useAuthStore } from '@/store/auth';
 import { sectionDetails } from '@/components/dashboard/dashboard-types';
 import { IconTile, PageHeader } from '@/components/dashboard/ui';
@@ -50,9 +51,22 @@ const roleOptions: SelectOption[] = [
 type Member = { id: string; name: string; detail: string; master?: boolean };
 
 export default function Profile() {
-  const { user } = useAuthStore();
+  const { user, setSession, setUser } = useAuthStore();
   const [copied, setCopied] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
   const details = sectionDetails.profile;
   const isPro = Boolean(user?.is_pro);
   const [members, setMembers] = useState<Member[]>(() => [
@@ -88,11 +102,103 @@ export default function Profile() {
   };
 
   const copy = async () => {
-    console.log(user?.is_pro)
     if (!user?.parent_id) return;
     await navigator.clipboard.writeText(user.parent_id);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
+  };
+
+  const resetPasswordForm = () => {
+    setPasswordError(null);
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setShowCurrentPassword(false);
+    setShowNewPassword(false);
+    setShowConfirmPassword(false);
+  };
+
+  const openPasswordDialog = () => {
+    resetPasswordForm();
+    setPasswordOpen(true);
+  };
+
+  const openEditDialog = () => {
+    setEditName(user?.display_name || '');
+    setEditError(null);
+    setEditOpen(true);
+  };
+
+  const submitEditProfile = async () => {
+    const displayName = editName.trim();
+    if (!displayName) {
+      setEditError('El nombre es obligatorio.');
+      return;
+    }
+    if (displayName.length > 60) {
+      setEditError('El nombre no puede superar 60 caracteres.');
+      return;
+    }
+    setEditBusy(true);
+    setEditError(null);
+    try {
+      const data = await updateProfile(displayName);
+      setUser(data.user);
+      setEditOpen(false);
+      toast.add({
+        title: 'Perfil actualizado',
+        description: 'Tus datos de usuario se guardaron correctamente.',
+        type: 'success',
+        timeout: 3600,
+      });
+    } catch (error) {
+      const message = (error as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      setEditError(message || 'No se pudo actualizar el perfil.');
+    } finally {
+      setEditBusy(false);
+    }
+  };
+
+  const submitPassword = async () => {
+    const current = currentPassword;
+    const next = newPassword;
+    const confirm = confirmPassword;
+    if (!current || !next || !confirm) {
+      setPasswordError('Completa todos los campos.');
+      return;
+    }
+    if (next.length < 8 || next.length > 128) {
+      setPasswordError('La nueva contraseña debe tener entre 8 y 128 caracteres.');
+      return;
+    }
+    if (next !== confirm) {
+      setPasswordError('La confirmación no coincide con la nueva contraseña.');
+      return;
+    }
+    if (current === next) {
+      setPasswordError('La nueva contraseña debe ser distinta a la actual.');
+      return;
+    }
+
+    setPasswordBusy(true);
+    setPasswordError(null);
+    try {
+      const data = await changePassword(current, next);
+      setSession(data.user, data.access_token, data.refresh_token);
+      setPasswordOpen(false);
+      resetPasswordForm();
+      toast.add({
+        title: 'Contraseña actualizada',
+        description: 'Tu sesión se mantuvo activa con credenciales nuevas.',
+        type: 'success',
+        timeout: 4200,
+      });
+    } catch (error) {
+      const message = (error as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      setPasswordError(message || 'No se pudo cambiar la contraseña.');
+    } finally {
+      setPasswordBusy(false);
+    }
   };
 
   return (
@@ -111,8 +217,20 @@ export default function Profile() {
       <div className="grid items-start gap-[13px] md:grid-cols-2">
       <Card className={cn(cardClass, 'md:order-1')}>
         <CardHeader className={cn(cardHeaderClass, 'flex-col items-start gap-0 pb-0')}>
-          <CardTitle className="text-base font-semibold tracking-tight text-foreground">Información de la cuenta</CardTitle>
-          <CardDescription className="mt-0.5 text-sm text-muted-foreground">Tu identidad dentro del panel familiar</CardDescription>
+          <div className="flex w-full items-start justify-between gap-3">
+            <div className="min-w-0">
+              <CardTitle className="text-base font-semibold tracking-tight text-foreground">Información de la cuenta</CardTitle>
+              <CardDescription className="mt-0.5 text-sm text-muted-foreground">Tu identidad dentro del panel familiar</CardDescription>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button variant="outline" size="sm" className={secondaryButtonClass} onClick={openEditDialog}>
+                <Pencil size={14} /> Editar datos
+              </Button>
+              <Button variant="outline" size="sm" className={secondaryButtonClass} onClick={openPasswordDialog}>
+                <Lock size={14} /> Cambiar contraseña
+              </Button>
+            </div>
+          </div>
         </CardHeader>
         <CardContent className={cn(cardContentClass, 'grid grid-cols-2 gap-[7px]')}>
           <div className="grid min-w-0 grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-x-3 rounded-lg border border-border bg-muted/25 px-[10px] py-[7px]">
@@ -339,6 +457,186 @@ export default function Profile() {
                 Continuar con la compra
               </Button>
             </DialogFooter>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={editOpen}
+        onOpenChange={(open) => {
+          setEditOpen(open);
+          if (!open) setEditError(null);
+        }}
+      >
+        <DialogContent className="max-w-[440px] gap-0 rounded-2xl border border-border bg-card p-0 text-foreground shadow-2xl sm:max-w-[440px]" showCloseButton={false}>
+          <div className="p-6">
+            <DialogClose
+              aria-label="Cerrar"
+              className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X size={16} />
+              <span className="sr-only">Cerrar</span>
+            </DialogClose>
+            <DialogHeader className="gap-0">
+              <IconTile tone="blue" className="mb-4 h-10 w-10 rounded-xl"><Pencil size={20} strokeWidth={1.7} /></IconTile>
+              <p className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">Cuenta</p>
+              <DialogTitle className="text-2xl font-semibold tracking-tight text-foreground">Editar datos</DialogTitle>
+              <DialogDescription className="mb-4 mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                Actualiza la información visible de tu cuenta.
+              </DialogDescription>
+            </DialogHeader>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void submitEditProfile();
+              }}
+              className="flex flex-col gap-3"
+            >
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="profile-name">Nombre</Label>
+                <Input
+                  id="profile-name"
+                  value={editName}
+                  onChange={(event) => setEditName(event.target.value)}
+                  placeholder="Tu nombre"
+                  maxLength={60}
+                  required
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="profile-email">Email</Label>
+                <Input id="profile-email" value={user?.email || ''} disabled readOnly />
+              </div>
+              {editError && (
+                <Alert variant="destructive" className="rounded-lg p-2 text-xs">
+                  <AlertDescription className="text-xs">{editError}</AlertDescription>
+                </Alert>
+              )}
+              <DialogFooter>
+                <DialogClose render={<Button variant="outline" size="sm" disabled={editBusy} />}>Cancelar</DialogClose>
+                <Button type="submit" size="sm" disabled={editBusy}>
+                  {editBusy ? 'Guardando...' : 'Guardar cambios'}
+                </Button>
+              </DialogFooter>
+            </form>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={passwordOpen}
+        onOpenChange={(open) => {
+          setPasswordOpen(open);
+          if (!open) resetPasswordForm();
+        }}
+      >
+        <DialogContent className="max-w-[440px] gap-0 rounded-2xl border border-border bg-card p-0 text-foreground shadow-2xl sm:max-w-[440px]" showCloseButton={false}>
+          <div className="p-6">
+            <DialogClose
+              aria-label="Cerrar"
+              className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X size={16} />
+              <span className="sr-only">Cerrar</span>
+            </DialogClose>
+            <DialogHeader className="gap-0">
+              <IconTile tone="blue" className="mb-4 h-10 w-10 rounded-xl"><KeyRound size={20} strokeWidth={1.7} /></IconTile>
+              <p className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">Seguridad</p>
+              <DialogTitle className="text-2xl font-semibold tracking-tight text-foreground">Cambiar contraseña</DialogTitle>
+              <DialogDescription className="mb-4 mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                Introduce tu contraseña actual y una nueva. Las demás sesiones se cerrarán.
+              </DialogDescription>
+            </DialogHeader>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void submitPassword();
+              }}
+              className="flex flex-col gap-3"
+            >
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="current-password">Contraseña actual</Label>
+                <div className="relative">
+                  <Input
+                    id="current-password"
+                    type={showCurrentPassword ? 'text' : 'password'}
+                    value={currentPassword}
+                    onChange={(event) => setCurrentPassword(event.target.value)}
+                    autoComplete="current-password"
+                    maxLength={128}
+                    required
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    onClick={() => setShowCurrentPassword((value) => !value)}
+                    aria-label={showCurrentPassword ? 'Ocultar contraseña actual' : 'Mostrar contraseña actual'}
+                  >
+                    {showCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="new-password">Nueva contraseña</Label>
+                <div className="relative">
+                  <Input
+                    id="new-password"
+                    type={showNewPassword ? 'text' : 'password'}
+                    value={newPassword}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                    autoComplete="new-password"
+                    minLength={8}
+                    maxLength={128}
+                    required
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    onClick={() => setShowNewPassword((value) => !value)}
+                    aria-label={showNewPassword ? 'Ocultar nueva contraseña' : 'Mostrar nueva contraseña'}
+                  >
+                    {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="confirm-password">Confirmar nueva contraseña</Label>
+                <div className="relative">
+                  <Input
+                    id="confirm-password"
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    value={confirmPassword}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                    autoComplete="new-password"
+                    minLength={8}
+                    maxLength={128}
+                    required
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    onClick={() => setShowConfirmPassword((value) => !value)}
+                    aria-label={showConfirmPassword ? 'Ocultar confirmación' : 'Mostrar confirmación'}
+                  >
+                    {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+              {passwordError && (
+                <Alert variant="destructive" className="rounded-lg p-2 text-xs">
+                  <AlertDescription className="text-xs">{passwordError}</AlertDescription>
+                </Alert>
+              )}
+              <DialogFooter>
+                <DialogClose render={<Button variant="outline" size="sm" disabled={passwordBusy} />}>Cancelar</DialogClose>
+                <Button type="submit" size="sm" disabled={passwordBusy}>
+                  {passwordBusy ? 'Actualizando...' : 'Guardar contraseña'}
+                </Button>
+              </DialogFooter>
+            </form>
           </div>
         </DialogContent>
       </Dialog>

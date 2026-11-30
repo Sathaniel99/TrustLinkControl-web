@@ -114,7 +114,7 @@ export default function DashboardLayout() {
           <div className="flex min-w-0 flex-1 flex-col">
             <header
               data-dashboard-header
-              className="sticky top-0 z-20 flex min-h-[70px] items-center justify-between gap-5 border-b border-border bg-[color-mix(in_srgb,var(--card)_94%,var(--background))] px-[38px] backdrop-blur-xl max-[1120px]:px-[25px] max-[820px]:min-h-[64px] max-[820px]:px-5 max-[560px]:gap-[9px] max-[560px]:px-[13px]"
+              className="sticky top-0 z-20 flex min-h-17.5 items-center justify-between gap-5 border-b border-border bg-sidebar px-9.5 backdrop-blur-xl max-[1120px]:px-[25px] max-[820px]:min-h-[64px] max-[820px]:px-5 max-[560px]:gap-[9px] max-[560px]:px-[13px]"
             >
               <SidebarTrigger
                 aria-label={sidebarCollapsed ? 'Expandir menú lateral' : 'Contraer menú lateral'}

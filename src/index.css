@@ -185,9 +185,9 @@ button, a {
 /* Tema global del panel y del escritorio (trustlink-theme). */
 :root[data-theme='light'] {
   color-scheme: light;
-  --background: #f4f7fb;
+  --background: #e8eef7;
   --foreground: #182233;
-  --panel-glow: #dbe6f7;
+  --panel-glow: #d5e2f2;
 
   --card: #ffffff;
   --card-foreground: #182233;
