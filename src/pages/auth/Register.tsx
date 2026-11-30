@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, ArrowRight, Check, Copy, Eye, EyeOff } from 'lucide-react';
-import api from '../../lib/api';
+import api from '@/services/http/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AuthShell } from '@/components/auth/AuthShell';
+import { AuthShell } from '@/pages/auth/components/AuthShell';
 
 export default function Register() {
   const [email, setEmail] = useState('');
@@ -49,8 +49,8 @@ export default function Register() {
               {copied ? 'Copiado' : 'Copiar'}
             </Button>
           </div>
-          <Button asChild className="w-full">
-            <Link to="/login">Ir al login <ArrowRight className="ml-2 h-4 w-4" /></Link>
+          <Button className="w-full" render={<Link to="/login" />}>
+            Ir al login <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
         </div>
       </AuthShell>

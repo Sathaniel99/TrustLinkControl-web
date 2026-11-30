@@ -1,0 +1,11 @@
+export { default as DashboardLayout, useDashboardUI } from '@/pages/dashboard/layout/DashboardLayout';
+export { DashboardSidebar } from '@/pages/dashboard/layout/DashboardSidebar';
+export { PairingDialog } from '@/pages/dashboard/layout/PairingDialog';
+export { default as Dashboard } from '@/pages/dashboard/pages/Dashboard';
+export { default as Profile } from '@/pages/dashboard/pages/Profile';
+export { OverviewSection } from '@/pages/dashboard/pages/OverviewSection';
+export { DevicesSection } from '@/pages/dashboard/pages/devices';
+export { TimeSection } from '@/pages/dashboard/pages/time';
+export { WebSection } from '@/pages/dashboard/pages/web';
+export { StorageSection } from '@/pages/dashboard/pages/storage';
+export { ActivitySection } from '@/pages/dashboard/pages/activity';

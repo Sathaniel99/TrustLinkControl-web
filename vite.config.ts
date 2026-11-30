@@ -1,9 +1,10 @@
 import path from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -16,11 +17,11 @@ export default defineConfig({
     // Las variables VITE_API_BASE / VITE_WS_BASE de .env tienen prioridad.
     proxy: {
       '/api': {
-        target: 'https://bl8jkvw3-express-airdroid-server.apps-2.websson.cloud',
+        target: 'https://bl8jkvw3-express-trustlink-server.apps-2.websson.cloud',
         changeOrigin: true,
       },
       '/ws': {
-        target: 'wss://bl8jkvw3-express-airdroid-server.apps-2.websson.cloud',
+        target: 'wss://bl8jkvw3-express-trustlink-server.apps-2.websson.cloud',
         ws: true,
         changeOrigin: true,
       },
@@ -31,7 +32,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           react: ['react', 'react-dom', 'react-router-dom'],
-          maps: ['leaflet'],
+          maps: ['maplibre-gl'],
           icons: ['lucide-react'],
         },
       },

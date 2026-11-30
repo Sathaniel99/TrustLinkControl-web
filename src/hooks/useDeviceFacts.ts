@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { deviceSocket } from '@/lib/ws';
-import type { FileEntry } from '@/lib/device-commands';
+import { deviceSocket } from '@/services/realtime/deviceSocket';
+import type { FileEntry } from '@/services/device/commands';
 import { useDeviceCommand } from './useDeviceCommand';
 
 export interface StorageStats {

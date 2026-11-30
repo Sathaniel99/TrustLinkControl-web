@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { deviceSocket } from '@/lib/ws';
+import { deviceSocket } from '@/services/realtime/deviceSocket';
 
 interface CommandOptions {
   timeoutMs?: number;

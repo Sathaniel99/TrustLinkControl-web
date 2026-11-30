@@ -1,0 +1,33 @@
+/** Valores compartidos que no dependen del entorno. */
+
+export const APP_NAME = 'TrustLink Control';
+
+export const HTTP_TIMEOUT_MS = 30_000;
+export const BACKUP_TIMEOUT_MS = 120_000;
+export const DOWNLOAD_TIMEOUT_MS = 90_000;
+export const THUMBNAIL_TIMEOUT_MS = 30_000;
+export const CAMERA_TIMEOUT_MS = 40_000;
+export const LOCATION_TIMEOUT_MS = 20_000;
+
+export const RECONNECT_DELAY_MS = 2_000;
+export const DEVICE_EVENTS_LIMIT = 50;
+export const REMOTE_SESSIONS_LIMIT = 20;
+export const AUDIT_LIMIT = 100;
+
+export const MAP_DEFAULT_CENTER: [number, number] = [-3.7038, 40.4168];
+export const MAP_DEFAULT_ZOOM = 13;
+export const MAP_ACCURACY_FILL = 'rgba(59, 130, 246, 0.18)';
+export const MAP_ACCURACY_STROKE = 'rgba(59, 130, 246, 0.55)';
+
+export const STORAGE_KEYS = {
+  theme: 'theme',
+  favoriteMedia: 'trustlink-favorite-media',
+  geofences: 'trustlink-geofences',
+} as const;
+
+export const STREAM_QUALITY_PRESETS = {
+  low: { width: 320, height: 240, fps: 10 },
+  medium: { width: 640, height: 480, fps: 15 },
+  high: { width: 1280, height: 720, fps: 24 },
+  ultra: { width: 1920, height: 1080, fps: 30 },
+} as const;

@@ -3,11 +3,27 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AirDroid Propio - Panel Padre</title>
+    <title>TrustLink Control · Panel de control</title>
+    <meta name="description" content="Panel de control de dispositivos de TrustLink Control." />
+    <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
+    <link rel="alternate icon" href="/brand/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+
+    <!-- Sustituir la URL por el dominio definitivo al publicar (los crawlers exigen URLs absolutas). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="TrustLink Control · Panel de control" />
+    <meta property="og:description" content="Panel de control de dispositivos de TrustLink Control." />
+    <meta property="og:image" content="/brand/trustlink-og-1200x630.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
     <script>
       // Aplica el tema guardado antes de pintar para evitar un destello oscuro.
       try {
-        var theme = localStorage.getItem('airdroid-theme') === 'light' ? 'light' : 'dark';
+        var saved = localStorage.getItem('trustlink-theme') || localStorage.getItem('airdroid-theme');
+        var theme = saved === 'light' ? 'light' : 'dark';
         document.documentElement.dataset.theme = theme;
         document.documentElement.classList.toggle('dark', theme === 'dark');
       } catch (error) {

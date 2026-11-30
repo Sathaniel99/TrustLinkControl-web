@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import api from '@/lib/api';
-import { deviceCommands, type StreamQuality } from '@/lib/device-commands';
-import { deviceSocket, type SignalMessage } from '@/lib/ws';
+import { deviceCommands, type StreamQuality } from '@/services/device/commands';
+import { deviceSocket } from '@/services/realtime/deviceSocket';
+import { fetchIceServers } from '@/services/webrtc/webrtcService';
+import type { SignalMessage } from '@/types/websocket';
+import type { IceIndicatorState, StreamState } from '@/types/device/streaming';
 
-export type StreamState = 'idle' | 'starting' | 'streaming' | 'error';
-export type IceIndicatorState = 'idle' | 'checking' | 'connecting' | 'connected' | 'completed' | 'disconnected' | 'failed' | 'closed';
+export type { IceIndicatorState, StreamState };
 
 /** Estado ICE compartido con la barra de estado del escritorio. */
 function publishIceState(state: IceIndicatorState) {
   if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent<IceIndicatorState>('airdroid-ice-state', { detail: state }));
+  window.dispatchEvent(new CustomEvent<IceIndicatorState>('trustlink-ice-state', { detail: state }));
 }
 
 /**
@@ -64,8 +65,7 @@ export function useRemoteStream(
     setKind(null);
     framesSeenRef.current = false;
     try {
-      const { data } = await api.get('/api/webrtc/ice');
-      const iceServers = (data?.ice_servers || []) as RTCIceServer[];
+      const iceServers = await fetchIceServers();
       // Si hay TURN, forzamos relay: el dispositivo está detrás de un firewall
       // VPN y los pares directos (host/srflx) nunca llegan a conectarse.
       const hasTurn = iceServers.some((server) =>

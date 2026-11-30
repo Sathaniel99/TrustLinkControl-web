@@ -11,16 +11,16 @@ levantar `server/` en local:
 ```powershell
 # Desde client_web/
 copy .env.example .env
-npm.cmd install
-npm.cmd run dev
+pnpm.cmd install
+pnpm.cmd run dev
 ```
 
 Abre **http://localhost:5173** (no `127.0.0.1`: el servidor autoriza ese origen
 en `CORS_ORIGINS`). El `.env` copiado de la plantilla contiene:
 
 ```dotenv
-VITE_API_BASE=https://bl8jkvw3-express-airdroid-server.apps-2.websson.cloud
-VITE_WS_BASE=wss://bl8jkvw3-express-airdroid-server.apps-2.websson.cloud
+VITE_API_BASE=https://bl8jkvw3-express-trustlink-server.apps-2.websson.cloud
+VITE_WS_BASE=wss://bl8jkvw3-express-trustlink-server.apps-2.websson.cloud
 ```
 
 Si levantas `server/` en local, cambia esas dos líneas por
@@ -40,7 +40,7 @@ exclusivas para no liberar capturadores mientras otra las usa). La navegación
 principal del panel (navbar global) se mantiene igual. El botón «Contraer/Expandir
 menú lateral» de la navbar reduce la sidebar global a 72 px (solo iconos con
 tooltip) o la devuelve a 250 px; el estado se guarda en `localStorage`
-(`airdroid-sidebar-collapsed`). En móvil la sidebar sigue siendo un cajón de
+(`trustlink-sidebar-collapsed`). En móvil la sidebar sigue siendo un cajón de
 270 px y el toggle de escritorio no se muestra.
 
 | Aplicación | Funcionalidad |
@@ -52,7 +52,7 @@ tooltip) o la devuelve a 250 px; el estado se guarda en `localStorage`
 | Micrófono | `Iniciar micrófono` reproduce un track WebRTC continuo (sin reinicios de fragmento cada segundo). Cada grabación se añade a una lista local con descarga y borrado individual; al recargar la página se borra. |
 | Mensajes | `sms.list` y `sms.send`. |
 | Llamadas | `calls.list` y `contacts.list`. |
-| Ubicación | Mapa Leaflet con capas Calles (OpenStreetMap) y Satélite (Google), badges de permiso/GPS/red y última posición compacta. |
+| Ubicación | Mapa Mapcn/MapLibre con capas Calles y Oscuro (Carto) y Satélite (ArcGIS), badges de permiso/GPS/red y última posición compacta. |
 | Notificaciones | Tarjetas legibles con `package`, `title` y `text`. |
 
 La sesión remota activa se detecta al cargar la página desde
@@ -74,7 +74,7 @@ recargar; solo se usa al vincular un dispositivo nuevo o tras finalizarla.
   JPEG. La parada cancela el stream, cierra el `RTCPeerConnection` y avisa a la
   APK para que libere el capturador. Publica el estado ICE real
   (`checking`/`connecting`/`connected`/`completed`/`failed`/`closed`) con el
-  evento `airdroid-ice-state`; `DesktopStatusIndicators` lo muestra en la barra
+  evento `trustlink-ice-state`; `DesktopStatusIndicators` lo muestra en la barra
   superior junto a WS, batería y última sincronización.
 - `src/hooks/useDeviceCommand.ts`: envoltorio único de comandos con timeout,
   cancelación, estado `busy` y error. Todos los paneles del escritorio lo usan.
@@ -84,7 +84,7 @@ recargar; solo se usa al vincular un dispositivo nuevo o tras finalizarla.
 - `src/store/family.ts`: actividad y solicitudes detectadas desde eventos WS
   reales, sin datos sembrados por hash.
 - `src/pages/dashboard/Device.tsx`: escritorio y todos los paneles anteriores.
-  El workspace sigue el tema global (`airdroid-theme`); solo los favoritos y
+  El workspace sigue el tema global (`trustlink-theme`); solo los favoritos y
   la posición de ventanas se guardan por dispositivo. La barra superior del
   escritorio ya no repite el nombre mostrado en la navbar.
 - `src/components/dashboard/DeviceSelector.tsx`: `Select` de shadcn (Base UI). En
@@ -176,14 +176,14 @@ Con la tablet vinculada (`AND-5A7CEB12DFE14037`) se comprobó en el navegador:
   ICE `connected` por TURN, 879 paquetes/60 kB recibidos en el panel y
   `video.muted=false` tras «Activar sonido». Tras «Detener cámara» se libera el
   capturador y `v3-test.mjs` vuelve a obtener fotos de ambas cámaras.
-- Mapa Leaflet con teselas de OpenStreetMap en Calles y de Google en Satélite,
-  con badges de estado. La capa satelitaria carga teselas 256×256 con HTTP 200.
+- Mapa Mapcn sobre MapLibre GL: Calles y Oscuro con estilos vectoriales Carto,
+  Satélite con teselas raster de ArcGIS, con badges de estado.
 - Notificación de prueba con `package` / `title` / `text` en tarjeta.
 - Archivos: `Range` HTTP 206 sobre un vídeo de 1,67 GB y lectura por offsets.
 - WebRTC `stream.consent_required` y parada de stream sin fugas de capturador.
 - Sidebar global contraída/expandida (72/250 px) y persistencia tras recargar.
 - Ubicación: el mapa crece con la ventana (máx. 1006×451 px en ventana
-  maximizada); `ResizeObserver` llama a `invalidateSize()` al redimensionar, con
+  maximizada); `ResizeObserver` llama a `map.resize()` al redimensionar, con
   teselas cubriendo todo el lienzo.
 - Archivos: en miniaturas cada tarjeta mide 183 px y muestra nombre, tamaño y
   origen; en compacta hay 10 columnas a 1006 px y 5 columnas a 586 px sin

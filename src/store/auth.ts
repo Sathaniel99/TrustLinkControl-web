@@ -34,6 +34,6 @@ export const useAuthStore = create<AuthState>()(
       logout: () => set({ user: null, token: null, refreshToken: null }),
       isAuthed: () => !!get().token,
     }),
-    { name: 'airdroid-auth-v1' }
+    { name: 'trustlink-auth-v1' }
   )
 );

@@ -1,107 +1,238 @@
+@import "tailwindcss";
 @import "tw-animate-css";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/outfit";
+@import "@fontsource-variable/space-grotesk";
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Modo oscuro por clase: <html class="dark"> (o cualquier ancestro). */
+@custom-variant dark (&:where(.dark, .dark *));
 
-@layer base {
-  :root {
-    color-scheme: dark;
-    --background: #0b1020;
-    --foreground: #e9edf5;
-    --panel-glow: #131c30;
+/* Tailwind 4: los nombres de utilidades apuntan a las variables del tema,
+   así que los cambios de tema en caliente siguen funcionando. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-panel-glow: var(--panel-glow);
 
-    --card: #111827;
-    --card-foreground: #e9edf5;
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
 
-    --popover: #111827;
-    --popover-foreground: #e9edf5;
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 
-    --primary: #5c7cba;
-    --primary-foreground: #ffffff;
+  --font-sans: var(--font-app-sans);
+  --font-mono: var(--font-app-mono);
+  --font-heading: var(--font-app-heading);
 
-    --secondary: #192234;
-    --secondary-foreground: #e9edf5;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+}
 
-    --muted: #192234;
-    --muted-foreground: #9aa6b8;
+/* Animaciones y keyframes que antes vivían en tailwind.config.js. */
+@theme {
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+  --animate-aurora-drift: aurora-drift 17s ease-in-out infinite alternate;
+  --animate-aurora-wave: aurora-wave 20s ease-in-out infinite alternate;
+  --container-2xl: 1400px;
 
-    --accent: #192234;
-    --accent-foreground: #e9edf5;
-
-    --destructive: #dc4c4c;
-    --destructive-foreground: #ffffff;
-
-    --border: #293344;
-    --input: #1a2435;
-    --ring: #8ba9df;
-
-    --radius: 0.875rem;
-
-    --chart-1: #5c7cba;
-    --chart-2: #7ba8f4;
-    --chart-3: #b59af4;
-    --chart-4: #e8bc70;
-    --chart-5: #e99c69;
+  @keyframes accordion-down {
+    from { height: 0; }
+    to { height: var(--radix-accordion-content-height); }
   }
 
-  * {
-    @apply border-border;
+  @keyframes accordion-up {
+    from { height: var(--radix-accordion-content-height); }
+    to { height: 0; }
   }
 
-  html,
-  body,
-  #app {
-    @apply min-h-full;
+  @keyframes aurora-drift {
+    from { transform: translateX(-53%) rotate(-4deg) scaleX(.94); opacity: .15; }
+    to { transform: translateX(-46%) rotate(4deg) scaleX(1.06); opacity: .28; }
   }
 
-  body {
-    @apply bg-background font-sans text-base text-foreground antialiased;
-    margin: 0;
+  @keyframes aurora-wave {
+    from { transform: translate(-5%, 0) rotate(-7deg) scaleY(.9); }
+    to { transform: translate(7%, 22px) rotate(8deg) scaleY(1.1); }
   }
+}
 
-  .dark {
-    color-scheme: dark;
-  }
+button, a {
+  cursor: pointer !important;
+}
 
-  /* Tema global del panel y del escritorio (airdroid-theme). */
-  :root[data-theme='light'] {
-    color-scheme: light;
-    --background: #f4f7fb;
-    --foreground: #182233;
-    --panel-glow: #dbe6f7;
+:root {
+  color-scheme: dark;
 
-    --card: #ffffff;
-    --card-foreground: #182233;
+  --font-app-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-app-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  --font-app-heading: "Outfit Variable", sans-serif;
 
-    --popover: #ffffff;
-    --popover-foreground: #182233;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.148 0.004 228.8);
+  --panel-glow: #131c30;
 
-    --primary: #3b66b5;
-    --primary-foreground: #ffffff;
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.148 0.004 228.8);
 
-    --secondary: #e8edf5;
-    --secondary-foreground: #182233;
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.148 0.004 228.8);
 
-    --muted: #eef2f8;
-    --muted-foreground: #5d6b80;
+  --primary: oklch(0.488 0.243 264.376);
+  --primary-foreground: oklch(0.97 0.014 254.604);
 
-    --accent: #e8edf5;
-    --accent-foreground: #182233;
+  --secondary: oklch(0.967 0.001 286.375);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
 
-    --destructive: #d64545;
-    --destructive-foreground: #ffffff;
+  --muted: oklch(0.963 0.002 197.1);
+  --muted-foreground: oklch(0.56 0.021 213.5);
 
-    --border: #d7dfeb;
-    --input: #e4eaf3;
-    --ring: #6f92cf;
+  --accent: oklch(0.963 0.002 197.1);
+  --accent-foreground: oklch(0.218 0.008 223.9);
 
-    --chart-1: #3b66b5;
-    --chart-2: #3d82d8;
-    --chart-3: #8259c9;
-    --chart-4: #c68b2c;
-    --chart-5: #d17446;
-  }
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: #ffffff;
+
+  --border: oklch(0.925 0.005 214.3);
+  --input: oklch(0.925 0.005 214.3);
+  --ring: oklch(0.723 0.014 214.4);
+
+  --radius: 0.625rem;
+
+  --chart-1: oklch(0.785 0.115 274.713);
+  --chart-2: oklch(0.585 0.233 277.117);
+  --chart-3: oklch(0.511 0.262 277.117);
+  --chart-4: oklch(0.457 0.24 277.023);
+  --chart-5: oklch(0.398 0.195 277.366);
+
+  --sidebar: oklch(0.987 0.002 197.1);
+  --sidebar-foreground: oklch(0.148 0.004 228.8);
+  --sidebar-primary: oklch(0.546 0.245 262.881);
+  --sidebar-primary-foreground: oklch(0.97 0.014 254.604);
+  --sidebar-accent: oklch(0.963 0.002 197.1);
+  --sidebar-accent-foreground: oklch(0.218 0.008 223.9);
+  --sidebar-border: oklch(0.925 0.005 214.3);
+  --sidebar-ring: oklch(0.723 0.014 214.4);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.148 0.004 228.8);
+  --foreground: oklch(0.987 0.002 197.1);
+  --card: oklch(0.218 0.008 223.9);
+  --card-foreground: oklch(0.987 0.002 197.1);
+  --popover: oklch(0.218 0.008 223.9);
+  --popover-foreground: oklch(0.987 0.002 197.1);
+  --primary: oklch(0.424 0.199 265.638);
+  --primary-foreground: oklch(0.97 0.014 254.604);
+  --secondary: oklch(0.274 0.006 286.033);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.275 0.011 216.9);
+  --muted-foreground: oklch(0.723 0.014 214.4);
+  --accent: oklch(0.275 0.011 216.9);
+  --accent-foreground: oklch(0.987 0.002 197.1);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.56 0.021 213.5);
+  --chart-1: oklch(0.785 0.115 274.713);
+  --chart-2: oklch(0.585 0.233 277.117);
+  --chart-3: oklch(0.511 0.262 277.117);
+  --chart-4: oklch(0.457 0.24 277.023);
+  --chart-5: oklch(0.398 0.195 277.366);
+  --sidebar: oklch(0.218 0.008 223.9);
+  --sidebar-foreground: oklch(0.987 0.002 197.1);
+  --sidebar-primary: oklch(0.623 0.214 259.815);
+  --sidebar-primary-foreground: oklch(0.97 0.014 254.604);
+  --sidebar-accent: oklch(0.275 0.011 216.9);
+  --sidebar-accent-foreground: oklch(0.987 0.002 197.1);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.56 0.021 213.5);
+}
+
+/* Tema global del panel y del escritorio (trustlink-theme). */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --background: #f4f7fb;
+  --foreground: #182233;
+  --panel-glow: #dbe6f7;
+
+  --card: #ffffff;
+  --card-foreground: #182233;
+  --popover: #ffffff;
+  --popover-foreground: #182233;
+  --primary: #3b66b5;
+  --primary-foreground: #ffffff;
+  --secondary: #e8edf5;
+  --secondary-foreground: #182233;
+  --muted: #eef2f8;
+  --muted-foreground: #5d6b80;
+  --accent: #e8edf5;
+  --accent-foreground: #182233;
+  --destructive: #d64545;
+  --destructive-foreground: #ffffff;
+  --border: #d7dfeb;
+  --input: #e4eaf3;
+  --ring: #6f92cf;
+  --chart-1: #3b66b5;
+  --chart-2: #3d82d8;
+  --chart-3: #8259c9;
+  --chart-4: #c68b2c;
+  --chart-5: #d17446;
+}
+
+.theme {
+  --font-app-sans: "Space Grotesk Variable", sans-serif;
+  --font-app-heading: "Outfit Variable", sans-serif;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+}
+
+html {
+  font-family: var(--font-app-sans);
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-app-sans);
+  font-size: 1rem;
+  -webkit-font-smoothing: antialiased;
+  background-color: var(--background);
+  color: var(--foreground);
 }

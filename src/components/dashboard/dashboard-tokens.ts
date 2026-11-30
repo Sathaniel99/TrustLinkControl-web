@@ -1,4 +1,5 @@
-export type Tone = 'mint' | 'blue' | 'violet' | 'amber';
+export type { Tone } from '@/types/dashboard';
+import type { Tone } from '@/types/dashboard';
 
 export const toneStyles: Record<Tone, string> = {
   mint: 'bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-[color:var(--primary)]',

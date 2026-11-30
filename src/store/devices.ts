@@ -1,23 +1,9 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { renameDevice as renameDeviceRequest } from '@/lib/deviceApi';
+import { renameDevice as renameDeviceRequest } from '@/services/devices/devicesService';
+import type { Device } from '@/types/devices';
 
-export interface Device {
-  id: string;
-  name: string | null;
-  brand: string | null;
-  model: string | null;
-  manufacturer: string | null;
-  android_version: string | null;
-  sdk_level: number | null;
-  app_version: string | null;
-  status: string;
-  online: boolean;
-  last_seen_at: string | null;
-  battery_level: number | null;
-  charging: boolean;
-  linked_at: string;
-}
+export type { Device } from '@/types/devices';
 
 interface DeviceState {
   devices: Device[];
@@ -58,7 +44,7 @@ export const useDeviceStore = create<DeviceState>()(
       },
     }),
     {
-      name: 'airdroid-devices-v1',
+      name: 'trustlink-devices-v1',
       partialize: (state) => ({ devices: state.devices, selectedId: state.selectedId }),
     }
   )

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { fetchDeviceEvents, fetchRemoteSessions, type DeviceEventRecord } from '@/lib/deviceApi';
-import { deviceSocket } from '@/lib/ws';
+import { fetchDeviceEvents } from '@/services/devices/devicesService';
+import { fetchRemoteSessions } from '@/services/devices/remoteService';
+import type { DeviceEventRecord } from '@/types/api/device';
+import { deviceSocket } from '@/services/realtime/deviceSocket';
 import { useFamilyStore } from '@/store/family';
 
 export function useDeviceEvents(deviceId?: string | null) {
@@ -29,7 +31,7 @@ export function useDeviceEvents(deviceId?: string | null) {
   return { events, refresh };
 }
 
-export function useRemoteSessions() {
+export function useRemoteSessions(enabled = true) {
   const sessions = useFamilyStore((state) => state.sessions);
   const setSessions = useFamilyStore((state) => state.setSessions);
 
@@ -42,8 +44,9 @@ export function useRemoteSessions() {
   }, [setSessions]);
 
   useEffect(() => {
+    if (!enabled) return;
     void refresh();
-  }, [refresh]);
+  }, [refresh, enabled]);
 
   return { sessions, refresh };
 }

@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, Eye, EyeOff } from 'lucide-react';
-import api from '../../lib/api';
-import { useAuthStore } from '../../store/auth';
+import api from '@/services/http/client';
+import { useAuthStore } from '@/store/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
-import { AuthShell } from '@/components/auth/AuthShell';
+import { AuthShell } from '@/pages/auth/components/AuthShell';
 
 export default function Login() {
   const [email, setEmail] = useState('');

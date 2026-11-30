@@ -1,13 +1,6 @@
-export type DashboardSection = 'overview' | 'devices' | 'time' | 'web' | 'storage' | 'activity';
-export type DashboardRouteId = DashboardSection | 'profile' | 'device';
+import type { DashboardRouteId, DashboardSection, SectionDetail } from '@/types/dashboard';
 
-export type SectionDetail = {
-  title: string;
-  subtitle: string;
-  eyebrow: string;
-  description: string;
-  path: string;
-};
+export type { DashboardRouteId, DashboardSection, SectionDetail } from '@/types/dashboard';
 
 /** Single source of truth for the dashboard template: topbar, sidebar and page headers. */
 export const sectionDetails: Record<DashboardRouteId, SectionDetail> = {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import api from '@/lib/api';
+import api from '@/services/http/client';
 
 /** Carga un recurso de /api/admin y expone recarga manual y errores legibles. */
 export function useAdminResource<T>(url: string | null) {

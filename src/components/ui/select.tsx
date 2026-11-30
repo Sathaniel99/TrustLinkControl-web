@@ -51,8 +51,8 @@ export function Select<T extends string = string>({
         <BaseSelect.Icon className="shrink-0 text-muted-foreground"><ChevronDown size={15} /></BaseSelect.Icon>
       </BaseSelect.Trigger>
       <BaseSelect.Portal>
-        <BaseSelect.Positioner className="z-[80] outline-none" sideOffset={6}>
-          <BaseSelect.Popup className="z-[80] min-w-[var(--anchor-width)] overflow-hidden rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-xl">
+        <BaseSelect.Positioner className="z-[10000] outline-none" sideOffset={6}>
+          <BaseSelect.Popup className="z-[10000] min-w-[var(--anchor-width)] overflow-hidden rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-xl">
             <BaseSelect.List>
               {options.map((option) => (
                 <BaseSelect.Item
