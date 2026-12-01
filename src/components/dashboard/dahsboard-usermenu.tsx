@@ -1,13 +1,45 @@
-import { HelpCircle, LayoutDashboard, LogOut, Settings2, Shield, User } from "lucide-react";
+import { HelpCircle, LayoutDashboard, LogOut, Settings2, Shield, Smartphone, User } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/store/auth";
 import { ADMIN_ROUTES, DASHBOARD_SECTION_PATHS, ROUTES } from "@/app/route-paths";
+import { toast } from "@/components/ui/toast";
+import { env } from "@/config/env";
 
 export function DashboardUserMenu() {
     const navigate = useNavigate();
     const { user, logout } = useAuthStore();
     const initials = (user?.display_name || user?.email || 'AD').slice(0, 2).toUpperCase();
+
+    /**
+     * Abre la APK oculta desde el navegador. En el propio móvil Android usa el
+     * esquema trustlink://open; en el PC abre la página /openkids del servidor
+     * para que el enlace se pueda llevar al teléfono del menor.
+     */
+    const openApkInBrowser = () => {
+        const base = (env.apiBase || window.location.origin).replace(/\/$/, '');
+        const launchUrl = `${base}/openkids`;
+
+        if (/Android/i.test(navigator.userAgent)) {
+            window.location.href = 'trustlink://open';
+            toast.add({
+                title: 'Abriendo TrustLink',
+                description: 'Si no se abre, usa el enlace /openkids o el código *#*#247543#*#*.',
+                type: 'info',
+                timeout: 5200,
+            });
+            return;
+        }
+
+        void navigator.clipboard?.writeText(launchUrl).catch(() => undefined);
+        window.open(launchUrl, '_blank', 'noopener,noreferrer');
+        toast.add({
+            title: 'Enlace para abrir la APK',
+            description: 'Ábrelo en el navegador del teléfono del menor. También se copió al portapapeles.',
+            type: 'info',
+            timeout: 6000,
+        });
+    };
 
     return (
         <DropdownMenu>
@@ -63,6 +95,9 @@ export function DashboardUserMenu() {
                     </DropdownMenuItem>
                 ))
                 }
+                <DropdownMenuItem className={"cursor-pointer transition-all rounded-md"} onClick={openApkInBrowser}>
+                    <Smartphone className="size-4" /> Abrir APK en el móvil
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
 
                 <DropdownMenuItem className={"cursor-pointer transition-all rounded-md"} variant="destructive" onClick={() => { logout(); navigate(ROUTES.login); }}>
