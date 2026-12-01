@@ -4,6 +4,7 @@ import { BrandLogo } from '@/components/brand/BrandLogo';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
+import { DASHBOARD_SECTION_PATHS, ROUTES } from '@/app/route-paths';
 
 const secondaryButtonClass = 'min-h-[33px] rounded-lg border-border bg-card px-[13px] text-sm font-medium text-foreground shadow-none hover:bg-muted';
 
@@ -32,10 +33,10 @@ export default function AdminLayout() {
             <p className="mt-[7px] text-sm leading-relaxed text-muted-foreground">Gestión de cuentas, dispositivos, sesiones y estado del servicio.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" className={secondaryButtonClass} onClick={() => navigate('/dashboard')}>
+            <Button variant="outline" className={secondaryButtonClass} onClick={() => navigate(DASHBOARD_SECTION_PATHS.overview)}>
               <ArrowLeft size={15} /> Volver al panel
             </Button>
-            <Button variant="outline" className={secondaryButtonClass} onClick={() => { logout(); navigate('/login'); }}>
+            <Button variant="outline" className={secondaryButtonClass} onClick={() => { logout(); navigate(ROUTES.login); }}>
               <LogOut size={15} /> Cerrar sesión
             </Button>
           </div>

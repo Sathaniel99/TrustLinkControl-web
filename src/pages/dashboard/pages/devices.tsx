@@ -18,6 +18,7 @@ import { toneStyles } from '@/components/dashboard/dashboard-tokens';
 import { PageHeader } from '@/components/dashboard/ui';
 import { useDashboardUI } from '@/pages/dashboard/layout/DashboardLayout';
 import { cardClass, primaryButtonClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/shared';
+import { DASHBOARD_SECTION_PATHS } from '@/app/route-paths';
 
 export function DevicesSection() {
   const navigate = useNavigate();
@@ -115,7 +116,7 @@ export function DevicesSection() {
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-0.5">
-                    <button type="button" aria-label={`Ver detalle de ${name}`} title="Ver detalle" onClick={() => { selectDevice(device.id); navigate(`/dashboard/device/${device.id}`); }} className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
+                    <button type="button" aria-label={`Ver detalle de ${name}`} title="Ver detalle" onClick={() => { selectDevice(device.id); navigate(DASHBOARD_SECTION_PATHS.device(device.id)); }} className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
                       <ArrowRight size={15} />
                     </button>
                     <button type="button" aria-label={selected ? `${name} seleccionado` : `Seleccionar ${name}`} title={selected ? 'Seleccionado' : 'Seleccionar'} disabled={selected} onClick={() => selectDevice(device.id)} className={cn('grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-default', selected && 'text-[color:var(--primary)]')}>

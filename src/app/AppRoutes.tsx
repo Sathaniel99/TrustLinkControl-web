@@ -14,6 +14,7 @@ import Login from '@/pages/auth/Login';
 import Register from '@/pages/auth/Register';
 import LandingPage from '@/pages/landing/LandingPage';
 import { Spinner } from '@/components/ui/spinner';
+import { DASHBOARD_SECTION_PATHS } from './route-paths';
 
 const Dashboard = lazy(() => import('@/pages/dashboard/pages/Dashboard'));
 const Profile = lazy(() => import('@/pages/dashboard/pages/Profile'));
@@ -52,7 +53,7 @@ export function AppRoutes() {
             <Route path="profile" element={<Profile />} />
             <Route path="device/:id" element={<Device />} />
           </Route>
-          <Route path="/profile" element={<Navigate to="/dashboard/profile" replace />} />
+          <Route path="/profile" element={<Navigate to={DASHBOARD_SECTION_PATHS.profile} replace />} />
           <Route path="/device/:id" element={<LegacyDeviceRedirect />} />
           <Route path="/admin" element={<AdminGuard />}>
             <Route element={<AdminLayout />}>
@@ -66,7 +67,7 @@ export function AppRoutes() {
             </Route>
           </Route>
         </Route>
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<Navigate to={DASHBOARD_SECTION_PATHS.overview} replace />} />
       </Routes>
     </Suspense>
   );

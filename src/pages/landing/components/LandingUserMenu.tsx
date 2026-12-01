@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAuthStore } from '@/store/auth';
+import { ROUTES } from '@/app/route-paths';
 
 export function LandingUserMenu() {
   const user = useAuthStore((state) => state.user);
@@ -20,19 +21,19 @@ export function LandingUserMenu() {
 
   const handleLogout = () => {
     logout();
-    navigate('/');
+    navigate(ROUTES.home);
   };
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="Menú de usuario"
-        className="flex items-center gap-2 rounded-full border border-border bg-card/70 px-2 py-1.5 text-sm font-medium text-foreground outline-none transition hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex items-center gap-2 rounded border border-transparent hover:border-border hover:bg-muted/70 active:bg-muted/20 visited:bg-mauve-900 px-2 py-1.5 text-sm font-medium text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/15 text-sm font-semibold text-primary">
           {initial.toUpperCase()}
         </span>
-        <span className="hidden max-w-[140px] truncate sm:inline">{user?.display_name || user?.email}</span>
+        <span className="hidden max-w-35 truncate sm:inline">{user?.display_name || user?.email}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuGroup>
@@ -44,6 +45,7 @@ export function LandingUserMenu() {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        
         <DropdownMenuItem render={<Link to="/dashboard" />} nativeButton={false}>
           <LayoutDashboard className="mr-2 h-4 w-4" />
           Ir al panel
@@ -52,6 +54,7 @@ export function LandingUserMenu() {
           <User className="mr-2 h-4 w-4" />
           Perfil
         </DropdownMenuItem>
+        
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
           <LogOut className="mr-2 h-4 w-4" />

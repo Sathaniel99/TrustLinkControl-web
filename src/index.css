@@ -184,24 +184,39 @@ button, a {
 
 /* Landing page: paleta alegre, calmada y clara, aislada del resto del panel. */
 .landing-page {
-  --background: #f7fcff;
-  --foreground: #1b3552;
+  --background: #eef6fd;
+  --foreground: #18324d;
   --card: #ffffff;
-  --card-foreground: #1b3552;
+  --card-foreground: #18324d;
   --popover: #ffffff;
-  --popover-foreground: #1b3552;
-  --primary: #2f80c9;
+  --popover-foreground: #18324d;
+  --primary: #2a78c2;
   --primary-foreground: #ffffff;
-  --secondary: #eaf7f1;
-  --secondary-foreground: #1e4b42;
-  --muted: #eef7fb;
-  --muted-foreground: #56758f;
-  --accent: #def2e8;
-  --accent-foreground: #1f5446;
-  --border: #d6e7f2;
-  --input: #eaf3f9;
-  --ring: #7ec8a3;
-  --panel-glow: #dff1ff;
+  --secondary: #e2f3ea;
+  --secondary-foreground: #1c4a3f;
+  --muted: #e3eff8;
+  --muted-foreground: #4f6f88;
+  --accent: #d6eee3;
+  --accent-foreground: #1d5043;
+  --border: #bfd5e6;
+  --input: #ffffff;
+  --ring: #63b88f;
+  --panel-glow: #d8ebfa;
+}
+
+.landing-page :is(input[data-slot='input'], textarea[data-slot='textarea']) {
+  border-color: var(--border);
+  background-color: color-mix(in srgb, var(--input) 92%, var(--muted));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.landing-page :is(input[data-slot='input'], textarea[data-slot='textarea']):focus-visible {
+  background-color: #ffffff;
+}
+
+.landing-page [data-slot='card'] {
+  border: 1px solid color-mix(in srgb, var(--border) 88%, white);
+  box-shadow: 0 8px 24px rgba(34, 87, 140, 0.06);
 }
 
 :root[data-theme='dark'] .landing-page,

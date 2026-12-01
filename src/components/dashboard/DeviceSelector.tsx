@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Select, type SelectOption } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useDeviceStore } from '@/store/devices';
+import { DASHBOARD_SECTION_PATHS } from '@/app/route-paths';
 
 type Props = {
   className?: string;
@@ -30,7 +31,7 @@ export function DeviceSelector({ className, compact = false, navigateOnChange = 
         value={selectedId ?? ''}
         onValueChange={(id) => {
           selectDevice(id);
-          if (navigateOnChange && id) navigate(`/dashboard/device/${id}`);
+          if (navigateOnChange && id) navigate(DASHBOARD_SECTION_PATHS.device(id));
         }}
         options={options}
         placeholder={devices.length ? 'Seleccionar dispositivo' : 'Sin dispositivos'}

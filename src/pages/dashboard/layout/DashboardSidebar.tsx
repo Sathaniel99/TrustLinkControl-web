@@ -70,7 +70,7 @@ export function DashboardSidebar({ deviceCount }: Props) {
     >
       <div className={cn('flex items-center justify-between px-2 pb-[23px]', collapsed && 'justify-center')}>
         <NavLink
-          to={sectionDetails.overview.path}
+          to={sectionDetails.home.path}
           end
           onClick={closeMobile}
           aria-current={isOverview ? 'page' : undefined}

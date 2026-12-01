@@ -1,16 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, HelpCircle, LogOut, Moon, Settings2, Sun, User, X } from 'lucide-react';
+import { Bell, Moon, Sun, X } from 'lucide-react';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import api from '@/services/http/client';
 import { formatRelativeTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -23,6 +14,7 @@ import { DeviceSelector } from '@/components/dashboard/DeviceSelector';
 import { routeToSection, sectionDetails } from '@/components/dashboard/dashboard-types';
 import { DashboardSidebar } from '@/pages/dashboard/layout/DashboardSidebar';
 import { PairingDialog } from '@/pages/dashboard/layout/PairingDialog';
+import { DashboardUserMenu } from '@/components/dashboard/dahsboard-usermenu';
 
 type DashboardUI = { openPairing: () => void };
 const DashboardContext = createContext<DashboardUI>({ openPairing: () => undefined });
@@ -190,54 +182,8 @@ export default function DashboardLayout() {
                   )}
                 </div>
 
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    aria-label="Menú de perfil"
-                    className="flex items-center gap-2 border-l border-border pl-[13px] text-base font-medium text-foreground outline-none max-[560px]:pl-2 focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <span className="grid h-[29px] w-[29px] shrink-0 place-items-center rounded-full bg-[#cad6e9] text-base text-[#2e3b53] max-[560px]:h-[27px] max-[560px]:w-[27px]">{initials}</span>
-                    <span className="max-[560px]:hidden">{user?.email || 'Perfil'}</span>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" sideOffset={8} className="min-w-52">
-                    <DropdownMenuGroup>
-                      <DropdownMenuLabel className="truncate">{user?.display_name || user?.email || 'Perfil'}</DropdownMenuLabel>
-                    </DropdownMenuGroup>
-                    <DropdownMenuSeparator />
+                <DashboardUserMenu />
 
-                    {[
-                      {
-                        label: "Perfil",
-                        icon: <User className="size-4" />,
-                        url: sectionDetails.profile.path
-
-                      },
-                      {
-                        label: "Configuración",
-                        icon: <Settings2 className="size-4" />,
-                        url: sectionDetails.web.path
-
-                      },
-                      {
-                        label: "Centro de ayuda",
-                        icon: <HelpCircle className="size-4" />,
-                        url: ""
-
-                      },
-                    ].map((item, key) => (
-                      <DropdownMenuItem className={"cursor-pointer transition-all rounded-md"} key={key} onClick={() => navigate(item.url)}>
-                        {item.icon} {item.label}
-                      </DropdownMenuItem>
-                    ))
-                    }
-
-                    <DropdownMenuSeparator />
-
-                    <DropdownMenuItem className={"cursor-pointer transition-all rounded-md"} variant="destructive" onClick={() => { logout(); navigate('/login'); }}>
-                      <LogOut className="size-4" /> Cerrar sesión
-                    </DropdownMenuItem>
-
-                  </DropdownMenuContent>
-                </DropdownMenu>
               </div>
             </header>
 

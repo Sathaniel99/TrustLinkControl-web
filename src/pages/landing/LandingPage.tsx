@@ -24,7 +24,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuthStore } from '@/store/auth';
 import { useThemeStore } from '@/store/theme';
 import { AuthDialogs } from './components/AuthDialogs';
-import { LandingUserMenu } from './components/LandingUserMenu';
+import { DashboardUserMenu } from '@/components/dashboard/dahsboard-usermenu';
 
 const benefits = [
   {
@@ -81,8 +81,8 @@ export default function LandingPage() {
 
   return (
     <div className="landing-page min-h-svh bg-background text-foreground">
-      <div className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,_color-mix(in_srgb,var(--panel-glow)_75%,white)_0%,_var(--background)_52%,_color-mix(in_srgb,var(--secondary)_55%,var(--background))_100%)]" />
-      <div className="pointer-events-none fixed inset-0 -z-10 opacity-35 [background-image:radial-gradient(color-mix(in_srgb,var(--primary)_20%,transparent)_1px,transparent_1px)] [background-size:30px_30px]" />
+      <div className="pointer-events-none fixed inset-0 -z-10 g-[radial-gradient(ellipse_at_top,color-mix(in_srgb,var(--panel-glow)_75%,white)_0%,var(--background)_52%,color-mix(in_srgb,var(--secondary)_55%,var(--background))_100%)]" />
+      <div className="pointer-events-none fixed inset-0 -z-10 opacity-35 bg-[radial-gradient(color-mix(in_srgb,var(--primary)_20%,transparent)_1px,transparent_1px)]" />
 
       <header className="sticky top-0 z-30 border-b border-border/70 bg-background/80 backdrop-blur-xl">
         <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
@@ -108,7 +108,7 @@ export default function LandingPage() {
             </Button>
 
             {isAuthed ? (
-              <LandingUserMenu />
+              <DashboardUserMenu />
             ) : (
               <>
                 <Button variant="ghost" className="hidden sm:inline-flex" onClick={() => setLoginOpen(true)}>
@@ -162,7 +162,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <Card className="relative overflow-hidden border-border/80 bg-card/85 shadow-xl shadow-primary/5 backdrop-blur">
+          <Card className="relative overflow-hidden border-border bg-card shadow-xl shadow-primary/8">
             <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-primary/15 blur-3xl" />
             <div className="pointer-events-none absolute -bottom-12 -left-12 h-36 w-36 rounded-full bg-accent/50 blur-3xl" />
             <CardHeader className="relative">
@@ -177,7 +177,7 @@ export default function LandingPage() {
                 'Acompaña rutinas, tiempos y hábitos digitales con equilibrio.',
                 'Recibe información útil con un diseño claro, amable y confiable.',
               ].map((item) => (
-                <div key={item} className="flex items-start gap-3 rounded-xl border border-border bg-background/55 px-4 py-3">
+                <div key={item} className="flex items-start gap-3 rounded-xl border border-border bg-muted/50 px-4 py-3">
                   <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/15 text-primary">
                     <ShieldCheck size={14} />
                   </span>
@@ -199,7 +199,7 @@ export default function LandingPage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {benefits.map(({ icon: Icon, title, description }) => (
-              <Card key={title} className="border-border/80 bg-card/80 transition hover:-translate-y-0.5 hover:shadow-md">
+              <Card key={title} className="border-border bg-card transition hover:-translate-y-0.5 hover:shadow-md">
                 <CardHeader>
                   <div className="mb-2 grid h-11 w-11 place-items-center rounded-2xl bg-secondary text-primary">
                     <Icon size={20} />
@@ -215,7 +215,7 @@ export default function LandingPage() {
         </section>
 
         <section id="como-funciona" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <div className="rounded-[28px] border border-border/80 bg-card/70 p-6 sm:p-10">
+          <div className="rounded-[28px] border border-border bg-card p-6 shadow-sm sm:p-10">
             <p className="text-sm font-semibold uppercase tracking-[0.2em] text-primary">Cómo funciona</p>
             <h2 className="mt-2 font-heading text-3xl font-semibold tracking-tight sm:text-4xl">Empieza en tres pasos sencillos</h2>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
@@ -252,7 +252,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <Card className="border-border/80 bg-card/85">
+          <Card className="border-border bg-card">
             <CardHeader>
               <CardTitle>Enviar mensaje</CardTitle>
               <CardDescription>Este formulario es una vista previa para recibir comentarios de usuarios.</CardDescription>
@@ -261,15 +261,15 @@ export default function LandingPage() {
               <form className="grid gap-4" onSubmit={handleSubmit}>
                 <div className="grid gap-2">
                   <Label htmlFor="landing-name">Nombre</Label>
-                  <Input id="landing-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre" maxLength={80} required />
+                  <Input id="landing-name" className='rounded dark:focus:bg-blue-400/20!' value={name} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre" maxLength={80} required />
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="landing-email">Correo</Label>
-                  <Input id="landing-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" maxLength={160} required />
+                  <Input id="landing-email" className='rounded dark:focus:bg-blue-400/20!' type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" maxLength={160} required />
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="landing-message">Mensaje o recomendación</Label>
-                  <Textarea id="landing-message" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Cuéntanos cómo podemos mejorar..." maxLength={600} rows={5} required />
+                  <Textarea id="landing-message" className='rounded dark:focus:bg-blue-400/20!' value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Cuéntanos cómo podemos mejorar..." maxLength={1000} rows={5} required />
                 </div>
                 {sent && (
                   <Alert className="border-primary/25 bg-secondary/60">
@@ -284,6 +284,7 @@ export default function LandingPage() {
               </form>
             </CardContent>
           </Card>
+
         </section>
       </main>
 

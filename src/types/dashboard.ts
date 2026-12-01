@@ -1,6 +1,6 @@
 export type Tone = 'mint' | 'blue' | 'violet' | 'amber';
 
-export type DashboardSection = 'overview' | 'devices' | 'time' | 'web' | 'storage' | 'activity';
+export type DashboardSection = 'home' | 'overview' | 'devices' | 'time' | 'web' | 'storage' | 'activity';
 export type DashboardRouteId = DashboardSection | 'profile' | 'device';
 
 export type SectionDetail = {

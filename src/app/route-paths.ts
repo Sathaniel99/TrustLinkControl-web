@@ -1,16 +1,7 @@
 export const ROUTES = {
+  home: '/',
   login: '/login',
   register: '/register',
-  dashboard: '/dashboard',
-  profile: '/dashboard/profile',
-  device: (id: string) => `/dashboard/device/${id}`,
-  admin: '/admin',
-  adminUsers: '/admin/users',
-  adminDevices: '/admin/devices',
-  adminSessions: '/admin/sessions',
-  adminAudit: '/admin/audit',
-  adminConfig: '/admin/config',
-  adminDatabase: '/admin/database',
 } as const;
 
 export const DASHBOARD_SECTION_PATHS = {
@@ -18,6 +9,18 @@ export const DASHBOARD_SECTION_PATHS = {
   devices: '/dashboard/devices',
   time: '/dashboard/time',
   web: '/dashboard/web',
+  profile: '/dashboard/profile',
   storage: '/dashboard/storage',
   activity: '/dashboard/activity',
+  device: (id: string) => `/dashboard/device/${id}`,
+} as const;
+
+export const ADMIN_ROUTES = {
+  admin: '/admin',
+  adminUsers: '/admin/users',
+  adminDevices: '/admin/devices',
+  adminSessions: '/admin/sessions',
+  adminAudit: '/admin/audit',
+  adminConfig: '/admin/config',
+  adminDatabase: '/admin/database',
 } as const;

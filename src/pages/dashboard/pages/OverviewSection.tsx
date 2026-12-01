@@ -80,14 +80,14 @@ function OverviewStats({
   ];
 
   return (
-    <section aria-label="Resumen de hoy" className="grid grid-cols-4 gap-[13px] max-[1120px]:grid-cols-2 max-[560px]:gap-[9px]">
+    <section aria-label="Resumen de hoy" className="grid grid-cols-4 gap-3.25 max-[1120px]:grid-cols-2 max-[560px]:gap-2.25">
       {stats.map(({ label, value, note, icon: Icon, tone }) => (
         <Card key={label} className={cn(cardClass, 'gap-0 py-0')}>
-          <CardContent className="p-4 pb-[14px] max-[560px]:p-3">
-            <IconTile tone={tone} className="mb-3 h-[31px] w-[31px] rounded-lg"><Icon size={17} strokeWidth={1.8} /></IconTile>
+          <CardContent className="p-4 pb-3.5 max-[560px]:p-3">
+            <IconTile tone={tone} className="mb-3 h-7.75 w-7.75 rounded-lg"><Icon size={17} strokeWidth={1.8} /></IconTile>
             <p className="overflow-hidden text-ellipsis whitespace-nowrap text-base text-muted-foreground">{label}</p>
-            <strong className="mt-[5px] block text-2xl font-semibold tracking-tight text-foreground">{value}</strong>
-            <span className="mt-2 flex items-center gap-1 text-sm text-muted-foreground"><Check size={13} className="text-[color:var(--primary)]" /> {note}</span>
+            <strong className="mt-1.25 block text-2xl font-semibold tracking-tight text-foreground">{value}</strong>
+            <span className="mt-2 flex items-center gap-1 text-sm text-muted-foreground"><Check size={13} className="text-primary" /> {note}</span>
           </CardContent>
         </Card>
       ))}
@@ -118,22 +118,22 @@ function WeeklyUsagePanel({ selectedDevice, usage, chart, canOpenSettings, onOpe
       <CardContent className={cardContentClass}>
         {hasData ? (
           <>
-            <div className="mb-1 flex flex-wrap items-baseline gap-[10px]">
+            <div className="mb-1 flex flex-wrap items-baseline gap-2.5">
               <strong className="text-2xl font-semibold tracking-tight">{formatMinutes(chart.reduce((sum, day) => sum + day.minutes, 0))}</strong>
               <span className="text-sm text-muted-foreground">semana actual · UsageStatsManager</span>
             </div>
-            <div className="mt-2 flex h-[190px] items-end gap-[10px] px-2 pt-3" aria-label="Gráfico semanal de uso real">
+            <div className="mt-2 flex h-47.5 items-end gap-2.5 px-2 pt-3" aria-label="Gráfico semanal de uso real">
               {chart.map((day) => (
                 <div key={day.day} className="flex min-w-0 flex-1 flex-col items-center gap-2">
-                  <div className="w-full max-w-[30px] rounded-t-[5px] bg-[color:var(--primary)]" style={{ height: `${(day.minutes / maxMinutes) * 120}px` }} title={formatMinutes(day.minutes)} />
+                  <div className="w-full max-w-7.5 rounded-t-[5px] bg-primary" style={{ height: `${(day.minutes / maxMinutes) * 120}px` }} title={formatMinutes(day.minutes)} />
                   <span className="text-base text-muted-foreground">{day.day}</span>
                 </div>
               ))}
             </div>
           </>
         ) : (
-          <div className="flex min-h-[220px] flex-col items-center justify-center gap-3 text-center">
-            <Empty className="min-h-[150px] gap-2 !rounded-none !border-0 !p-0 text-base text-muted-foreground">
+          <div className="flex min-h-55 flex-col items-center justify-center gap-3 text-center">
+            <Empty className="min-h-37.5 gap-2 rounded-none! border-0! p-0! text-base text-muted-foreground">
               <EmptyHeader className="max-w-none gap-2">
                 <EmptyMedia className="mb-0"><Info size={19} /></EmptyMedia>
                 <EmptyDescription className="text-base">{usage?.permission === false ? 'La APK no tiene permiso de acceso al uso.' : 'Todavía no hay datos de uso del dispositivo.'}</EmptyDescription>
@@ -164,20 +164,20 @@ function FamilyDeviceButton({
     <button
       type="button"
       onClick={onSelect}
-      className={cn('flex w-full cursor-pointer items-center gap-[10px] rounded-lg border-b border-border py-[10px] text-left last:border-b-0 hover:bg-muted/40', active && 'bg-[color-mix(in_srgb,var(--primary)_10%,transparent)]')}
+      className={cn('flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-b border-border py-2.5 text-left last:border-b-0 hover:bg-muted/40', active && 'bg-[color-mix(in_srgb,var(--primary)_10%,transparent)]')}
     >
-      <span className={cn('grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[10px] border border-transparent', index % 2 ? cn(toneStyles.blue, 'border-[color-mix(in_srgb,var(--chart-2)_20%,transparent)]') : cn(toneStyles.mint, 'border-[color-mix(in_srgb,var(--primary)_20%,transparent)]'))}>
+      <span className={cn('grid h-9.5 w-9.5 shrink-0 place-items-center rounded-[10px] border border-transparent', index % 2 ? cn(toneStyles.blue, 'border-[color-mix(in_srgb,var(--chart-2)_20%,transparent)]') : cn(toneStyles.mint, 'border-[color-mix(in_srgb,var(--primary)_20%,transparent)]'))}>
         <Smartphone size={20} />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-[5px]">
+      <span className="flex min-w-0 flex-1 flex-col gap-1.25">
         <strong className="truncate text-base font-semibold">{device.name || device.model || 'Dispositivo'}</strong>
-        <span className="flex items-center gap-[5px] text-sm text-muted-foreground">
-          <i className={cn('h-[6px] w-[6px] rounded-full', device.online ? 'bg-[color:var(--primary)]' : 'bg-muted-foreground')} />
+        <span className="flex items-center gap-1.25 text-sm text-muted-foreground">
+          <i className={cn('h-1.5 w-1.5 rounded-full', device.online ? 'bg-primary' : 'bg-muted-foreground')} />
           {device.online ? 'En línea' : 'Desconectado'} · {formatRelativeTime(device.last_seen_at)}
         </span>
       </span>
       <span className="flex items-center gap-1 text-base text-muted-foreground"><BatteryMedium size={15} /> {device.battery_level != null ? `${device.battery_level}%${device.charging ? ' (cargando)' : ''}` : '-'}</span>
-      {active && <span className="text-sm font-semibold text-[color:var(--primary)]">Activo</span>}
+      {active && <span className="text-sm font-semibold text-primary">Activo</span>}
     </button>
   );
 }
@@ -217,10 +217,10 @@ function FamilyDevicesPanel({
           />
         ))}
         {!devices.length && <p className="py-3 text-base text-muted-foreground">No hay dispositivos vinculados.</p>}
-        <div className="flex items-center gap-[7px] pt-[13px] text-sm text-muted-foreground">
-          <MapPin size={15} className="text-[color:var(--chart-2)]" />
+        <div className="flex items-center gap-)] pt-3.25 text-sm text-muted-foreground">
+          <MapPin size={15} className="text-chart-2" />
           <span>Ubicación {locationSharing ? 'compartida' : 'privada'}</span>
-          <span className="ml-auto text-[color:var(--primary)]">{locationSharing ? 'Activa' : 'Configurable'}</span>
+          <span className="ml-auto text-primary">{locationSharing ? 'Activa' : 'Configurable'}</span>
         </div>
       </CardContent>
     </Card>
@@ -236,20 +236,20 @@ function RoutinesPanel({ selectedDevice, settings, onNavigate }: { selectedDevic
     <Card className={cardClass}>
       <CardHeader className={cardHeaderClass}>
         <div className="min-w-0"><CardTitle className="text-lg font-semibold tracking-tight text-foreground">Rutinas de hoy</CardTitle><CardDescription className="mt-1 text-base text-muted-foreground">{description}</CardDescription></div>
-        <Button variant="link" onClick={onNavigate} className="h-auto gap-[6px] p-0 text-base text-[color:var(--primary)] hover:underline">Ver rutinas <ArrowRight size={14} /></Button>
+        <Button variant="link" onClick={onNavigate} className="h-auto gap-1.5 p-0 text-base text-primary hover:underline">Ver rutinas <ArrowRight size={14} /></Button>
       </CardHeader>
       <CardContent className={cn(cardContentClass, 'flex flex-col')}>
-        <div className="grid min-h-[50px] grid-cols-[42px_9px_1fr_auto] items-center gap-[10px] border-b border-border">
+        <div className="grid min-h-12.5 grid-cols-[42px_9px_1fr_auto] items-center gap-2.5 border-b border-border">
           <span className="text-base tabular-nums text-muted-foreground">07:00</span>
-          <span className={cn('h-2 w-2 rounded-[3px]', settings.homeworkMode ? 'bg-[color:var(--primary)]' : 'bg-muted-foreground')} />
+          <span className={cn('h-2 w-2 rounded-[3px]', settings.homeworkMode ? 'bg-primary' : 'bg-muted-foreground')} />
           <span className="flex flex-col gap-1"><strong className="text-base font-semibold">Antes de clases</strong><span className="text-sm text-muted-foreground">Apps educativas disponibles</span></span>
-          <span className={cn('rounded-[5px] px-[6px] py-1 text-sm', settings.homeworkMode ? 'bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-[color:var(--primary)]' : 'bg-muted text-muted-foreground')}>{settings.homeworkMode ? 'Activo' : 'Pausado'}</span>
+          <span className={cn('rounded-[5px] px-1.5 py-1 text-sm', settings.homeworkMode ? 'bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-primary' : 'bg-muted text-muted-foreground')}>{settings.homeworkMode ? 'Activo' : 'Pausado'}</span>
         </div>
-        <div className="grid min-h-[50px] grid-cols-[42px_9px_1fr_auto] items-center gap-[10px]">
+        <div className="grid min-h-12.5 grid-cols-[42px_9px_1fr_auto] items-center gap-2.5">
           <span className="text-base tabular-nums text-muted-foreground">21:00</span>
-          <span className={cn('h-2 w-2 rounded-[3px]', settings.bedtimeMode ? 'bg-[color:var(--chart-3)]' : 'bg-muted-foreground')} />
+          <span className={cn('h-2 w-2 rounded-[3px]', settings.bedtimeMode ? 'bg-chart-3' : 'bg-muted-foreground')} />
           <span className="flex flex-col gap-1"><strong className="text-base font-semibold">Hora de desconectar</strong><span className="text-sm text-muted-foreground">Descanso hasta las 07:00</span></span>
-          <span className={cn('rounded-[5px] px-[6px] py-1 text-sm', settings.bedtimeMode ? 'bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-[color:var(--primary)]' : 'bg-muted text-muted-foreground')}>{settings.bedtimeMode ? 'Programado' : 'Pausado'}</span>
+          <span className={cn('rounded-[5px] px-1.5 py-1 text-sm', settings.bedtimeMode ? 'bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-primary' : 'bg-muted text-muted-foreground')}>{settings.bedtimeMode ? 'Programado' : 'Pausado'}</span>
         </div>
       </CardContent>
     </Card>

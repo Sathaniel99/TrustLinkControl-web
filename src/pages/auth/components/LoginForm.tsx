@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
+import { DASHBOARD_SECTION_PATHS } from '@/app/route-paths';
 
 type Props = {
   onSuccess?: () => void;
@@ -32,7 +33,7 @@ export function LoginForm({ onSuccess, onSwitchRegister, showRegisterLink = true
       const response = await api.post('/api/auth/login', { email, password });
       login(response.data.user, response.data.access_token, response.data.refresh_token);
       onSuccess?.();
-      navigate('/dashboard');
+      navigate(DASHBOARD_SECTION_PATHS.overview);
     } catch (err: any) {
       setError(err.response?.data?.error || 'Error al iniciar sesión');
     } finally {
