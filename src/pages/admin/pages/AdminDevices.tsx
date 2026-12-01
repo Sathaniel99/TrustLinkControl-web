@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { KeyRound, Search, ShieldOff, Trash2 } from 'lucide-react';
+import { KeyRound, Lock, Search, ShieldOff, Trash2, Unlock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -10,7 +10,7 @@ import { AdminError, AdminLoading, AdminPanel, EmptyAdmin, Pagination, StatusBad
 import { useAdminResource, adminError } from '@/hooks/useAdminResource';
 import api from '@/services/http/client';
 import { ADMIN_ACCESS_REASON_LABELS, type AdminAccessReason, type AdminDevice } from '@/types/admin';
-import { startAdminDeviceAccess } from '@/services/admin/adminService';
+import { startAdminDeviceAccess, setAdminDeviceAccessEnabled } from '@/services/admin/adminService';
 import { formatDate } from '@/lib/format';
 
 type DevicesResponse = { devices: AdminDevice[]; total: number; limit: number; offset: number };
@@ -77,8 +77,31 @@ export default function AdminDevices() {
     setSearch(input.trim());
   };
 
-  const openAccess = (device: AdminDevice) => {
-    setAccessTarget(device);
+  /** Habilita el acceso auditado (antes solo el dueño podía marcar "Menor"). */
+  const toggleAccessEnabled = async (device: AdminDevice) => {
+    const enable = !device.is_minor;
+    const label = device.name || device.device_id;
+    const question = enable
+      ? `¿Habilitar el acceso auditado a ${label}?\n\nPodrás entrar en su panel como si fueras el dueño. Queda registrado en auditoría y en el historial del dispositivo.`
+      : `¿Deshabilitar el acceso auditado a ${label}?`;
+    if (!window.confirm(question)) return;
+    setBusy(device.id);
+    setActionError('');
+    try {
+      await setAdminDeviceAccessEnabled(device.id, enable);
+      setData((current) => current ? {
+        ...current,
+        devices: current.devices.map((d) => (d.id === device.id ? { ...d, is_minor: enable } : d)),
+      } : current);
+    } catch (err) {
+      setActionError(adminError(err));
+      reload();
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const openAccess = (device: AdminDevice) => {    setAccessTarget(device);
     setAccessReason('verificacion_menor');
     setAccessNote('');
     setAccessError('');
@@ -149,6 +172,18 @@ export default function AdminDevices() {
                       {device.is_minor && device.status === 'active' && (
                         <Button variant="outline" size="sm" disabled={busy === device.id || accessBusy} onClick={() => openAccess(device)}>
                           <KeyRound size={14} /> Acceso
+                        </Button>
+                      )}
+                      {device.status === 'active' && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={busy === device.id || accessBusy}
+                          title={device.is_minor ? 'Deshabilitar el acceso auditado del administrador' : 'Habilitar el acceso auditado del administrador'}
+                          onClick={() => void toggleAccessEnabled(device)}
+                        >
+                          {device.is_minor ? <Unlock size={14} /> : <Lock size={14} />}
+                          {device.is_minor ? 'Quitar acceso' : 'Habilitar acceso'}
                         </Button>
                       )}
                       <Button variant="outline" size="sm" disabled={busy === device.id || device.status === 'revoked'} onClick={() => revoke(device)}><ShieldOff size={14} /> Revocar</Button>

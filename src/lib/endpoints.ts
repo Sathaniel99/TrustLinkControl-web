@@ -50,6 +50,8 @@ export const API_ENDPOINTS = {
     device: (id: string) => `/api/admin/devices/${encodeURIComponent(id)}`,
     revokeDevice: (id: string) => `/api/admin/devices/${encodeURIComponent(id)}/revoke`,
     deviceAccess: (id: string) => `/api/admin/devices/${encodeURIComponent(id)}/access`,
+    deviceAccessEnabled: (id: string) =>
+      `/api/admin/devices/${encodeURIComponent(id)}/access-enabled`,
     deviceAccessEnd: (id: string, sessionId: string) =>
       `/api/admin/devices/${encodeURIComponent(id)}/access/${encodeURIComponent(sessionId)}/end`,
     activeAccesses: (active = true) => `/api/admin/access?active=${active ? 'true' : 'false'}`,

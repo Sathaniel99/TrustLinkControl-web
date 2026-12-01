@@ -24,6 +24,8 @@ export default function Device() {
   const navigate = useNavigate();
   const devices = useDeviceStore((state) => state.devices);
   const selectDevice = useDeviceStore((state) => state.selectDevice);
+  const setMinor = useDeviceStore((state) => state.setMinor);
+  const [minorBusy, setMinorBusy] = useState(false);
   const device = devices.find((item) => item.id === id);
   const settings = useDeviceSettings(id);
   const updateSettingsState = useFamilyStore((state) => state.updateSettings);
@@ -60,6 +62,19 @@ export default function Device() {
     });
     return () => { off(); };
   }, [id, accessSessionId, navigate]);
+
+  const toggleMinor = useCallback(
+    async (isMinor: boolean) => {
+      if (!id || minorBusy) return;
+      setMinorBusy(true);
+      try {
+        await setMinor(id, isMinor);
+      } finally {
+        setMinorBusy(false);
+      }
+    },
+    [id, minorBusy, setMinor]
+  );
 
   const goBack = useCallback(() => navigate(sectionDetails.devices.path), [navigate]);
   const endAccess = useCallback(async () => {
@@ -104,6 +119,9 @@ export default function Device() {
           busy={busy}
           onStart={() => void start()}
           onEnd={() => void end()}
+          canManageMinor={!accessSessionId}
+          minorBusy={minorBusy}
+          onToggleMinor={(value) => void toggleMinor(value)}
         />
       }
       onBack={goBack}

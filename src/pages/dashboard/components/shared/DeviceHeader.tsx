@@ -3,11 +3,13 @@ import { Wifi, WifiOff } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { useDeviceStore } from '@/store/devices';
 import type { Device as DeviceData } from '@/store/devices';
 
 export function DeviceHeader({
   device, onlineWs, connected, blocked, sessionId, busy, onStart, onEnd,
+  canManageMinor = false, minorBusy = false, onToggleMinor,
 }: {
   device: DeviceData;
   onlineWs: boolean | null;
@@ -17,6 +19,10 @@ export function DeviceHeader({
   busy: boolean;
   onStart: () => void;
   onEnd: () => void;
+  /** Solo el dueño puede marcar el dispositivo como de menor. */
+  canManageMinor?: boolean;
+  minorBusy?: boolean;
+  onToggleMinor?: (isMinor: boolean) => void;
 }) {
   const renameDevice = useDeviceStore((state) => state.renameDevice);
   const [renaming, setRenaming] = useState(false);
@@ -54,6 +60,21 @@ export function DeviceHeader({
           WS {connected ? 'conectado' : 'sin conexión'}
         </Badge>
         {onlineWs !== null && <Badge variant="outline" className="border-border text-xs text-muted-foreground">Presencia: {onlineWs ? 'activa' : 'inactiva'}</Badge>}
+        {canManageMinor && (
+          <label
+            className="flex items-center gap-2 text-xs text-muted-foreground"
+            title="Marca el dispositivo como de menor para que un administrador pueda abrir una sesión de acceso auditada."
+          >
+            <Switch
+              size="sm"
+              aria-label="Dispositivo de menor"
+              checked={!!device.is_minor}
+              disabled={minorBusy}
+              onCheckedChange={(value) => onToggleMinor?.(value)}
+            />
+            Menor
+          </label>
+        )}
         {renaming ? (
           <div className="flex flex-wrap items-center gap-2">
             <Input

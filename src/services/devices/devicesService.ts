@@ -19,6 +19,12 @@ export async function renameDevice(id: string, name: string): Promise<Device> {
   return data.device;
 }
 
+/** Marca o desmarca el dispositivo como de menor (solo el dueño). */
+export async function setDeviceMinor(id: string, isMinor: boolean): Promise<Device> {
+  const { data } = await api.patch<{ device: Device }>(API_ENDPOINTS.devices.minor(id), { is_minor: isMinor });
+  return data.device;
+}
+
 export async function revokeDevice(id: string): Promise<void> {
   await api.post(API_ENDPOINTS.devices.revoke(id));
 }

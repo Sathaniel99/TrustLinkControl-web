@@ -62,8 +62,20 @@ export async function startAdminDeviceAccess(
   return data;
 }
 
-export async function endAdminDeviceAccess(deviceId: string, sessionId: string): Promise<AdminAccessEndResponse> {
-  const { data } = await api.post<AdminAccessEndResponse>(API_ENDPOINTS.admin.deviceAccessEnd(deviceId, sessionId));
+/** Habilita o deshabilita el acceso auditado del admin al dispositivo. */
+export async function setAdminDeviceAccessEnabled(
+  deviceId: string,
+  isMinor: boolean,
+  note?: string
+): Promise<{ ok: boolean; is_minor: boolean }> {
+  const { data } = await api.patch<{ ok: boolean; is_minor: boolean }>(
+    API_ENDPOINTS.admin.deviceAccessEnabled(deviceId),
+    { is_minor: isMinor, note }
+  );
+  return data;
+}
+
+export async function endAdminDeviceAccess(deviceId: string, sessionId: string): Promise<AdminAccessEndResponse> {  const { data } = await api.post<AdminAccessEndResponse>(API_ENDPOINTS.admin.deviceAccessEnd(deviceId, sessionId));
   return data;
 }
 

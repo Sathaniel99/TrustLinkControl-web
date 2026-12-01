@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { renameDevice as renameDeviceRequest } from '@/services/devices/devicesService';
+import { renameDevice as renameDeviceRequest, setDeviceMinor as setDeviceMinorRequest } from '@/services/devices/devicesService';
 import type { Device } from '@/types/devices';
 
 export type { Device } from '@/types/devices';
@@ -14,6 +14,8 @@ interface DeviceState {
   selectDevice: (id: string | null) => void;
   /** Persiste el nombre en el servidor y actualiza el store solo si tiene éxito. */
   renameDevice: (id: string, name: string) => Promise<Device>;
+  /** Marca el dispositivo como de menor para habilitar el acceso auditado del admin. */
+  setMinor: (id: string, isMinor: boolean) => Promise<Device>;
 }
 
 const keepValidSelection = (devices: Device[], selectedId: string | null) =>
@@ -39,6 +41,11 @@ export const useDeviceStore = create<DeviceState>()(
       selectDevice: (id) => set((state) => ({ selectedId: id && state.devices.some((device) => device.id === id) ? id : null })),
       renameDevice: async (id, name) => {
         const updated = await renameDeviceRequest(id, name.trim());
+        get().upsert(updated);
+        return updated;
+      },
+      setMinor: async (id, isMinor) => {
+        const updated = await setDeviceMinorRequest(id, isMinor);
         get().upsert(updated);
         return updated;
       },
