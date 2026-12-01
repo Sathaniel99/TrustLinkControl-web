@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { sectionDetails } from '@/components/dashboard/dashboard-types';
 import type { Tone } from '@/components/dashboard/dashboard-tokens';
@@ -13,7 +13,7 @@ import { useRemoteSession } from '@/pages/dashboard/hooks/useRemoteSession';
 import { useStaleDevice } from '@/pages/dashboard/hooks/useStaleDevice';
 import { endAdminDeviceAccess } from '@/services/admin/adminService';
 import { deviceSocket } from '@/services/realtime/deviceSocket';
-import { useDeviceStore } from '@/store/devices';
+import { useDeviceStore, type Device as DeviceData } from '@/store/devices';
 import { useDeviceSettings, useFamilyStore } from '@/store/family';
 import type { DeviceSettingsPatch } from '@/store/family';
 
@@ -26,7 +26,13 @@ export default function Device() {
   const selectDevice = useDeviceStore((state) => state.selectDevice);
   const setMinor = useDeviceStore((state) => state.setMinor);
   const [minorBusy, setMinorBusy] = useState(false);
-  const device = devices.find((item) => item.id === id);
+  const foundDevice = devices.find((item) => item.id === id);
+  // El layout puede reemplazar el store (p. ej. al refrescar presencia). Si el
+  // dispositivo desaparece un instante, se mantiene el último conocido para no
+  // desmontar el escritorio y reiniciar cámara/explorador.
+  const lastDeviceRef = useRef<{ id?: string; device?: DeviceData }>({});
+  if (foundDevice) lastDeviceRef.current = { id, device: foundDevice };
+  const device = foundDevice ?? (lastDeviceRef.current.id === id ? lastDeviceRef.current.device : undefined);
   const settings = useDeviceSettings(id);
   const updateSettingsState = useFamilyStore((state) => state.updateSettings);
   const accessSessionId = useMemo(() => getAdminAccessSessionIdFromLocation(location.search), [location.search]);

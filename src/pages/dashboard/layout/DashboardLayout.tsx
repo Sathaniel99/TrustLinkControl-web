@@ -34,7 +34,7 @@ export default function DashboardLayout() {
   });
   const [pairingOpen, setPairingOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const { devices, setDevices, upsert } = useDeviceStore();
+  const { devices, setDevices } = useDeviceStore();
   const ensureDeviceData = useFamilyStore((state) => state.ensureDeviceData);
   const requestsByDevice = useFamilyStore((state) => state.requestsByDevice);
   const resolveRequest = useFamilyStore((state) => state.resolveRequest);
@@ -60,24 +60,37 @@ export default function DashboardLayout() {
   );
 
   useEffect(() => {
-    const mergeAdminAccessDevice = async () => {
-      if (!accessSessionId || !params.id) return;
-      try {
-        const response = await api.get<{ device: Device }>(API_ENDPOINTS.devices.detail(params.id, accessSessionId));
-        if (response.data.device) upsert(response.data.device);
-      } catch {
-        /* el detalle del dispositivo mostrará el error correspondiente */
-      }
-    };
-
+    /**
+     * En una sesión de administrador el dispositivo abierto no pertenece a la
+     * lista del admin (`/api/devices`). Si se reemplaza el store sin incluirlo,
+     * `Device` se queda sin dispositivo y desmonta el escritorio: la cámara y
+     * el explorador se reiniciaban en cada heartbeat (30 s). Se conserva el
+     * dispositivo cacheado y se vuelve a añadir antes de publicar la lista.
+     */
     const load = async () => {
       try {
         const response = await api.get<{ devices: Device[] }>(API_ENDPOINTS.devices.list);
-        setDevices(response.data.devices || []);
+        const list = response.data.devices || [];
+        if (accessSessionId && params.id && !list.some((device) => device.id === params.id)) {
+          const cached = useDeviceStore.getState().devices.find((device) => device.id === params.id);
+          if (cached) {
+            list.unshift(cached);
+          } else {
+            try {
+              const detail = await api.get<{ device: Device }>(
+                API_ENDPOINTS.devices.detail(params.id, accessSessionId)
+              );
+              if (detail.data.device) list.unshift(detail.data.device);
+            } catch {
+              // Sin el dispositivo abierto, no se reemplaza el store: hacerlo
+              // desmontaría el escritorio y reiniciaría cámara/explorador.
+              return;
+            }
+          }
+        }
+        setDevices(list);
       } catch {
         /* the panel still renders with the cached devices */
-      } finally {
-        await mergeAdminAccessDevice();
       }
     };
 
@@ -88,7 +101,7 @@ export default function DashboardLayout() {
     void load();
     const off = deviceSocket.on((message) => { if (message.type === 'presence') void load(); });
     return () => { off(); };
-  }, [setDevices, upsert, accessSessionId, params.id]);
+  }, [setDevices, accessSessionId, params.id]);
 
   useEffect(() => {
     for (const device of devices) {
