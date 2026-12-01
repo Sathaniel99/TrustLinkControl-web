@@ -13,4 +13,5 @@ export interface Device {
   battery_level: number | null;
   charging: boolean;
   linked_at: string;
+  is_minor: boolean;
 }

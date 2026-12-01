@@ -4,10 +4,11 @@ import { REMOTE_SESSIONS_LIMIT } from '@/config/constants';
 import type { RemoteSession } from '@/types/family';
 import type { RemoteStartResponse } from '@/types/api/device';
 
-export async function startRemoteSession(deviceId: string): Promise<RemoteStartResponse> {
+export async function startRemoteSession(deviceId: string, accessSessionId?: string): Promise<RemoteStartResponse> {
   const { data } = await api.post<RemoteStartResponse>(API_ENDPOINTS.remote.start, {
     device_id: deviceId,
     client_type: 'web',
+    ...(accessSessionId ? { access_session_id: accessSessionId } : {}),
   });
   return data;
 }

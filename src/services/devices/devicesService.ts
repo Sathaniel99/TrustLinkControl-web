@@ -9,9 +9,9 @@ export async function fetchDevices(): Promise<Device[]> {
   return data.devices ?? [];
 }
 
-export async function fetchDevice(id: string): Promise<Device> {
-  const { data } = await api.get<{ device: Device }>(API_ENDPOINTS.devices.detail(id));
-  return data.device;
+export async function fetchDevice(id: string, accessSessionId?: string): Promise<{ device: Device; online_ws?: boolean }> {
+  const { data } = await api.get<{ device: Device; online_ws?: boolean }>(API_ENDPOINTS.devices.detail(id, accessSessionId));
+  return data;
 }
 
 export async function renameDevice(id: string, name: string): Promise<Device> {
@@ -23,9 +23,9 @@ export async function revokeDevice(id: string): Promise<void> {
   await api.post(API_ENDPOINTS.devices.revoke(id));
 }
 
-export async function fetchDeviceEvents(id: string): Promise<DeviceEventRecord[]> {
+export async function fetchDeviceEvents(id: string, accessSessionId?: string): Promise<DeviceEventRecord[]> {
   const { data } = await api.get<{ events: DeviceEventRecord[] }>(
-    API_ENDPOINTS.devices.events(id, DEVICE_EVENTS_LIMIT)
+    API_ENDPOINTS.devices.events(id, DEVICE_EVENTS_LIMIT, accessSessionId)
   );
   return data.events ?? [];
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { getAdminAccessSessionIdFromLocation } from '@/lib/endpoints';
 import { deviceSocket } from '@/services/realtime/deviceSocket';
 import type { FileEntry } from '@/services/device/commands';
 import { useDeviceCommand } from './useDeviceCommand';
@@ -85,10 +86,11 @@ function useSocketConnected() {
 }
 
 /** Datos reales del dispositivo para el panel familiar (no mocks). */
-export function useDeviceFacts(deviceId?: string | null, online = false) {
+export function useDeviceFacts(deviceId?: string | null, online = false, accessSessionId?: string | null) {
   const connected = useSocketConnected();
   const canSend = !!deviceId && online && connected;
   const { run } = useDeviceCommand(deviceId, canSend);
+  const resolvedAccessSessionId = accessSessionId ?? getAdminAccessSessionIdFromLocation();
   const [storage, setStorage] = useState<StorageStats | null>(null);
   const [usage, setUsage] = useState<UsageStats | null>(null);
   const [media, setMedia] = useState<RealMediaItem[]>([]);
@@ -141,7 +143,7 @@ export function useDeviceFacts(deviceId?: string | null, online = false) {
 
   useEffect(() => {
     if (!deviceId) return;
-    deviceSocket.subscribe(deviceId);
+    deviceSocket.subscribe(deviceId, resolvedAccessSessionId ?? undefined);
     const controller = new AbortController();
     void refresh(controller.signal);
     const off = deviceSocket.on((message) => {
@@ -154,7 +156,7 @@ export function useDeviceFacts(deviceId?: string | null, online = false) {
       off();
       deviceSocket.unsubscribe(deviceId);
     };
-  }, [deviceId, refresh]);
+  }, [deviceId, refresh, resolvedAccessSessionId]);
 
   const openUsageSettings = useCallback(async () => {
     if (!canSend) return;

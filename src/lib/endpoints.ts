@@ -16,10 +16,20 @@ export const API_ENDPOINTS = {
   },
   devices: {
     list: '/api/devices',
-    detail: (id: string) => `/api/devices/${encodeURIComponent(id)}`,
-    events: (id: string, limit = 50) => `/api/devices/${encodeURIComponent(id)}/events?limit=${limit}`,
+    detail: (id: string, accessSessionId?: string) => {
+      const base = `/api/devices/${encodeURIComponent(id)}`;
+      if (!accessSessionId) return base;
+      const query = new URLSearchParams({ access_session_id: accessSessionId });
+      return `${base}?${query}`;
+    },
+    events: (id: string, limit = 50, accessSessionId?: string) => {
+      const query = new URLSearchParams({ limit: String(limit) });
+      if (accessSessionId) query.set('access_session_id', accessSessionId);
+      return `/api/devices/${encodeURIComponent(id)}/events?${query}`;
+    },
     revoke: (id: string) => `/api/devices/${encodeURIComponent(id)}/revoke`,
     range: (id: string) => `/api/devices/${encodeURIComponent(id)}/files/range`,
+    minor: (id: string) => `/api/devices/${encodeURIComponent(id)}/minor`,
   },
   remote: {
     start: '/api/remote/session/start',
@@ -39,6 +49,10 @@ export const API_ENDPOINTS = {
     devices: '/api/admin/devices',
     device: (id: string) => `/api/admin/devices/${encodeURIComponent(id)}`,
     revokeDevice: (id: string) => `/api/admin/devices/${encodeURIComponent(id)}/revoke`,
+    deviceAccess: (id: string) => `/api/admin/devices/${encodeURIComponent(id)}/access`,
+    deviceAccessEnd: (id: string, sessionId: string) =>
+      `/api/admin/devices/${encodeURIComponent(id)}/access/${encodeURIComponent(sessionId)}/end`,
+    activeAccesses: (active = true) => `/api/admin/access?active=${active ? 'true' : 'false'}`,
     sessions: '/api/admin/sessions',
     endSession: (id: string) => `/api/admin/sessions/${encodeURIComponent(id)}/end`,
     audit: (limit = 100) => `/api/admin/audit?limit=${limit}`,
@@ -89,6 +103,11 @@ export const DEVICE_COMMANDS = {
 
 export type DeviceCommandName = (typeof DEVICE_COMMANDS)[keyof typeof DEVICE_COMMANDS];
 
+export function getAdminAccessSessionIdFromLocation(locationSearch = typeof window !== 'undefined' ? window.location.search : ''): string | null {
+  const value = new URLSearchParams(locationSearch).get('access_session');
+  return value && value.trim() ? value : null;
+}
+
 /** Construye la URL con soporte Range para vídeos grandes. */
 export function fileRangeUrl(
   base: string,
@@ -102,6 +121,8 @@ export function fileRangeUrl(
   if (params.name) query.set('name', params.name);
   if (params.size) query.set('size', String(params.size));
   if (token) query.set('token', token);
+  const accessSessionId = getAdminAccessSessionIdFromLocation();
+  if (accessSessionId) query.set('access_session_id', accessSessionId);
   const suffix = query.toString();
   return `${base}${API_ENDPOINTS.devices.range(deviceId)}${suffix ? `?${suffix}` : ''}`;
 }

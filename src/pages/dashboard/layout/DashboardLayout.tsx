@@ -1,13 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Bell, Moon, Sun, X } from 'lucide-react';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import api from '@/services/http/client';
+import { API_ENDPOINTS, getAdminAccessSessionIdFromLocation } from '@/lib/endpoints';
 import { formatRelativeTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { deviceSocket } from '@/services/realtime/deviceSocket';
-import { useAuthStore } from '@/store/auth';
-import { useDeviceStore } from '@/store/devices';
+import { useDeviceStore, type Device } from '@/store/devices';
 import { useFamilyStore } from '@/store/family';
 import { useThemeStore } from '@/store/theme';
 import { DeviceSelector } from '@/components/dashboard/DeviceSelector';
@@ -19,6 +19,7 @@ import { DashboardUserMenu } from '@/components/dashboard/dahsboard-usermenu';
 type DashboardUI = { openPairing: () => void };
 const DashboardContext = createContext<DashboardUI>({ openPairing: () => undefined });
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useDashboardUI() {
   return useContext(DashboardContext);
 }
@@ -33,8 +34,7 @@ export default function DashboardLayout() {
   });
   const [pairingOpen, setPairingOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const { devices, setDevices } = useDeviceStore();
-  const { user, logout } = useAuthStore();
+  const { devices, setDevices, upsert } = useDeviceStore();
   const ensureDeviceData = useFamilyStore((state) => state.ensureDeviceData);
   const requestsByDevice = useFamilyStore((state) => state.requestsByDevice);
   const resolveRequest = useFamilyStore((state) => state.resolveRequest);
@@ -42,6 +42,10 @@ export default function DashboardLayout() {
   const toggleTheme = useThemeStore((state) => state.toggleTheme);
   const location = useLocation();
   const navigate = useNavigate();
+  const params = useParams<{ id?: string }>();
+  const accessSessionId = routeToSection(location.pathname) === 'device'
+    ? getAdminAccessSessionIdFromLocation(location.search)
+    : null;
   const isDeviceDesktop = routeToSection(location.pathname) === 'device';
 
   const openPairing = useCallback(() => setPairingOpen(true), []);
@@ -50,19 +54,30 @@ export default function DashboardLayout() {
   const details = sectionDetails[active];
   const currentDevice = devices.find((device) => location.pathname === `/dashboard/device/${device.id}`);
   const title = active === 'device' && currentDevice ? currentDevice.name || currentDevice.model || 'Dispositivo' : details.title;
-  const initials = (user?.display_name || user?.email || 'AD').slice(0, 2).toUpperCase();
   const pendingRequests = useMemo(
     () => Object.values(requestsByDevice).flat().filter((request) => request.status === 'pending').slice(0, 3),
     [requestsByDevice]
   );
 
   useEffect(() => {
+    const mergeAdminAccessDevice = async () => {
+      if (!accessSessionId || !params.id) return;
+      try {
+        const response = await api.get<{ device: Device }>(API_ENDPOINTS.devices.detail(params.id, accessSessionId));
+        if (response.data.device) upsert(response.data.device);
+      } catch {
+        /* el detalle del dispositivo mostrará el error correspondiente */
+      }
+    };
+
     const load = async () => {
       try {
-        const response = await api.get('/api/devices');
+        const response = await api.get<{ devices: Device[] }>(API_ENDPOINTS.devices.list);
         setDevices(response.data.devices || []);
       } catch {
         /* the panel still renders with the cached devices */
+      } finally {
+        await mergeAdminAccessDevice();
       }
     };
 
@@ -73,7 +88,7 @@ export default function DashboardLayout() {
     void load();
     const off = deviceSocket.on((message) => { if (message.type === 'presence') void load(); });
     return () => { off(); };
-  }, [setDevices]);
+  }, [setDevices, upsert, accessSessionId, params.id]);
 
   useEffect(() => {
     for (const device of devices) {

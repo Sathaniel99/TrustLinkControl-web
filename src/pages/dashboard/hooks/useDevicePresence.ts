@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { API_ENDPOINTS } from '@/lib/endpoints';
 import api from '@/services/http/client';
 import { deviceSocket } from '@/services/realtime/deviceSocket';
 import { useDeviceStore } from '@/store/devices';
@@ -11,7 +12,7 @@ export function useSocketConnected() {
   }, []);
   return connected;
 }
-export function useDevicePresence(id?: string) {
+export function useDevicePresence(id?: string, accessSessionId?: string | null) {
   const upsert = useDeviceStore((state) => state.upsert);
   const [onlineWs, setOnlineWs] = useState<boolean | null>(null);
   const connected = useSocketConnected();
@@ -20,20 +21,20 @@ export function useDevicePresence(id?: string) {
   const refresh = useCallback(async () => {
     if (!id) return;
     try {
-      const response = await api.get(`/api/devices/${id}`);
+      const response = await api.get(API_ENDPOINTS.devices.detail(id, accessSessionId ?? undefined));
       if (!activeRef.current) return;
       upsert(response.data.device);
       setOnlineWs(response.data.online_ws);
     } catch {
       /* se muestra el dispositivo guardado */
     }
-  }, [id, upsert]);
+  }, [id, upsert, accessSessionId]);
 
   useEffect(() => {
     if (!id) return;
     activeRef.current = true;
     void refresh();
-    deviceSocket.subscribe(id);
+    deviceSocket.subscribe(id, accessSessionId ?? undefined);
     // Si el dispositivo se corta sin avisar por WS, el detalle periódico es
     // la única forma de refrescar last_seen_at y online_ws.
     const timer = window.setInterval(() => {
@@ -48,7 +49,7 @@ export function useDevicePresence(id?: string) {
       deviceSocket.unsubscribe(id);
       off();
     };
-  }, [id, refresh, connected]);
+  }, [id, refresh, connected, accessSessionId]);
 
   return { onlineWs, refresh };
 }

@@ -1,24 +1,34 @@
 import { useState } from 'react';
-import { Search, ShieldOff, Trash2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { KeyRound, Search, ShieldOff, Trash2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { AdminError, AdminLoading, AdminPanel, EmptyAdmin, Pagination, StatusBadge } from '@/pages/admin/components/AdminUI';
 import { useAdminResource, adminError } from '@/hooks/useAdminResource';
 import api from '@/services/http/client';
+import { ADMIN_ACCESS_REASON_LABELS, type AdminAccessReason, type AdminDevice } from '@/types/admin';
+import { startAdminDeviceAccess } from '@/services/admin/adminService';
 import { formatDate } from '@/lib/format';
-import type { AdminDevice } from '@/types/admin';
 
 type DevicesResponse = { devices: AdminDevice[]; total: number; limit: number; offset: number };
 const LIMIT = 25;
 
 export default function AdminDevices() {
+  const navigate = useNavigate();
   const [input, setInput] = useState('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [offset, setOffset] = useState(0);
   const [busy, setBusy] = useState('');
   const [actionError, setActionError] = useState('');
+  const [accessTarget, setAccessTarget] = useState<AdminDevice | null>(null);
+  const [accessReason, setAccessReason] = useState<AdminAccessReason>('verificacion_menor');
+  const [accessNote, setAccessNote] = useState('');
+  const [accessBusy, setAccessBusy] = useState(false);
+  const [accessError, setAccessError] = useState('');
 
   const query = new URLSearchParams({ limit: String(LIMIT), offset: String(offset) });
   if (search) query.set('search', search);
@@ -67,6 +77,36 @@ export default function AdminDevices() {
     setSearch(input.trim());
   };
 
+  const openAccess = (device: AdminDevice) => {
+    setAccessTarget(device);
+    setAccessReason('verificacion_menor');
+    setAccessNote('');
+    setAccessError('');
+  };
+
+  const submitAccess = async () => {
+    if (!accessTarget) return;
+    setAccessBusy(true);
+    setAccessError('');
+    try {
+      const response = await startAdminDeviceAccess(accessTarget.id, {
+        reason: accessReason,
+        note: accessNote.trim() || undefined,
+      });
+      setAccessTarget(null);
+      const params = new URLSearchParams({
+        access_session: response.access_session_id,
+        expires: response.expires_at,
+        reason: accessReason,
+      });
+      navigate(`/dashboard/device/${accessTarget.id}?${params.toString()}`);
+    } catch (err) {
+      setAccessError(adminError(err));
+    } finally {
+      setAccessBusy(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-4">
       {actionError && <AdminError message={actionError} />}
@@ -99,13 +139,18 @@ export default function AdminDevices() {
               <tbody>
                 {data.devices.map((device) => (
                   <tr key={device.id} className="border-b border-border/70 last:border-b-0">
-                    <td className="py-[10px] pr-3"><div className="flex flex-col"><strong className="font-medium text-foreground">{device.name || device.model || 'Sin nombre'}</strong><span className="text-xs text-muted-foreground">{[device.brand, device.model].filter(Boolean).join(' ') || '—'}</span></div></td>
+                    <td className="py-[10px] pr-3"><div className="flex flex-col gap-1"><div className="flex flex-wrap items-center gap-2"><strong className="font-medium text-foreground">{device.name || device.model || 'Sin nombre'}</strong>{device.is_minor && <Badge variant="outline" className="text-[10px]">Menor</Badge>}</div><span className="text-xs text-muted-foreground">{[device.brand, device.model].filter(Boolean).join(' ') || '—'}</span></div></td>
                     <td className="py-[10px] pr-3"><div className="flex flex-col"><span className="text-foreground">{device.user_name || device.user_email}</span><span className="text-xs text-muted-foreground">{device.user_email}</span></div></td>
                     <td className="py-[10px] pr-3 font-mono text-xs text-muted-foreground">{device.device_id}</td>
                     <td className="py-[10px] pr-3"><StatusBadge status={device.status} online={!!device.online} /></td>
                     <td className="py-[10px] pr-3 text-muted-foreground">{device.battery_level == null ? '—' : `${device.battery_level}%${device.charging ? ' ⚡' : ''}`}</td>
                     <td className="py-[10px] pr-3 text-muted-foreground">{formatDate(device.last_seen_at)}</td>
                     <td className="py-[10px]"><div className="flex flex-wrap gap-1">
+                      {device.is_minor && device.status === 'active' && (
+                        <Button variant="outline" size="sm" disabled={busy === device.id || accessBusy} onClick={() => openAccess(device)}>
+                          <KeyRound size={14} /> Acceso
+                        </Button>
+                      )}
                       <Button variant="outline" size="sm" disabled={busy === device.id || device.status === 'revoked'} onClick={() => revoke(device)}><ShieldOff size={14} /> Revocar</Button>
                       <Button variant="destructive" size="sm" disabled={busy === device.id} onClick={() => remove(device)}><Trash2 size={14} /> Eliminar</Button>
                     </div></td>
@@ -117,6 +162,40 @@ export default function AdminDevices() {
         )}
         {data && <Pagination offset={data.offset} limit={data.limit} total={data.total} onPrev={() => setOffset(Math.max(0, offset - LIMIT))} onNext={() => setOffset(offset + LIMIT)} />}
       </AdminPanel>
+
+      <Dialog open={!!accessTarget} onOpenChange={(open) => { if (!open && !accessBusy) { setAccessTarget(null); setAccessError(''); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Acceso a dispositivo</DialogTitle>
+            <DialogDescription>
+              Crea una sesión temporal de administrador para {accessTarget?.name || accessTarget?.device_id || 'este dispositivo'}.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3">
+            {accessError && <AdminError message={accessError} />}
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-muted-foreground">Motivo</span>
+              <Select
+                value={accessReason}
+                onValueChange={(value) => setAccessReason(value as AdminAccessReason)}
+                options={(Object.keys(ADMIN_ACCESS_REASON_LABELS) as AdminAccessReason[]).map((reason) => ({
+                  value: reason,
+                  label: ADMIN_ACCESS_REASON_LABELS[reason],
+                }))}
+                className="w-full"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-muted-foreground">Nota opcional</span>
+              <Input value={accessNote} onChange={(event) => setAccessNote(event.target.value)} placeholder="Contexto breve para auditoría" maxLength={500} />
+            </label>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" disabled={accessBusy} onClick={() => { setAccessTarget(null); setAccessError(''); }}>Cancelar</Button>
+            <Button disabled={accessBusy} onClick={() => void submitAccess()}>{accessBusy ? 'Creando acceso...' : 'Iniciar acceso'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

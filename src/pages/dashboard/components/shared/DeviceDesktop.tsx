@@ -15,10 +15,11 @@ import type { Device as DeviceData } from '@/store/devices';
 import type { DeviceSettings, RemoteSession } from '@/store/family';
 
 export function DeviceDesktop({
-  header, onBack, title, subtitle, device, settings, updateSettings, sessions, onCommand, canSend,
+  header, banner, onBack, title, subtitle, device, settings, updateSettings, sessions, onCommand, canSend,
   blocked, onRefreshPresence, deviceId,
 }: {
   header: ReactNode;
+  banner?: ReactNode;
   onBack: () => void;
   title: string;
   subtitle: string;
@@ -199,6 +200,7 @@ export function DeviceDesktop({
         )}
         <DesktopStatusIndicators canSend={canSend} device={device} iceState={iceState} />
       </header>
+      {banner && <div className="shrink-0 border-b border-border bg-card/70 px-3 py-2">{banner}</div>}
 
       <div className="flex min-h-0 flex-1">
         <aside

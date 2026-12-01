@@ -28,6 +28,42 @@ export type AdminDevice = {
   user_parent_id: string;
   user_email: string;
   user_name: string | null;
+  is_minor: boolean;
+};
+
+export type AdminAccessReason = 'verificacion_menor' | 'incidente_seguridad' | 'soporte_tecnico';
+
+export const ADMIN_ACCESS_REASON_LABELS: Record<AdminAccessReason, string> = {
+  verificacion_menor: 'Verificación de menor',
+  incidente_seguridad: 'Incidente de seguridad',
+  soporte_tecnico: 'Soporte técnico',
+};
+
+export type AdminAccessSession = {
+  id: string;
+  reason: AdminAccessReason;
+  note: string | null;
+  admin_id: string;
+  admin_email: string;
+  started_at: string;
+  expires_at: string;
+  ended_at: string | null;
+  commands_count: number;
+  device_id?: string;
+  device_name?: string | null;
+};
+
+export type AdminAccessStartResponse = {
+  access_session_id: string;
+  expires_at: string;
+  device: { id: string; name: string | null; device_id: string; online: boolean };
+  ice_servers: unknown;
+};
+
+export type AdminAccessEndResponse = {
+  ok: boolean;
+  duration_sec: number;
+  commands_count: number;
 };
 
 export type AdminSession = {

@@ -1,8 +1,8 @@
-import { HelpCircle, LayoutDashboard, LogOut, Settings2, User } from "lucide-react";
+import { HelpCircle, LayoutDashboard, LogOut, Settings2, Shield, User } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/store/auth";
-import { DASHBOARD_SECTION_PATHS, ROUTES } from "@/app/route-paths";
+import { ADMIN_ROUTES, DASHBOARD_SECTION_PATHS, ROUTES } from "@/app/route-paths";
 
 export function DashboardUserMenu() {
     const navigate = useNavigate();
@@ -34,6 +34,11 @@ export function DashboardUserMenu() {
                         url: DASHBOARD_SECTION_PATHS.overview
 
                     },
+                    ...(user?.role === 'admin' ? [{
+                        label: "Acceso a dispositivos (admin)",
+                        icon: <Shield className="size-4" />,
+                        url: ADMIN_ROUTES.adminDevices,
+                    }] : []),
                     {
                         label: "Perfil",
                         icon: <User className="size-4" />,

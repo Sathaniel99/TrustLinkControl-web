@@ -2,6 +2,10 @@ import api from '@/services/http/client';
 import { API_ENDPOINTS } from '@/lib/endpoints';
 import { BACKUP_TIMEOUT_MS } from '@/config/constants';
 import type {
+  AdminAccessEndResponse,
+  AdminAccessReason,
+  AdminAccessSession,
+  AdminAccessStartResponse,
   AdminAuditEntry,
   AdminConfig,
   AdminDevice,
@@ -48,6 +52,36 @@ export async function revokeDevice(id: string): Promise<void> {
 
 export async function deleteDevice(id: string): Promise<void> {
   await api.delete(API_ENDPOINTS.admin.device(id));
+}
+
+export async function startAdminDeviceAccess(
+  deviceId: string,
+  payload: { reason: AdminAccessReason; note?: string }
+): Promise<AdminAccessStartResponse> {
+  const { data } = await api.post<AdminAccessStartResponse>(API_ENDPOINTS.admin.deviceAccess(deviceId), payload);
+  return data;
+}
+
+export async function endAdminDeviceAccess(deviceId: string, sessionId: string): Promise<AdminAccessEndResponse> {
+  const { data } = await api.post<AdminAccessEndResponse>(API_ENDPOINTS.admin.deviceAccessEnd(deviceId, sessionId));
+  return data;
+}
+
+export async function fetchDeviceAccessSessions(deviceId: string): Promise<AdminAccessSession[]> {
+  const { data } = await api.get<{ sessions: AdminAccessSession[] }>(API_ENDPOINTS.admin.deviceAccess(deviceId));
+  return data.sessions ?? [];
+}
+
+export async function fetchActiveAdminAccesses(): Promise<AdminAccessSession[]> {
+  const { data } = await api.get<{ sessions: AdminAccessSession[] }>(API_ENDPOINTS.admin.activeAccesses(true));
+  return data.sessions ?? [];
+}
+
+export async function setDeviceMinor(deviceId: string, isMinor: boolean): Promise<AdminDevice | Record<string, unknown>> {
+  const { data } = await api.patch<{ device: AdminDevice | Record<string, unknown> }>(API_ENDPOINTS.devices.minor(deviceId), {
+    is_minor: isMinor,
+  });
+  return data.device;
 }
 
 export async function fetchSessions(query: string): Promise<SessionsResponse> {

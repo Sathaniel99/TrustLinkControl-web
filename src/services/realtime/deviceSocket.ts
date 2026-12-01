@@ -28,7 +28,10 @@ export class DeviceSocket {
   private waiters = new Map<string, Waiter>();
   reconnect = true;
   reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-  subscribed = new Set<string>();
+  subscribed = new Map<string, string | undefined>();
+  // Varios hooks pueden suscribirse al mismo dispositivo; solo nos damos de
+  // baja en el servidor cuando el último deja de necesitarlo.
+  private subscribeRefs = new Map<string, number>();
   connectionHandlers = new Set<(connected: boolean) => void>();
 
   connect() {
@@ -39,8 +42,8 @@ export class DeviceSocket {
     this.ws = ws;
 
     ws.onopen = () => {
-      for (const deviceId of this.subscribed) {
-        this.send({ type: 'subscribe', device_id: deviceId });
+      for (const [deviceId, accessSessionId] of this.subscribed) {
+        this.send(this.subscribePayload(deviceId, accessSessionId));
       }
       this.emitConnection(true);
     };
@@ -92,12 +95,29 @@ export class DeviceSocket {
     return true;
   }
 
-  subscribe(deviceId: string) {
-    this.subscribed.add(deviceId);
-    this.send({ type: 'subscribe', device_id: deviceId });
+  private subscribePayload(deviceId: string, accessSessionId?: string) {
+    const payload: Record<string, string> = { type: 'subscribe', device_id: deviceId };
+    if (accessSessionId) payload.access_session_id = accessSessionId;
+    return payload;
+  }
+
+  subscribe(deviceId: string, accessSessionId?: string) {
+    const refs = (this.subscribeRefs.get(deviceId) ?? 0) + 1;
+    this.subscribeRefs.set(deviceId, refs);
+    const changed = this.subscribed.get(deviceId) !== accessSessionId;
+    this.subscribed.set(deviceId, accessSessionId);
+    // Con varios suscriptores solo reenviamos el subscribe si cambia el contexto
+    // de acceso (por ejemplo, al entrar o salir de una sesión de administrador).
+    if (refs === 1 || changed) this.send(this.subscribePayload(deviceId, accessSessionId));
   }
 
   unsubscribe(deviceId: string) {
+    const refs = (this.subscribeRefs.get(deviceId) ?? 0) - 1;
+    if (refs > 0) {
+      this.subscribeRefs.set(deviceId, refs);
+      return;
+    }
+    this.subscribeRefs.delete(deviceId);
     this.subscribed.delete(deviceId);
     this.send({ type: 'unsubscribe', device_id: deviceId });
   }

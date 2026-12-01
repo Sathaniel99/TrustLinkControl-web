@@ -5,7 +5,7 @@ import type { DeviceEventRecord } from '@/types/api/device';
 import { deviceSocket } from '@/services/realtime/deviceSocket';
 import { useFamilyStore } from '@/store/family';
 
-export function useDeviceEvents(deviceId?: string | null) {
+export function useDeviceEvents(deviceId?: string | null, accessSessionId?: string | null) {
   const [events, setEvents] = useState<DeviceEventRecord[]>([]);
 
   const refresh = useCallback(async () => {
@@ -14,11 +14,11 @@ export function useDeviceEvents(deviceId?: string | null) {
       return;
     }
     try {
-      setEvents(await fetchDeviceEvents(deviceId));
+      setEvents(await fetchDeviceEvents(deviceId, accessSessionId ?? undefined));
     } catch {
       setEvents([]);
     }
-  }, [deviceId]);
+  }, [deviceId, accessSessionId]);
 
   useEffect(() => {
     void refresh();
