@@ -25,6 +25,10 @@ export interface LocationData {
   accuracy?: number;
   time?: number;
   error?: string;
+  /** La posición viene de la caché del dispositivo, no de un fix nuevo. */
+  stale?: boolean;
+  /** Aviso no bloqueante (p. ej. se usó la última posición conocida). */
+  warning?: string;
   [key: string]: unknown;
 }
 

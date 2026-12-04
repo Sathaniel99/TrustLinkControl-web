@@ -7,7 +7,8 @@ export const BACKUP_TIMEOUT_MS = 120_000;
 export const DOWNLOAD_TIMEOUT_MS = 90_000;
 export const THUMBNAIL_TIMEOUT_MS = 30_000;
 export const CAMERA_TIMEOUT_MS = 40_000;
-export const LOCATION_TIMEOUT_MS = 20_000;
+// El APK puede tardar hasta 30 s en agotar GPS+red y responder con la caché.
+export const LOCATION_TIMEOUT_MS = 35_000;
 
 export const RECONNECT_DELAY_MS = 2_000;
 export const DEVICE_EVENTS_LIMIT = 50;

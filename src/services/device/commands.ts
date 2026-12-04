@@ -73,7 +73,7 @@ export const deviceCommands = {
       payload: { command: DEVICE_COMMANDS.audioStop },
     }),
   locationStatus: (deviceId: string) => command<LocationStatus>(deviceId, DEVICE_COMMANDS.locationStatus),
-  locationGet: (deviceId: string, timeoutMs = 1000) =>
+  locationGet: (deviceId: string, timeoutMs = 20_000) =>
     command<LocationData>(deviceId, DEVICE_COMMANDS.locationGet, { timeout_ms: timeoutMs }, LOCATION_TIMEOUT_MS),
   locationEnable: (deviceId: string) => command<LocationData>(deviceId, DEVICE_COMMANDS.locationEnable),
   streamStatus: (deviceId: string) => command<StatusData>(deviceId, DEVICE_COMMANDS.streamStatus),

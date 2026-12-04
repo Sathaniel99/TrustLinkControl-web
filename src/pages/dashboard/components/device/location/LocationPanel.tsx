@@ -36,6 +36,7 @@ export function LocationPanel({ deviceId, runCommand, online }: { deviceId: stri
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [warning, setWarning] = useState<string | null>(null);
   const [layer, setLayer] = usePersistentState<MapLayer>('trustlink.ui.location.layer', 'streets');
   const [tracking, setTracking] = useState(false);
   const [intervalSec, setIntervalSec] = usePersistentState<number>('trustlink.ui.location.interval', 30);
@@ -69,14 +70,19 @@ export function LocationPanel({ deviceId, runCommand, online }: { deviceId: stri
     if (!online) return;
     setBusy(true);
     setError(null);
+    setWarning(null);
     try {
-      const timeoutMs = clamp(intervalSec * 1000, 3000, 60000);
+      // El APK espera como máximo 30 s; el panel corta a los 40 s. Se deja
+      // margen para que el dispositivo responda incluso usando la caché.
+      const timeoutMs = clamp(intervalSec * 1000, 5000, 20_000);
       const result = await runCommand('location.get', { timeout_ms: timeoutMs }, 'Obtener ubicación') as LocationData | null;
       if (!result) return;
       if (result.error) {
         setError(String(result.error));
         return;
       }
+      if (result.warning) setWarning(String(result.warning));
+      else if (result.stale) setWarning('Se muestra la última posición conocida; no se obtuvo una nueva.');
       setLocation(result);
       setGeofences((current) => current.map((fence) => ({
         ...fence,
@@ -162,6 +168,11 @@ export function LocationPanel({ deviceId, runCommand, online }: { deviceId: stri
         {error && (
           <Alert variant="destructive" className="rounded-md px-3 py-2">
             <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        {warning && (
+          <Alert className="rounded-md border-amber-500/40 bg-amber-500/10 px-3 py-2">
+            <AlertDescription className="text-amber-700 dark:text-amber-400">{warning}</AlertDescription>
           </Alert>
         )}
       </div>
