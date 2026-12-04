@@ -127,8 +127,21 @@ export function FileBrowser({ deviceId, runCommand, online, gallery = false }: {
     });
     try {
       const internal = await runCommand('internal.list', { path: targetPath }, 'Listar almacenamiento interno');
-      const saf = internal ? null : await runCommand('file.list', {}, 'Listar archivos compartidos');
-      const internalFiles = (internal?.files || []) as FileEntry[];
+      // `internal.list` siempre responde un objeto, también cuando no hay
+      // permiso (access=false, files=[]). Sin esta comprobación nunca se
+      // consultaban las carpetas SAF y la sección quedaba vacía.
+      const internalOk = internal?.access === true && Array.isArray(internal?.files);
+      const saf = internalOk
+        ? null
+        : await runCommand('file.list', {}, 'Listar archivos compartidos');
+      if (internal?.error) {
+        setError(String(internal.error));
+      } else if (!internalOk && saf?.error) {
+        setError(String(saf.error));
+      } else if (!internalOk && !(saf?.files || []).length) {
+        setError('No hay acceso al almacenamiento interno ni a carpetas compartidas. Concede el permiso de archivos en la app.');
+      }
+      const internalFiles = internalOk ? (internal?.files || []) as FileEntry[] : [];
       const safFiles = (saf?.files || []) as FileEntry[];
       const combined = [...internalFiles, ...safFiles].filter((entry) =>
         gallery ? (entry.mime || '').startsWith('image/') || /\.(jpe?g|png|gif|webp|heic)$/i.test(entry.name) : true
@@ -139,6 +152,8 @@ export function FileBrowser({ deviceId, runCommand, online, gallery = false }: {
         setAccess(internal.access === true);
         setRoot(String(internal.path || root));
       }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
     }

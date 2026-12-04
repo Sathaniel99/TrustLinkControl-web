@@ -99,7 +99,7 @@ export function useRemoteStream(
             setError('El track WebRTC no envía fotogramas; usando el respaldo JPEG');
             stop(false, 'error');
           }
-        }, 20000);
+        }, 15000);
       }
 
       const localStream = new MediaStream();
@@ -133,14 +133,26 @@ export function useRemoteStream(
 
       signalOffRef.current?.();
       const answerPromise = new Promise<string>((resolve, reject) => {
-        const timer = setTimeout(() => {
+        const fail = (message: string) => {
+          clearTimeout(timer);
           off();
-          reject(new Error('Timeout esperando el answer SDP de la APK'));
-        }, 30000);
+          reject(new Error(message));
+        };
+        // La APK responde rápido con un `response` + `payload.error` cuando el
+        // comando no se puede atender; sin esto el panel esperaba 30 s.
+        const timer = setTimeout(() => {
+          fail('Timeout esperando el answer SDP de la APK');
+        }, 15000);
         const off = deviceSocket.on((msg: SignalMessage) => {
-          if (!deviceId || msg.device_id !== deviceId || msg.type !== 'webrtc') return;
+          if (!deviceId || msg.device_id !== deviceId) return;
           if (startRef.current !== attempt) return;
           const payload = msg.payload || {};
+          if ((msg.type === 'response' || msg.type === 'error') && msg.request_id === requestId) {
+            const reason = payload.error || payload.message;
+            if (reason) fail(String(reason));
+            return;
+          }
+          if (msg.type !== 'webrtc') return;
           if (payload.command === 'answer' && payload.sdp) {
             clearTimeout(timer);
             resolve(String(payload.sdp));

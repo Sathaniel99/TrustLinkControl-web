@@ -109,12 +109,17 @@ export function CameraPanel({ deviceId, runCommand, online }: { deviceId: string
   const takePhoto = async () => {
     setBusy(true);
     setError(null);
+    const wasWatching = watching && online;
+    // El APK cierra el track WebRTC para liberar el sensor antes de la foto.
+    if (wasWatching) live.stop(false);
     try {
       const result = await runCommand('camera.photo', { facing }, 'Tomar foto');
       if (result?.data) setPhoto({ url: base64ToUrl(String(result.data), 'image/jpeg'), size: Number(result.size || 0) });
       else if (result?.error) setError(String(result.error));
     } finally {
       setBusy(false);
+      // Si el usuario seguía viendo la cámara, se reanuda el stream.
+      if (wasWatching && watching) void live.start();
     }
   };
 

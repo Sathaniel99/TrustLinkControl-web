@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Crosshair, Layers, MapPin, Navigation, RefreshCw, X } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -66,8 +66,11 @@ export function LocationPanel({ deviceId, runCommand, online }: { deviceId: stri
 
   useEffect(() => { void load(); }, [load]);
 
+  const inFlight = useRef(false);
+
   const getLocation = useCallback(async () => {
-    if (!online) return;
+    if (!online || inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setError(null);
     setWarning(null);
@@ -83,6 +86,9 @@ export function LocationPanel({ deviceId, runCommand, online }: { deviceId: stri
       }
       if (result.warning) setWarning(String(result.warning));
       else if (result.stale) setWarning('Se muestra la última posición conocida; no se obtuvo una nueva.');
+      else if (result.provider === 'network' || (
+        result.provider === 'fused' && typeof result.accuracy === 'number' && result.accuracy > 50
+      )) setWarning('Posición aproximada por red móvil. Para más precisión, activa el GPS y sal al aire libre.');
       setLocation(result);
       setGeofences((current) => current.map((fence) => ({
         ...fence,
@@ -92,6 +98,7 @@ export function LocationPanel({ deviceId, runCommand, online }: { deviceId: stri
       })));
       localStorage.setItem(`trustlink-location-${deviceId}`, JSON.stringify(result));
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }, [deviceId, online, runCommand, intervalSec]);
