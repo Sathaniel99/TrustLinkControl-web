@@ -66,17 +66,10 @@ export function useRemoteStream(
     framesSeenRef.current = false;
     try {
       const iceServers = await fetchIceServers();
-      // Si hay TURN, forzamos relay: el dispositivo está detrás de un firewall
-      // VPN y los pares directos (host/srflx) nunca llegan a conectarse.
-      const hasTurn = iceServers.some((server) =>
-        Array.isArray(server.urls)
-          ? server.urls.some((url) => /^turns?:/i.test(url))
-          : /^turns?:/i.test(String(server.urls || ''))
-      );
-      const peer = new RTCPeerConnection({
-        iceServers,
-        ...(hasTurn ? { iceTransportPolicy: 'relay' as RTCIceTransportPolicy } : {}),
-      });
+      // No forzamos `relay`: si el TURN falla o no está disponible, el panel se
+      // quedaba sin ningún par ICE (y sin fotogramas). Con la política por
+      // defecto se prueban host/srflx y el relay TURN queda como respaldo.
+      const peer = new RTCPeerConnection({ iceServers });
       peerRef.current = peer;
 
       if (source === 'mic') {
