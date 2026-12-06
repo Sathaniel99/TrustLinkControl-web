@@ -60,7 +60,7 @@ export function CameraPanel({ deviceId, runCommand, online }: { deviceId: string
     if (watching && online) void live.start();
     else live.stop();
     return () => live.stop(false);
-  }, [watching, online, live.start, live.stop]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [watching, online, facing, streamQuality, live.start, live.stop]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const attachVideo = useCallback((node: HTMLVideoElement | null) => {
     videoRef.current = node;
@@ -201,6 +201,9 @@ export function CameraPanel({ deviceId, runCommand, online }: { deviceId: string
           : <Button variant="outline" size="sm" onClick={startRecording} disabled={!watching || (!live.stream && !frame)}><Circle size={15} className="fill-destructive text-destructive" /> Grabar</Button>}
         {recording && <Badge variant="destructive"><span className="mr-1 inline-block h-2 w-2 animate-pulse rounded-full bg-white" />GRABANDO {padTime(recordSeconds)}</Badge>}
         <Badge variant={live.state === 'streaming' ? 'success' : 'outline'} className="border-border text-muted-foreground">WebRTC: {live.state}</Badge>
+        {watching && live.state === 'error' && (
+          <Button variant="outline" size="sm" onClick={() => void live.start()}><RefreshCw size={15} /> Reintentar WebRTC</Button>
+        )}
         {photo && <button type="button" onClick={() => downloadUrl(photo.url, `camera-${facing}.jpg`, false)} className="inline-flex min-h-[33px] items-center gap-2 rounded-lg border border-border bg-card px-[13px] text-sm"><Download size={15} /> Descargar foto</button>}
         {capture && <button type="button" onClick={() => downloadUrl(capture.url, `captura-${facing}.jpg`, false)} className="inline-flex min-h-[33px] items-center gap-2 rounded-lg border border-border bg-card px-[13px] text-sm"><Download size={15} /> Descargar captura</button>}
       </div>

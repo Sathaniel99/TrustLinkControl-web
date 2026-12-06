@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDownUp, Download, FileText, Folder, Home, Image, Radio, RefreshCw, Search, Trash2, Video } from 'lucide-react';
+import { ArrowDownUp, Download, FileText, Folder, Home, Image, Play, Radio, RefreshCw, Search, Trash2, Video } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Breadcrumb, BreadcrumbButton, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
@@ -12,7 +12,7 @@ import { base64ToUrl, formatBytes, formatTimestamp, guessMime, rangeUrl, type Fi
 import { deviceSocket } from '@/services/realtime/deviceSocket';
 import { cn } from '@/lib/utils';
 import { PanelIntro } from '@/pages/dashboard/components/shared/PanelIntro';
-import { downloadUrl, thumbnailMax } from '@/pages/dashboard/lib/device-utils';
+import { downloadUrl, padTime, thumbnailMax } from '@/pages/dashboard/lib/device-utils';
 import type { FileView, ImageQuality, RemoteCommand } from '@/pages/dashboard/types';
 import { useAuthStore } from '@/store/auth';
 
@@ -43,7 +43,10 @@ export function FileBrowser({ deviceId, runCommand, online, gallery = false }: {
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = usePersistentState<FileView>('trustlink.ui.files.view', 'grid');
   const [quality, setQuality] = usePersistentState<ImageQuality>('trustlink.ui.files.quality', 'auto');
-  const [thumbs, setThumbs] = useState<Record<string, { url: string; bytes: number }>>({});
+  const [thumbs, setThumbs] = useState<Record<string, { url: string; bytes: number; duration?: number; video?: boolean }>>({});
+  const thumbsRef = useRef(thumbs);
+  thumbsRef.current = thumbs;
+  const thumbRequestsRef = useRef<Set<string>>(new Set());
   const [preview, setPreview] = useState<{ url: string; name: string; mime: string; size: number; expected: number; entry: FileEntry } | null>(null);
   const [streamEntry, setStreamEntry] = useState<FileEntry | null>(null);
   const token = useAuthStore((state) => state.token);
@@ -72,6 +75,16 @@ export function FileBrowser({ deviceId, runCommand, online, gallery = false }: {
     });
   }, [files, query, sortBy, sortDir]);
   const shownFiles = visibleFiles.slice(0, limit);
+  // Firma estable de los medios visibles: evita relanzar la cola de miniaturas
+  // en cada render (mostrar una miniatura ya provoca un render).
+  const mediaSignature = useMemo(() => shownFiles
+    .filter((entry) => {
+      if (entry.is_directory) return false;
+      const mime = guessMime(entry.name, entry.mime);
+      return mime.startsWith('image/') || mime.startsWith('video/');
+    })
+    .map((entry) => `${entry.source}:${entry.path || entry.uri}`)
+    .join('|'), [shownFiles]);
 
   useEffect(() => { setLimit(60); }, [path, query, sortBy, sortDir]);
 
@@ -143,9 +156,11 @@ export function FileBrowser({ deviceId, runCommand, online, gallery = false }: {
       }
       const internalFiles = internalOk ? (internal?.files || []) as FileEntry[] : [];
       const safFiles = (saf?.files || []) as FileEntry[];
-      const combined = [...internalFiles, ...safFiles].filter((entry) =>
-        gallery ? (entry.mime || '').startsWith('image/') || /\.(jpe?g|png|gif|webp|heic)$/i.test(entry.name) : true
-      );
+      const combined = [...internalFiles, ...safFiles].filter((entry) => {
+        if (!gallery) return true;
+        const mime = guessMime(entry.name, entry.mime);
+        return mime.startsWith('image/') || mime.startsWith('video/');
+      });
       setFiles(combined);
       setPath(targetPath);
       if (internal) {
@@ -161,30 +176,57 @@ export function FileBrowser({ deviceId, runCommand, online, gallery = false }: {
 
   useEffect(() => { void load(''); }, [deviceId, online, gallery]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Miniaturas bajo demanda: la APK reduce la imagen antes de enviarla por el WS.
+  // Miniaturas bajo demanda: la APK reduce la imagen o extrae un fotograma del
+  // vídeo antes de enviarlo por el WebSocket.
   useEffect(() => {
     if (!online || view === 'list') return;
     let cancelled = false;
-    const images = shownFiles.filter((entry) => !entry.is_directory && (entry.mime || '').startsWith('image/'));
+    const media = shownFiles.filter((entry) => {
+      if (entry.is_directory) return false;
+      const mime = guessMime(entry.name, entry.mime);
+      return mime.startsWith('image/') || mime.startsWith('video/');
+    });
     void (async () => {
-      for (const entry of images) {
+      for (const entry of media) {
         if (cancelled) return;
         const key = fileKey(entry);
-        if (thumbs[key]) continue;
+        if (thumbsRef.current[key] || thumbRequestsRef.current.has(key)) continue;
+        thumbRequestsRef.current.add(key);
+        const mime = guessMime(entry.name, entry.mime);
+        const isVideo = mime.startsWith('video/');
         const max = thumbnailMax(quality === 'full' ? 'low' : quality, entry.size);
         try {
+          const params = {
+            max,
+            quality: isVideo ? 68 : 62,
+            mime,
+            name: entry.name,
+          };
           const result = entry.source === 'internal'
-            ? await deviceSocket.request<Record<string, any>>(deviceId, 'internal.thumbnail', { path: entry.path, max, quality: 62 }, 15000)
-            : await deviceSocket.request<Record<string, any>>(deviceId, 'file.thumbnail', { uri: entry.uri, max, quality: 62 }, 15000);
+            ? await deviceSocket.request<Record<string, any>>(deviceId, 'internal.thumbnail', { ...params, path: entry.path }, isVideo ? 30000 : 15000)
+            : await deviceSocket.request<Record<string, any>>(deviceId, 'file.thumbnail', { ...params, uri: entry.uri }, isVideo ? 30000 : 15000);
           if (cancelled) return;
-          if (result?.data) setThumbs((current) => ({ ...current, [key]: { url: trackUrl(base64ToUrl(result.data, 'image/jpeg')), bytes: Number(result.size || 0) } }));
+          if (result?.data) {
+            const duration = Number(result.duration || 0);
+            setThumbs((current) => ({
+              ...current,
+              [key]: {
+                url: trackUrl(base64ToUrl(result.data, 'image/jpeg')),
+                bytes: Number(result.size || 0),
+                duration: duration > 0 ? duration : undefined,
+                video: result.kind === 'video' || isVideo,
+              },
+            }));
+          }
         } catch {
           /* la versión antigua de la APK no tiene este comando */
+        } finally {
+          thumbRequestsRef.current.delete(key);
         }
       }
     })();
     return () => { cancelled = true; };
-  }, [shownFiles, deviceId, online, view, quality, query, sortBy, sortDir, limit]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mediaSignature, deviceId, online, view, quality]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = async (entry: FileEntry) => {
     if (entry.is_directory) {
@@ -253,7 +295,7 @@ export function FileBrowser({ deviceId, runCommand, online, gallery = false }: {
       <div className="shrink-0">
         <PanelIntro
           title={gallery ? 'Galería del dispositivo' : 'Archivos del teléfono'}
-          description="Elige vista y calidad: las imágenes se redimensionan en la APK antes de viajar. Los vídeos grandes se reproducen por HTTP con rangos."
+          description="Elige vista y calidad: imágenes y vídeos muestran miniatura generada en la APK. Los vídeos grandes se reproducen por HTTP con rangos."
         />
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -361,7 +403,19 @@ export function FileBrowser({ deviceId, runCommand, online, gallery = false }: {
                     ? 'flex w-full flex-col gap-1 overflow-hidden rounded-lg border border-border bg-muted/20 p-2 text-left hover:border-[color:var(--primary)]'
                     : 'flex w-full min-w-0 items-start gap-1.5 overflow-hidden rounded-md border border-border bg-muted/20 p-1.5 text-left hover:border-[color:var(--primary)]'}>
                   {!entry.is_directory && thumb ? (
-                    <img src={thumb.url} alt="" className={view === 'grid' ? 'aspect-square w-full rounded object-cover' : 'h-9 w-9 shrink-0 rounded object-cover'} />
+                    <span className={cn('relative block overflow-hidden rounded', view === 'grid' ? 'w-full' : 'h-9 w-9 shrink-0')}>
+                      <img src={thumb.url} alt="" className={view === 'grid' ? 'aspect-square w-full rounded object-cover' : 'h-9 w-9 rounded object-cover'} />
+                      {thumb.video ? (
+                        <>
+                          <span className="pointer-events-none absolute inset-0 grid place-items-center">
+                            <span className="grid h-7 w-7 place-items-center rounded-full bg-black/55 text-white"><Play size={13} fill="currentColor" /></span>
+                          </span>
+                          {thumb.duration ? (
+                            <span className="pointer-events-none absolute bottom-0.5 right-0.5 rounded bg-black/70 px-1 text-[9px] font-medium leading-4 text-white">{padTime(thumb.duration / 1000)}</span>
+                          ) : null}
+                        </>
+                      ) : null}
+                    </span>
                   ) : (
                     <span className={view === 'grid' ? 'grid aspect-square w-full place-items-center rounded bg-muted' : 'grid h-9 w-9 shrink-0 place-items-center rounded bg-muted'}>{entryIcon(entry)}</span>
                   )}
