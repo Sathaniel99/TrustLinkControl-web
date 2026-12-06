@@ -36,7 +36,9 @@ export function CameraPanel({ deviceId, runCommand, online }: { deviceId: string
   const [capture, setCapture] = useState<{ url: string; size: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [muted, setMuted] = useState(true);
+  // El vídeo arranca con sonido: el clic en «Ver cámara» da la activación de
+  // usuario necesaria para reproducir audio. Se recuerda la preferencia.
+  const [muted, setMuted] = usePersistentState<boolean>('trustlink.ui.camera.muted', false);
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [recordings, setRecordings] = useState<LocalRecording[]>([]);
@@ -51,10 +53,19 @@ export function CameraPanel({ deviceId, runCommand, online }: { deviceId: string
   const recordingsRef = useRef<LocalRecording[]>([]);
   const recordStartRef = useRef(0);
   // El volumen se aplica solo en el navegador: no hace falta tocar la APK.
-  const gainedStream = useGainedStream(live.stream, cameraGain);
+  const { stream: gainedStream, unlockAudio } = useGainedStream(live.stream, cameraGain);
+  const audioTracks = live.stream?.getAudioTracks().length ?? 0;
   useEffect(() => {
     if (videoRef.current && gainedStream) videoRef.current.srcObject = gainedStream;
   }, [gainedStream]);
+
+  const toggleMuted = useCallback(() => {
+    setMuted((value) => {
+      const next = !value;
+      if (!next) unlockAudio();
+      return next;
+    });
+  }, [setMuted, unlockAudio]);
 
   useEffect(() => {
     if (watching && online) void live.start();
@@ -191,8 +202,8 @@ export function CameraPanel({ deviceId, runCommand, online }: { deviceId: string
         </Button>
         {watching
           ? <Button variant="outline" size="sm" onClick={() => { setWatching(false); stopRecording(); }}><VideoOff size={15} /> Detener cámara</Button>
-          : <Button variant="outline" size="sm" onClick={() => { setError(null); setWatching(true); }} disabled={!online}><Video size={15} /> Ver cámara</Button>}
-        <Button variant="outline" size="sm" onClick={() => setMuted((value) => !value)}>{muted ? <VolumeX size={15} /> : <Volume2 size={15} />}{muted ? 'Activar sonido' : 'Silenciar'}</Button>
+          : <Button variant="outline" size="sm" onClick={() => { unlockAudio(); setError(null); setWatching(true); }} disabled={!online}><Video size={15} /> Ver cámara</Button>}
+        <Button variant="outline" size="sm" onClick={toggleMuted}>{muted ? <VolumeX size={15} /> : <Volume2 size={15} />}{muted ? 'Activar sonido' : 'Silenciar'}</Button>
         <GainControl label="Audio de cámara" value={cameraGain} onChange={setCameraGain} />
         <Button variant="outline" size="sm" onClick={() => setShowOverlay((value) => !value)} title="Mostrar u ocultar controles flotantes">{showOverlay ? <PanelLeftClose size={15} /> : <PanelLeftOpen size={15} />} Controles</Button>
         <Button variant="outline" size="sm" onClick={() => setShowMini((value) => !value)} title="Mostrar u ocultar miniatura"><Image size={15} /> Miniatura</Button>
@@ -234,7 +245,7 @@ export function CameraPanel({ deviceId, runCommand, online }: { deviceId: string
                     className={cn('grid h-9 w-9 place-items-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur hover:bg-black/75', recording && 'border-destructive text-destructive')}>
                     {recording ? <Square size={16} fill="currentColor" /> : <Circle size={17} className="fill-destructive text-destructive" />}
                   </button>
-                  <button type="button" aria-label={muted ? 'Activar sonido' : 'Silenciar'} title={muted ? 'Activar sonido' : 'Silenciar'} onClick={() => setMuted((value) => !value)}
+                  <button type="button" aria-label={muted ? 'Activar sonido' : 'Silenciar'} title={muted ? 'Activar sonido' : 'Silenciar'} onClick={toggleMuted}
                     className="grid h-9 w-9 place-items-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur hover:bg-black/75">{muted ? <VolumeX size={17} /> : <Volume2 size={17} />}</button>
                   <button type="button" aria-label="Cambiar cámara" title="Cambiar cámara" onClick={() => setFacing((value) => value === 'back' ? 'front' : 'back')}
                     className="grid h-9 w-9 place-items-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur hover:bg-black/75"><RefreshCw size={17} /></button>
@@ -250,6 +261,7 @@ export function CameraPanel({ deviceId, runCommand, online }: { deviceId: string
           )}
           <div className="flex items-center gap-2 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
             <Badge variant={muted ? 'outline' : 'success'}>{muted ? 'Audio silenciado' : 'Audio activado'}</Badge>
+            <Badge variant={audioTracks ? 'success' : 'outline'}>{audioTracks ? `Audio recibido (${audioTracks})` : 'Sin track de audio'}</Badge>
             <span className="ml-auto">{live.stream ? 'Track WebRTC en vivo' : `Fotograma ${frame ? formatBytes(frame.size) : '-'}`} · {facing === 'front' ? 'Delantera' : 'Trasera'} · {streamQualityPresets[streamQuality].width}×{streamQualityPresets[streamQuality].height}@{streamQualityPresets[streamQuality].fps}</span>
           </div>
         </div>

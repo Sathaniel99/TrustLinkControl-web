@@ -27,7 +27,7 @@ export function MicPanel({ deviceId, online }: { deviceId: string; online: boole
   // Audio continuo por WebRTC: un único track en lugar de un AAC nuevo cada segundo.
   const live = useRemoteStream(deviceId, { source: 'mic' });
   const { start: startLive, stop: stopLive } = live;
-  const gainedStream = useGainedStream(live.stream, micGain);
+  const { stream: gainedStream, unlockAudio } = useGainedStream(live.stream, micGain);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordingsRef = useRef<LocalRecording[]>([]);
@@ -158,7 +158,7 @@ export function MicPanel({ deviceId, online }: { deviceId: string; online: boole
       <div className="flex flex-wrap items-center gap-2">
         {liveOn
           ? <Button variant="outline" size="sm" onClick={() => { setLiveOn(false); setLiveSeconds(0); stopRecording(); }}><Square size={15} /> Detener micrófono</Button>
-          : <Button variant="outline" size="sm" onClick={() => { setError(null); liveStartRef.current = Date.now(); setLiveSeconds(0); setLiveOn(true); }} disabled={!online}><Mic size={15} /> Iniciar micrófono</Button>}
+          : <Button variant="outline" size="sm" onClick={() => { unlockAudio(); setError(null); liveStartRef.current = Date.now(); setLiveSeconds(0); setLiveOn(true); }} disabled={!online}><Mic size={15} /> Iniciar micrófono</Button>}
         {recording
           ? <Button variant="outline" size="sm" onClick={stopRecording}><Square size={15} /> Detener grabación</Button>
           : <Button variant="outline" size="sm" onClick={startRecording} disabled={!live.stream}><Circle size={15} className="fill-destructive text-destructive" /> Grabar</Button>}

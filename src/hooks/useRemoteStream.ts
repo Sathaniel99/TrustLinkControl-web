@@ -165,10 +165,17 @@ export function useRemoteStream(
       const localStream = new MediaStream();
       peer.ontrack = (event) => {
         if (startRef.current !== attempt || !activeRef.current) return;
+        let added = false;
         for (const track of event.track ? [event.track] : event.streams[0]?.getTracks() || []) {
-          if (!localStream.getTracks().includes(track)) localStream.addTrack(track);
+          if (!localStream.getTracks().includes(track)) {
+            localStream.addTrack(track);
+            added = true;
+          }
         }
-        setStream(localStream);
+        // Nueva referencia por cada track: el audio suele llegar después del
+        // vídeo, y reutilizar el mismo MediaStream hacía que los consumidores
+        // (ganancia, <video>) no se enteraran del track de audio.
+        if (added) setStream(new MediaStream(localStream.getTracks()));
         setState('streaming');
       };
       peer.onicecandidate = (event) => {
