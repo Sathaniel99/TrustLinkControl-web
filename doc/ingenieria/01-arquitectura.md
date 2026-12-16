@@ -1,0 +1,137 @@
+# Arquitectura del panel web
+
+> **Última verificación:** 2026-12-15
+> Este documento describe la estructura **real** de `src/`.
+
+## 1. Vista de módulos
+
+```mermaid
+flowchart TD
+    HTML["index.html"] --> MAIN["src/main.tsx"]
+    MAIN --> MIG["lib/storage-migration.ts"]
+    MAIN --> THEME["store/theme.ts initTheme()"]
+    MAIN --> APP["app/App.tsx"]
+    APP --> ROUTES["app/AppRoutes.tsx"]
+    APP --> PROV["app/providers.tsx"]
+    PROV --> ERR["ErrorBoundary"]
+    ROUTES --> GUARDS["guards/*"]
+    ROUTES --> PAGES["pages/*"]
+    PAGES --> COMP["components/*"]
+    PAGES --> HOOKS["hooks/*"]
+    HOOKS --> STORE["store/*"]
+    HOOKS --> SVC["services/*"]
+    SVC --> HTTP["services/http/client.ts"]
+    SVC --> WS["services/realtime/deviceSocket.ts"]
+    HTTP --> API["Servidor REST /api"]
+    WS --> SIGNAL["Servidor /ws/signal"]
+```
+
+| Módulo | Responsabilidad | No debe hacer |
+|---|---|---|
+| `config/env.ts` | Normalizar `VITE_*` y calcular `apiBase/wsBase`. | Llamar a la API. |
+| `lib/endpoints.ts` | Catálogo único de rutas REST/WS y nombres de comando. | Ejecutar peticiones. |
+| `services/http/client.ts` | Axios con `Bearer`, timeout y refresh de `401`. | Conocer reglas de UI. |
+| `services/realtime/deviceSocket.ts` | Conexión WS, suscripción, correlación por `request_id`. | Interpretar comandos. |
+| `services/device/commands.ts` | Wrappers de comandos y conversiones Base64/Range. | Acceder a stores de UI. |
+| `store/auth.ts` | Sesión persistida. | Validar JWT contra el servidor. |
+| `store/devices.ts` | Lista/selección de dispositivos. | Decidir permisos. |
+| `store/family.ts` | Ajustes familiares locales de vista previa. | Aplicar control en el teléfono. |
+| `hooks/useRemoteStream.ts` | Oferta WebRTC, ICE, watchdog y respaldo. | Reenviar comandos fuera de stream. |
+| `pages/admin/*` | UI de administración consumiendo `/api/admin/*`. | Duplicar reglas del servidor. |
+
+## 2. Estructura de directorios
+
+```text
+TrustLinkControl-web/
++-- src/
+¦   +-- main.tsx                    # entrada: migración + tema + React root
+¦   +-- index.css / styles/         # estilos globales y tema claro
+¦   +-- app/                        # App, rutas, providers, guardas
+¦   +-- config/                     # env y constantes
+¦   +-- lib/                        # endpoints, formato, migración, runtime visual
+¦   +-- services/                   # HTTP, WS, auth, devices, admin, webrtc
+¦   +-- store/                      # Zustand: auth, devices, family, theme
+¦   +-- hooks/                      # comandos, presencia, stream, facts, datos
+¦   +-- components/                 # UI base, brand, dashboard compartido
+¦   +-- pages/                      # landing, auth, dashboard, admin
+¦   +-- types/                      # tipos de dominio y API
+¦   +-- test/                       # setup y 2 pruebas
++-- public/brand/                   # logos
++-- index.html                      # script de tema antes de React
++-- vite.config.ts / vitest.config.ts
++-- package.json / pnpm-lock.yaml
++-- doc/                            # documentación canónica
+```
+
+## 3. Orden de arranque
+
+1. `index.html` aplica el tema guardado (`trustlink-theme` o legado `airdroid-theme`).
+2. `main.tsx` importa `storage-migration.ts` (copia `airdroid*` ? `trustlink*`).
+3. `initTheme()` sincroniza el DOM con el store.
+4. Se monta `App` en `#app`.
+5. `Providers` instala `ErrorBoundary`, `TooltipProvider` y `Toaster`.
+6. `AppRoutes` resuelve guardas y carga páginas con `lazy` + `Suspense`.
+
+No hay bootstrap remoto obligatorio: el panel renderiza aunque el servidor no responda; las llamadas fallan después.
+
+## 4. Ciclo de una vista protegida
+
+```mermaid
+sequenceDiagram
+    participant U as Usuario
+    participant R as Router
+    participant G as ProtectedRoute
+    participant P as Página
+    participant H as Hook/Store
+    participant S as Servicio
+    U->>R: /dashboard/...
+    R->>G: Comprueba token
+    alt sin token
+        G-->>R: /login
+    else con token
+        G->>P: Renderiza
+        P->>H: Lee store / dispara carga
+        H->>S: HTTP o WS
+        S-->>H: Datos / error
+        H-->>P: Estado
+    end
+```
+
+## 5. Capas y reglas
+
+- **Rutas**: declarativas en `AppRoutes.tsx`; paths en `route-paths.ts`.
+- **Páginas**: orquestan UI y llaman hooks/servicios; no construyen URLs a mano.
+- **Hooks**: encapsulan carga, polling, suscripciones y estado local (`useDeviceCommand`, `useRemoteStream`, `useDevicePresence`).
+- **Servicios**: traducen operaciones a `api`/`deviceSocket` y usan `endpoints.ts`.
+- **Stores**: Zustand con `persist` para sesión/dispositivos/familia/tema.
+- **Tipos**: `src/types/*` define contratos locales y respuestas esperadas.
+
+Reglas prácticas:
+- No escribir rutas/comandos literales fuera de `endpoints.ts`.
+- No meter lógica de autorización en la UI más allá de guardas; el servidor manda.
+- No tratar el estado `family` como control real del teléfono.
+
+## 6. Dependencias externas reales
+
+| Dependencia | Uso |
+|---|---|
+| `react` 18 / `react-dom` | UI. |
+| `react-router-dom` 6 | Rutas y guardas. |
+| `zustand` 5 | Estado persistido/local. |
+| `axios` 1.7 | HTTP. |
+| `tailwindcss` 4 + `@tailwindcss/vite` | Estilos. |
+| `@base-ui/react`, Radix, shadcn | Componentes UI. |
+| `maplibre-gl` 6.20 | Mapa de ubicación. |
+| `lucide-react`, `@remixicon/react` | Iconos. |
+| `vite` 5.4 | Dev/build. |
+| `vitest` 2.1 + jsdom + Testing Library | Pruebas. |
+| `typescript` 5.6 / `eslint` 10 | Tipado y lint. |
+
+## 7. Límites de la arquitectura
+
+- No hay SSR ni generación estática: es una SPA.
+- No hay caché de servidor (React Query/SWR); cada hook gestiona su carga.
+- El WS es un singleton global; no hay multiplexación por pestaña.
+- La seguridad real depende del servidor; el cliente solo mejora UX.
+- El panel familiar mezcla datos reales y locales en la misma navegación.
+- `background-runtime.ts` es un runtime visual grande cargado en la app; no participa en el dominio.

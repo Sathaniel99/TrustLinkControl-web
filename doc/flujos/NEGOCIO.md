@@ -1,0 +1,1884 @@
+# Flujos de negocio del panel web
+
+> **Última verificación:** 2026-12-15
+> Plantilla: estado, objetivo, actores, precondiciones, disparador, pasos, código,
+> datos, mensajes, resultado, errores, límites, evidencia y diagrama.
+> Leyenda de estados en [`doc/README.md`](../README.md#leyenda-de-estados).
+>
+> El panel **no interpreta comandos**: los envía por `/ws/signal` y el servidor los
+> reenvía a la APK. Las funciones de tiempo y filtros web son **locales** (ver W-B18).
+
+---
+
+## W-B01 — Landing pública y navegación
+
+**Estado:** Implementado
+**Objetivo:** presentar el producto, permitir iniciar sesión o registrarse y entrar al panel si ya hay sesión.
+**Actores:** visitante, tutor autenticado.
+**Precondiciones:** ninguna.
+
+**Disparador:** navegación a `/`.
+
+**Pasos:**
+1. La cabecera muestra el logo, anclas `#beneficios`, `#como-funciona`, `#contacto`, el botón de tema y las acciones de sesión.
+2. Sin token se ofrecen «Iniciar sesión» y «Registrarse», que abren `AuthDialogs`; con token se muestra `DashboardUserMenu`.
+3. Las secciones de beneficios, pasos y destacados son contenido estático; los CTA llevan a `/register` o `/login`.
+4. El formulario de contacto valida en el navegador y, al enviar, muestra confirmación y limpia los campos. **No envía nada al servidor.**
+5. El botón de tema alterna claro/oscuro y persiste la preferencia (ver W-B29).
+
+**Interno (código):**
+- `src/pages/landing/LandingPage.tsx` — `LandingPage`, `handleSubmit`, `benefits`, `steps`.
+- `src/pages/landing/components/AuthDialogs.tsx` — diálogos de login/registro embebidos.
+- `src/components/dashboard/dahsboard-usermenu.tsx` — `DashboardUserMenu` cuando `isAuthed()`.
+- `src/store/theme.ts` — `useThemeStore`, `toggleTheme`.
+
+**Datos y estado:**
+- `localStorage.trustlink-theme` (tema).
+- Estado React local del formulario de contacto; no se persiste.
+
+**Mensajes, endpoints o eventos:**
+- Ninguno. El formulario de contacto es una vista previa local.
+
+**Resultado:** el visitante conoce el producto y accede al registro o al login; el tutor autenticado ve el menú de cuenta.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Campos de contacto vacíos | Validación HTML `required` | No se envía |
+| Token ausente | Se muestran login/registro | Nada |
+| Error de tema en `localStorage` | Se ignora | El tema sigue en memoria |
+
+**Límites y casos borde:** el formulario de contacto **no** crea un lead ni envía correo; la landing no ofrece descarga directa de la APK (solo el panel admin, W-B30). Los CTA cambian según `isAuthed()` en el momento del render.
+
+**Evidencia / pruebas:** lectura de `LandingPage.tsx` y `AuthDialogs.tsx`; prueba de humo `src/test/smoke.test.ts`.
+
+```mermaid
+flowchart TD
+    A[Visita /] --> B{¿Token en el store?}
+    B -- No --> C[Botones Iniciar sesión / Registrarse]
+    C --> D[AuthDialogs]
+    B -- Sí --> E[DashboardUserMenu]
+    A --> F[Formulario de contacto]
+    F --> G[setSent true + limpiar campos]
+    G --> H[Sin envío al servidor]
+    A --> I[Botón de tema]
+    I --> J[trustlink-theme]
+```
+
+---
+
+## W-B02 — Registro de cuenta y visualización del Parent ID
+
+**Estado:** Implementado
+**Objetivo:** crear una cuenta de tutor en el servidor y mostrar el Parent ID para vincular teléfonos.
+**Actores:** visitante.
+**Precondiciones:** email no registrado.
+
+**Disparador:** formulario de registro en `/register` o en el diálogo de la landing.
+
+**Pasos:**
+1. El formulario valida nombre (opcional), email y contraseña (mínimo 8) y confirmación local.
+2. Envía `POST /api/auth/register` con `{ email, password, display_name }` mediante `authService.register`.
+3. El servidor responde `201` con `parent_id` y `user`.
+4. La UI muestra el Parent ID con botón de copia y un aviso de que ya puede vincularse desde la APK.
+5. **No se guardan tokens ni se inicia sesión**; el usuario debe ir a `/login`.
+
+**Interno (código):**
+- `src/pages/auth/Register.tsx` — página de registro.
+- `src/pages/auth/components/RegisterForm.tsx` — validación, `register(...)`, estado de éxito.
+- `src/services/auth/authService.ts` — `register`.
+- `src/lib/endpoints.ts` — `API_ENDPOINTS.auth.register`.
+- `src/types/api/auth.ts` — `RegisterResponse`.
+
+**Datos y estado:**
+- Fila nueva en `users` del servidor (fuera de este repositorio).
+- No se escribe `trustlink-auth-v1`; no hay sesión local.
+
+**Mensajes, endpoints o eventos:**
+- `POST /api/auth/register` → `201 { message, parent_id, user }`.
+
+**Resultado:** cuenta creada; el Parent ID queda visible y copiable.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Datos inválidos | `400` con `details` | Mensaje de error; no se crea cuenta |
+| Email ya registrado | `409` | «El email ya está registrado» |
+| Rate limit | `429` | Mensaje de espera |
+| Red caída o timeout (30 s) | Error de axios | Mensaje genérico; el formulario conserva datos |
+| Contraseñas distintas | Validación local | No se envía |
+
+**Límites y casos borde:** no hay verificación por correo, captcha ni recuperación de contraseña desde la web. El Parent ID se muestra una sola vez en esta pantalla; después se consulta en el perfil (W-B19).
+
+**Evidencia / pruebas:** lectura de `RegisterForm.tsx` y `authService.ts`; registro probado contra el servidor de desarrollo.
+
+```mermaid
+sequenceDiagram
+    participant U as Visitante
+    participant W as Panel
+    participant S as Servidor
+    U->>W: Completa registro
+    W->>W: Valida email y contraseñas
+    W->>S: POST /api/auth/register
+    alt email libre
+        S-->>W: 201 { parent_id, user }
+        W-->>U: Muestra Parent ID + copiar
+    else duplicado o inválido
+        S-->>W: 409 / 400
+        W-->>U: Mensaje de error
+    end
+```
+
+---
+
+## W-B03 — Login, logout y sesión persistente
+
+**Estado:** Implementado
+**Objetivo:** autenticar al tutor, mantener la sesión entre recargas y cerrarla de forma explícita.
+**Actores:** tutor y administrador.
+**Precondiciones:** cuenta existente y activa.
+
+**Disparador:** formulario de `/login`, diálogo de la landing o «Cerrar sesión» del menú.
+
+**Pasos:**
+1. `LoginForm` valida email/contraseña y llama a `POST /api/auth/login`.
+2. Recibe `{ access_token, refresh_token, user }` y ejecuta `login(user, token, refreshToken)` en el store.
+3. El store persiste `user`, `token` y `refreshToken` en `localStorage.trustlink-auth-v1`.
+4. Navega a `/dashboard`; `ProtectedRoute` solo comprueba la presencia de `token`.
+5. Ante un `401`, el cliente HTTP intenta un refresh una sola vez; si falla, hace `logout()` y redirige a `/login`.
+6. «Cerrar sesión» ejecuta `logout()`, limpia el store y navega a `/login`. **No llama a `/api/auth/logout`.**
+
+**Interno (código):**
+- `src/pages/auth/Login.tsx`, `src/pages/auth/components/LoginForm.tsx`.
+- `src/store/auth.ts` — `useAuthStore.login`, `logout`, `isAuthed`, `persist`.
+- `src/app/guards/ProtectedRoute.tsx` — comprueba `token`.
+- `src/services/http/client.ts` — interceptor de request con `Bearer` y refresh compartido.
+- `src/components/dashboard/dahsboard-usermenu.tsx` — cierre de sesión.
+
+**Datos y estado:**
+- `localStorage.trustlink-auth-v1` (Zustand persist).
+- El token de acceso viaja en `Authorization: Bearer`; el refresh solo al endpoint de refresh.
+
+**Mensajes, endpoints o eventos:**
+- `POST /api/auth/login` → `{ access_token, refresh_token, expires_in, user }`.
+- `POST /api/auth/refresh` → `{ access_token, expires_in, user }`.
+- `POST /api/auth/logout` existe en el servidor, pero la web **no lo invoca**.
+
+**Resultado:** sesión persistente mientras el refresh sea válido y la cuenta esté activa.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Credenciales incorrectas | `401` | Mensaje; no se guarda sesión |
+| Cuenta bloqueada | `403` | Mensaje; no se guarda sesión |
+| Rate limit | `429` | Mensaje de espera |
+| Refresh inválido | `401` en refresh | `logout()` + `location.href = '/login'` |
+| Sin red | Error de axios | Mensaje; sesión previa intacta |
+
+**Límites y casos borde:** el refresh **no rota**; el token vive en `localStorage` (expuesto a XSS). `ProtectedRoute` no valida el rol ni la expiración del token en cliente; el servidor es quien rechaza. El logout local deja el refresh válido en el servidor hasta su caducidad porque no se revoca.
+
+**Evidencia / pruebas:** lectura de `LoginForm.tsx`, `store/auth.ts`, `client.ts` y `ProtectedRoute.tsx`; login/refresh probados contra el servidor.
+
+```mermaid
+sequenceDiagram
+    participant U as Usuario
+    participant W as Panel
+    participant S as Servidor
+    U->>W: Email + contraseña
+    W->>S: POST /api/auth/login
+    S-->>W: access + refresh + user
+    W->>W: persist trustlink-auth-v1
+    W-->>U: /dashboard
+    Note over W,S: Cada petición añade Bearer
+    S-->>W: 401 (token caducado)
+    W->>S: POST /api/auth/refresh
+    alt refresh válido
+        S-->>W: access nuevo
+        W->>S: reintenta petición original
+    else refresh inválido
+        W->>W: logout + /login
+    end
+```
+
+---
+
+## W-B04 — Panel principal: resumen del ecosistema
+
+**Estado:** Implementado
+**Objetivo:** ofrecer una vista agregada del dispositivo seleccionado, sus datos reales de uso/almacenamiento y el estado de la familia.
+**Actores:** tutor.
+**Precondiciones:** sesión iniciada; opcionalmente un dispositivo vinculado.
+
+**Disparador:** `/dashboard` o «Ir al panel».
+
+**Pasos:**
+1. `Dashboard` renderiza `OverviewSection` dentro de `DashboardLayout`.
+2. Se toman los dispositivos del `deviceStore` y el seleccionado.
+3. `useDeviceFacts` consulta `storage.stats` (cada 15 s), `usage.stats` (20 s) y `internal.list` sobre rutas multimedia (15 s por ruta), con deduplicación.
+4. Las tarjetas muestran tiempo de hoy, dispositivos online, «reglas activas» y almacenamiento.
+5. El gráfico semanal usa `usage.daily`; sin datos explica si falta permiso y ofrece `usage.settings`.
+6. Los paneles de dispositivos, rutinas y almacenamiento navegan a sus secciones.
+7. Si no hay datos reales se muestra un estado vacío explícito («Sin datos reales»).
+
+**Interno (código):**
+- `src/pages/dashboard/pages/Dashboard.tsx` — entrada.
+- `src/pages/dashboard/pages/OverviewSection.tsx` — `OverviewSection`, `OverviewStats`, `WeeklyUsagePanel`, `RoutinesPanel`, `OverviewStoragePanel`.
+- `src/hooks/useDeviceFacts.ts` — consultas periódicas y `refresh`, `openUsageSettings`.
+- `src/store/devices.ts` — `useSelectedDevice`.
+
+**Datos y estado:**
+- `deviceStore` persistido (`trustlink-devices-v1`) para lista y selección.
+- `familyStore` persistido (`trustlink-family-v1`) para límites/rutinas.
+- Datos de uso/almacenamiento solo en memoria de la página.
+
+**Mensajes, endpoints o eventos:**
+- Comandos: `storage.stats`, `usage.stats`, `internal.list` (varias rutas), `usage.settings`.
+- WS: `event` y `presence` refrescan las consultas.
+
+**Resultado:** resumen comprensible; los datos del dispositivo son reales cuando la APK responde.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| APK no responde | Timeout del comando | `available:false`; estado vacío |
+| Sin permiso de uso | `usage.permission === false` | CTA «Abrir permiso en el teléfono» |
+| Dispositivo offline | `canSend` falso | No se envían comandos |
+| Sin dispositivos | Lista vacía | Texto «No hay dispositivos vinculados» |
+
+**Límites y casos borde:** «Reglas activas» se calcula con el **estado familiar local**, no con reglas aplicadas por el servidor. Los datos se refrescan solo con la página montada; volver a entrar reinicia el ciclo. La selección de dispositivo se conserva entre sesiones.
+
+**Evidencia / pruebas:** lectura de `OverviewSection.tsx` y `useDeviceFacts.ts`; prueba de humo.
+
+```mermaid
+flowchart TD
+    A[/dashboard/] --> B[OverviewSection]
+    B --> C[deviceStore: seleccionado]
+    C --> D[useDeviceFacts]
+    D -->|15 s| E[storage.stats]
+    D -->|20 s| F[usage.stats]
+    D -->|15 s por ruta| G[internal.list]
+    E --> H[Tarjetas y almacenamiento]
+    F --> H
+    G --> H
+    B --> I[familyStore: rutinas y reglas]
+```
+
+---
+
+## W-B05 — Lista, selección y renombrado de dispositivos
+
+**Estado:** Implementado
+**Objetivo:** ver los teléfonos vinculados, elegir el activo, renombrarlo y acceder a su ficha.
+**Actores:** tutor.
+**Precondiciones:** sesión iniciada.
+
+**Disparador:** `/dashboard/devices` o el selector de dispositivo.
+
+**Pasos:**
+1. La lista se ordena con el dispositivo seleccionado primero.
+2. Cada tarjeta muestra nombre/modelo, online/última conexión, batería, uso local y versión de Android.
+3. «Seleccionar» actualiza `selectedId`; «Ver detalle» selecciona y navega a `/dashboard/device/:id`.
+4. «Renombrar» abre un campo en línea; valida 1–80 caracteres y llama `PATCH /api/devices/:id` con `{ name }`.
+5. Si el PATCH falla, el nombre no cambia y se muestra error.
+6. «Pausar/Reanudar» y «Compartir/Ocultar ubicación» actualizan **solo** el store familiar local.
+7. «Revocar acceso» se documenta en W-B21.
+
+**Interno (código):**
+- `src/pages/dashboard/pages/devices.tsx` — `DevicesSection`, `saveName`, `revoke`.
+- `src/store/devices.ts` — `renameDevice`, `selectDevice`, `upsert`.
+- `src/services/devices/devicesService.ts` — `renameDevice`.
+- `src/pages/dashboard/layout/DashboardLayout.tsx` — botón «Vincular dispositivo».
+
+**Datos y estado:**
+- `trustlink-devices-v1`: lista, selección y nombre.
+- `trustlink-family-v1`: pausa, ubicación y uso local por dispositivo.
+
+**Mensajes, endpoints o eventos:**
+- `PATCH /api/devices/:id` `{ name }` → `{ device }`.
+- Sin comandos WS para pausa ni ubicación.
+
+**Resultado:** el tutor identifica y renombra sus dispositivos y entra a la ficha.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Nombre vacío o >80 | Validación local | No se envía |
+| `403`/`404` al renombrar | Error del servidor | Mensaje; nombre anterior |
+| Red caída | Error de axios | Mensaje; nombre anterior |
+| Lista vacía | Estado vacío | Invita a usar el Parent ID en la APK |
+
+**Límites y casos borde:** pausa y compartición de ubicación **no** se aplican en el dispositivo (brecha, ver W-B18 y deuda). El renombrado no refleja cambios hechos por otro panel hasta recargar la lista. El ID mostrado en la URL es el UUID interno `devices.id`, no el `device_id` `AND-…`.
+
+**Evidencia / pruebas:** lectura de `devices.tsx`, `store/devices.ts` y `devicesService.ts`.
+
+```mermaid
+sequenceDiagram
+    participant U as Tutor
+    participant W as Panel
+    participant S as Servidor
+    U->>W: Selecciona dispositivo
+    W->>W: selectedId en deviceStore
+    U->>W: Renombrar + Guardar
+    W->>W: Valida 1–80 caracteres
+    W->>S: PATCH /api/devices/:id { name }
+    alt éxito
+        S-->>W: { device }
+        W-->>U: Nombre actualizado + actividad local
+    else error
+        S-->>W: 4xx/5xx
+        W-->>U: Mensaje y nombre anterior
+    end
+```
+
+---
+
+## W-B06 — Vinculación de un dispositivo (`PairingDialog`)
+
+**Estado:** Parcial
+**Objetivo:** guiar al tutor para vincular un teléfono con su Parent ID.
+**Actores:** tutor.
+**Precondiciones:** sesión iniciada y APK instalada en el teléfono.
+
+**Disparador:** botón «Vincular dispositivo» del layout, resumen, dispositivos o almacenamiento.
+
+**Pasos:**
+1. `DashboardLayout` abre `PairingDialog` mediante `openPairing`.
+2. El diálogo explica tres pasos: instalar la APK, introducir el Parent ID y conceder permisos.
+3. «Ver mi Parent ID» navega a `/dashboard/profile`.
+4. Al cerrar no se crea nada; la vinculación real ocurre en la APK (`POST /api/devices/link`, flujo A-B02).
+
+**Interno (código):**
+- `src/pages/dashboard/layout/DashboardLayout.tsx` — estado `pairingOpen`, contexto `useDashboardUI`.
+- `src/pages/dashboard/layout/PairingDialog.tsx` — `PairingDialog`, pasos y navegación al perfil.
+- `src/pages/dashboard/pages/Profile.tsx` — Parent ID y copia.
+
+**Datos y estado:**
+- Ninguno propio. El Parent ID proviene de `authStore.user.parent_id`.
+
+**Mensajes, endpoints o eventos:**
+- Ninguno desde la web. El alta la ejecuta la APK contra el servidor.
+
+**Resultado:** el tutor conoce el procedimiento y localiza su Parent ID; el dispositivo aparece en la lista cuando la APK se vincula.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Parent ID no visible | `user.parent_id` nulo | Se muestra vacío; requiere re-login |
+| Usuario cierra el diálogo | — | Sin cambios |
+
+**Límites y casos borde:** el diálogo **no** valida, registra ni consulta dispositivos; no hay QR ni vinculación desde el navegador. Si la APK nunca se vincula, la lista permanece vacía.
+
+**Evidencia / pruebas:** lectura de `PairingDialog.tsx` y `DashboardLayout.tsx`; contraste con A-B02 del APK.
+
+```mermaid
+flowchart TD
+    A[Botón Vincular dispositivo] --> B[PairingDialog]
+    B --> C[Paso 1: instalar APK]
+    B --> D[Paso 2: introducir Parent ID]
+    B --> E[Paso 3: conceder permisos]
+    B --> F[Ver mi Parent ID]
+    F --> G[/dashboard/profile/]
+    C --> H[Fuera del panel: APK llama /api/devices/link]
+    H --> I[Dispositivo aparece en la lista]
+```
+
+---
+
+## W-B07 — Ficha del dispositivo: escritorio, ventanas, favoritos y responsive
+
+**Estado:** Implementado
+**Objetivo:** ofrecer un espacio de trabajo por dispositivo con aplicaciones en ventanas, estado de conexión y acceso administrativo auditado.
+**Actores:** tutor, administrador con sesión de acceso.
+**Precondiciones:** dispositivo en la lista; sesión iniciada.
+
+**Disparador:** `/dashboard/device/:id` (también `/device/:id`, que redirige).
+
+**Pasos:**
+1. `Device` resuelve el `id`, la presencia (`useDevicePresence`, refresco cada 10 s y en `presence`) y la sesión remota.
+2. `DeviceDesktop` dibuja ventanas; la inicial es `overview`. Las apps `camera`, `streaming` y `mic` son exclusivas entre sí.
+3. La geometría, el orden y los favoritos se guardan por dispositivo en `localStorage`.
+4. En ancho menor de 620 px se muestra una sola ventana; el mínimo de ventana es 320×220.
+5. Si el dispositivo lleva más de 2 minutos sin señal (`useStaleDevice`), se cubre el escritorio con `OfflinePanel`.
+6. Si la URL trae `?access_session=...`, se muestra `AdminAccessBanner` con caducidad y motivo; un `access_expired` o `admin_access_required` expulsa al administrador.
+7. El botón de sesión remota inicia/finaliza el registro en el servidor (W-B20).
+
+**Interno (código):**
+- `src/pages/dashboard/Device.tsx` — orquestación, `getAdminAccessSessionIdFromLocation`, `endAccess`.
+- `src/pages/dashboard/components/device/DeviceDesktop.tsx` — ventanas y persistencia.
+- `src/pages/dashboard/components/device/DeviceTabContent.tsx` — qué panel renderiza cada app.
+- `src/pages/dashboard/hooks/useDevicePresence.ts` — presencia HTTP + WS.
+- `src/pages/dashboard/hooks/useStaleDevice.ts` — `isStaleOffline`, `STALE_OFFLINE_MS`.
+- `src/pages/dashboard/components/shared/AdminAccessBanner.tsx`.
+
+**Datos y estado:**
+- `trustlink-desktop-{deviceId}`, `trustlink-desktop-favorites-{deviceId}`.
+- `trustlink-session-{deviceId}[-{accessSessionId}]`.
+- `deviceStore` actualizado por presencia; `familyStore` para actividad.
+
+**Mensajes, endpoints o eventos:**
+- `GET /api/devices/:id` (con `access_session_id` si aplica).
+- WS `presence`, `event`, `access_expired`, `admin_access_required`.
+- `POST /api/admin/devices/:id/access/:sessionId/end` al cerrar el acceso.
+
+**Resultado:** escritorio operativo por dispositivo, con estado y aviso de acceso administrativo.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Dispositivo inexistente | `404` | Panel sin datos; error de presencia |
+| Offline >2 min | `isStaleOffline` | `OfflinePanel`; comandos deshabilitados |
+| Acceso admin caducado | `access_expired` | Banner rojo; salida al panel |
+| Acceso revocado | `admin_access_required` | Salida al panel |
+| Geometría corrupta | JSON inválido | Se usan valores por defecto |
+
+**Límites y casos borde:** el escritorio es una metáfora visual; no hay ventanas del sistema operativo. El parámetro `access_session` es informativo en cliente: el servidor revalida cada petición. La expulsión depende de que llegue un mensaje o falle una petición; no hay temporizador local de caducidad.
+
+**Evidencia / pruebas:** lectura de `Device.tsx`, `DeviceDesktop.tsx`, `useStaleDevice.ts`; prueba `src/test/stale-device.test.ts`.
+
+```mermaid
+flowchart TD
+    A[/dashboard/device/:id/] --> B[Device]
+    B --> C[useDevicePresence cada 10 s]
+    B --> D[useStaleDevice cada 10 s]
+    C --> E{¿Online?}
+    D -->|>2 min sin señal| F[OfflinePanel]
+    E -->|Sí| G[DeviceDesktop]
+    G --> H[Ventana overview por defecto]
+    G --> I[camera / streaming / mic exclusivas]
+    B --> J{¿?access_session?}
+    J -->|Sí| K[AdminAccessBanner + revalidación servidor]
+    K -->|access_expired| L[Salir al panel]
+```
+
+---
+
+## W-B08 — Resumen del dispositivo: estado, batería, permisos y sesiones
+
+**Estado:** Parcial
+**Objetivo:** mostrar la ficha técnica del teléfono, actualizar batería bajo demanda y revisar permisos y sesiones.
+**Actores:** tutor o administrador con acceso.
+**Precondiciones:** dispositivo abierto.
+
+**Disparador:** ventana `overview` del escritorio.
+
+**Pasos:**
+1. Muestra fabricante, modelo, Android/SDK y batería del `deviceStore`.
+2. «Actualizar batería» envía `battery.get`; si la APK devuelve `level`, actualiza el store; si no, muestra error.
+3. Los interruptores de cámara, micrófono, notificaciones y mensajes escriben en `familyStore`.
+4. Lista hasta cuatro sesiones remotas del dispositivo con duración o «En curso».
+5. Los permisos reales se comprueban en la APK al ejecutar cada comando; la UI advierte que se envían por WebSocket.
+
+**Interno (código):**
+- `src/pages/dashboard/components/device/overview/OverviewPanel.tsx` — `OverviewPanel`, `refreshBattery`.
+- `src/pages/dashboard/hooks/useRemoteSession.ts` — sesiones.
+- `src/store/family.ts` — `updateSettings` de permisos.
+
+**Datos y estado:**
+- `deviceStore`: `battery_level`, `charging`.
+- `familyStore.permissions`: `camera`, `microphone`, `notifications`, `messages`.
+- Sesiones desde `GET /api/remote/sessions?limit=20`.
+
+**Mensajes, endpoints o eventos:**
+- Comando WS `battery.get` → `{ level, charging }`.
+- `GET /api/remote/sessions?limit=20`.
+
+**Resultado:** estado técnico visible y batería actualizable; las sesiones reflejan el historial del servidor.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| APK sin batería | `level` ausente | «La APK no devolvió el nivel de batería» |
+| Timeout | 30 s | Error visible; sin cambio |
+| Offline | `canSend` falso | Botón deshabilitado |
+| Sin sesiones | Lista vacía | «No hay sesiones registradas» |
+
+**Límites y casos borde:** los interruptores de permisos son **estado familiar local**: no revocan ni conceden permisos Android ni bloquean comandos. La lista de sesiones se limita a 20 y depende del refresco de `useRemoteSessions`.
+
+**Evidencia / pruebas:** lectura de `OverviewPanel.tsx`; contraste con A-B03 (permisos reales en la APK).
+
+```mermaid
+sequenceDiagram
+    participant U as Tutor
+    participant W as Panel
+    participant S as Servidor
+    participant A as APK
+    U->>W: Actualizar batería
+    W->>S: WS command battery.get
+    S->>A: reenvía command
+    alt APK responde
+        A-->>S: response { level, charging }
+        S-->>W: response correlacionada
+        W->>W: deviceStore.upsert
+        W-->>U: Batería actualizada
+    else timeout o error
+        W-->>U: Mensaje de error
+    end
+    U->>W: Cambia permiso (switch)
+    W->>W: familyStore local (no APK)
+```
+
+---
+
+## W-B09 — Archivos: navegación, miniaturas, reproducción, descarga y borrado
+
+**Estado:** Implementado
+**Objetivo:** explorar el almacenamiento interno y las carpetas SAF del teléfono, previsualizar, reproducir, descargar y borrar archivos.
+**Actores:** tutor o administrador con acceso.
+**Precondiciones:** dispositivo online y permisos de archivos concedidos en la APK.
+
+**Disparador:** ventana `files` del escritorio.
+
+**Pasos:**
+1. `FileBrowser` pide `internal.list` con la ruta actual; si no hay acceso interno, pide `file.list` (SAF). Combina ambas fuentes y, en modo galería, filtra imagen/vídeo.
+2. Navega por carpetas actualizando la ruta y las migas; la lista se ordena por nombre, tamaño o fecha y se pagina de 60 en 60 con `IntersectionObserver`.
+3. Las miniaturas se piden bajo demanda (`internal.thumbnail` o `file.thumbnail`, 320 px por defecto, 30 s para vídeo) y se convierten de Base64 a `blob:`.
+4. Abrir una imagen usa una miniatura según calidad; vídeo/audio se reproducen por `Range` con `?token=`; otros archivos se leen con `internal.read`/`file.read`.
+5. La descarga usa `fileRangeHref` contra `/api/devices/:id/files/range`; si el archivo llega incompleto se avisa y se sugiere la descarga por rangos.
+6. La selección múltiple permite borrar con confirmación; el panel reenvía `file.delete` por cada elemento y recarga.
+
+**Interno (código):**
+- `src/pages/dashboard/components/device/files/FileBrowser.tsx` — `FileBrowser`, `load`, `open`, `bulkDelete`, `rangeHref`.
+- `src/services/device/commands.ts` — `internalList`, `fileList`, `internalRead`, `fileRead`, `internalThumbnail`, `fileThumbnail`, `rangeUrl`.
+- `src/services/devices/filesService.ts` — `fileRangeHref`.
+- `src/lib/endpoints.ts` — `fileRangeUrl`.
+
+**Datos y estado:**
+- Preferencias locales: `trustlink.ui.files.view`, `trustlink.ui.files.quality`, `trustlink.ui.files.sortBy`.
+- Miniaturas y `blob:` en memoria; se revocan al desmontar.
+- No se guarda el contenido de los archivos.
+
+**Mensajes, endpoints o eventos:**
+- Comandos: `internal.list`, `file.list`, `internal.read`, `file.read`, `internal.thumbnail`, `file.thumbnail`, `file.delete`.
+- `GET /api/devices/:id/files/range?path|uri&name&size&token&access_session_id` con `Range`.
+
+**Resultado:** el tutor consulta y descarga archivos del teléfono sin cargar vídeos completos en memoria.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Sin acceso interno ni SAF | `access:false` y listas vacías | Mensaje para conceder permisos |
+| Archivo grande leído completo | `size < expected` | Aviso de archivo incompleto |
+| Timeout de miniatura | 15 s imagen / 30 s vídeo | Se omite la miniatura |
+| `Range` inválido | `416` del servidor | El reproductor falla; se puede descargar completo |
+| Borrado fallido | Error del comando | El elemento permanece; se recarga |
+
+**Límites y casos borde:** `bulkDelete` envía `file.delete` **también** para entradas internas (`entry.source === 'internal'`), cuando lo esperable sería `internal.delete`; es una brecha registrada. No hay creación de carpetas, renombrado ni subida. La ruta inicial siempre es la raíz; no se recuerda la última carpeta. Los tipos MIME se deducen por extensión.
+
+**Evidencia / pruebas:** lectura de `FileBrowser.tsx` y `commands.ts`; contraste con A-B07/A-B08 y S-S10.
+
+```mermaid
+sequenceDiagram
+    participant W as Panel
+    participant S as Servidor
+    participant A as APK
+    W->>S: command internal.list { path }
+    S->>A: reenvía command
+    A-->>S: response { access, path, files }
+    S-->>W: response
+    alt sin acceso interno
+        W->>S: command file.list
+        S->>A: reenvía
+        A-->>W: archivos SAF
+    end
+    W->>S: internal.thumbnail / file.thumbnail
+    S->>A: reenvía
+    A-->>W: response Base64
+    W->>W: Base64 → blob URL
+    W->>S: GET files/range (Range) con token
+    S->>A: file-chunk / lectura
+    S-->>W: 206 parcial
+```
+
+---
+
+## W-B10 — Cámara: foto, stream, calidad, grabación local y respaldo JPEG
+
+**Estado:** Implementado
+**Objetivo:** ver la cámara del teléfono en vivo, tomar fotos, grabar localmente y descargar capturas.
+**Actores:** tutor o administrador con acceso.
+**Precondiciones:** dispositivo online; permiso de cámara en la APK.
+
+**Disparador:** ventana `camera` del escritorio.
+
+**Pasos:**
+1. El panel crea un `useRemoteStream` con `source:'camera'`, orientación delantera/trasera y calidad baja/media/alta/máxima.
+2. Si WebRTC falla, `useCameraFrames` solicita fotogramas JPEG periódicos como respaldo.
+3. «Tomar foto» envía `camera.photo { facing }` (timeout 40 s); el panel cierra el track WebRTC para liberar el sensor.
+4. «Ver cámara» inicia el stream; «Detener cámara» lo cierra.
+5. «Grabar» usa `MediaRecorder` sobre el stream o el fotograma visible y guarda el vídeo **solo en el navegador**; se puede descargar o eliminar de la lista local.
+6. La ganancia de vídeo se aplica con un canvas; el audio del stream puede silenciarse.
+7. La foto y la captura se descargan como `image/jpeg`.
+
+**Interno (código):**
+- `src/pages/dashboard/components/device/camera/CameraPanel.tsx` — `CameraPanel`, `takePhoto`, `startRecording`, `stopRecording`.
+- `src/hooks/useRemoteStream.ts` — oferta, answer, ICE y watchdog.
+- `src/pages/dashboard/hooks/useCameraFrames.ts` — respaldo JPEG.
+- `src/services/device/commands.ts` — `cameraPhoto`, `cameraStop`.
+
+**Datos y estado:**
+- `trustlink.ui.camera.facing`, `trustlink.ui.camera.quality`, `trustlink.ui.camera.gain`.
+- Fotos, capturas y grabaciones en memoria/`blob:`; no se suben al servidor.
+
+**Mensajes, endpoints o eventos:**
+- Comandos: `camera.photo`, `camera.stop`, `stream.start` (`source:'camera'`), `stream.stop`, `stream.candidate`.
+- WS: `webrtc` (answer), `webrtc-ice`, `stream.failed`, `stream.consent_required`.
+
+**Resultado:** cámara visible y foto descargable; la grabación queda en el equipo del tutor.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Permiso denegado | `stream.failed` / `consent_required` | Mensaje; se intenta el respaldo JPEG |
+| Sin pista WebRTC | Timeout de answer (15 s) | Respaldo JPEG |
+| Foto sin datos | `error` de la APK | Mensaje; no se descarga |
+| `MediaRecorder` no disponible | Excepción local | Aviso; no se graba |
+
+**Límites y casos borde:** la grabación **no** ocurre en el teléfono ni se guarda en el servidor. El respaldo JPEG consume comandos frecuentes y no tiene audio. Cambiar de cámara o de calidad reinicia el stream. La foto requiere cerrar el track, por lo que la vista se detiene un instante.
+
+**Evidencia / pruebas:** lectura de `CameraPanel.tsx`, `useRemoteStream.ts` y `useCameraFrames.ts`; contraste con A-B09/A-B10.
+
+```mermaid
+sequenceDiagram
+    participant W as Panel
+    participant S as Servidor
+    participant A as APK
+    W->>S: command stream.start { sdp, source:camera, quality }
+    S->>A: reenvía command
+    A-->>S: webrtc { answer }
+    S-->>W: webrtc
+    W->>S: stream.candidate (ICE)
+    S->>A: reenvía
+    A-->>W: RTP de cámara
+    alt WebRTC falla
+        loop cada intervalo
+            W->>S: camera.photo { facing }
+            S->>A: reenvía
+            A-->>W: response Base64 JPEG
+        end
+    end
+    W->>W: MediaRecorder local (grabación)
+```
+
+---
+
+## W-B11 — Transmisión de pantalla
+
+**Estado:** Implementado
+**Objetivo:** duplicar la pantalla del teléfono en el navegador mediante WebRTC.
+**Actores:** tutor o administrador con acceso.
+**Precondiciones:** dispositivo online; consentimiento de captura de pantalla en la APK.
+
+**Disparador:** ventana `streaming` del escritorio.
+
+**Pasos:**
+1. «Iniciar transmisión» llama a `useRemoteStream(deviceId)` con `source:'screen'`.
+2. El panel crea la oferta SDP, envía `stream.start` y espera `webrtc` con la respuesta.
+3. Intercambia candidatos ICE con `stream.candidate` y muestra el vídeo en un `<video>`.
+4. El botón de sonido activa o silencia la pista de audio; el estado se muestra como «En directo» o error.
+5. «Detener transmisión» cierra el stream y envía `stream.stop`.
+6. Un watchdog reintenta una vez si no llegan fotogramas y corta tras 10 s sin imagen.
+
+**Interno (código):**
+- `src/pages/dashboard/components/device/streaming/StreamingPanel.tsx` — `StreamingPanel`.
+- `src/hooks/useRemoteStream.ts` — `start`, `stop`, `state`, watchdog.
+- `src/services/device/commands.ts` — `streamStartSend`, `streamCandidate`, `streamStop`.
+
+**Datos y estado:**
+- Estado del stream en memoria (`idle`, `starting`, `streaming`, `error`).
+- Evento `trustlink-ice-state` en `window` para diagnóstico.
+
+**Mensajes, endpoints o eventos:**
+- Comandos: `stream.start` (`source:'screen'`), `stream.candidate`, `stream.stop`.
+- WS: `webrtc`, `webrtc-answer`, `webrtc-ice`, `stream.started`, `stream.stopped`, `stream.failed`.
+
+**Resultado:** la pantalla del teléfono se ve en el navegador con audio opcional.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Sin consentimiento | `stream.consent_required` | Mensaje; hay que aceptar en la APK |
+| Answer ausente | Timeout 15 s | Error y cierre |
+| Sin fotogramas >12 s | Watchdog | Reintento único a los 900 ms |
+| Sin fotogramas tras reintento | Corte a los 10 s | Estado de error |
+
+**Nota de contrato (2026-12-15):** desde la APK `9`/`3.2.0` la pantalla sí existe:
+`MediaProjection` se pide en `ScreenCaptureActivity` (ADR-005). El panel ya
+declaraba `stream.consent_required`; debe aceptar también el `error` textual de
+la APK y el evento `stream.failed` cuando se cancela el diálogo.
+
+**Nota de contrato (2026-12-15):** desde la APK `9`/`3.2.0` la pantalla sí existe:
+`MediaProjection` se pide en `ScreenCaptureActivity` (ADR-005). El panel ya
+declaraba `stream.consent_required`; debe aceptar también el `error` textual de
+la APK y el evento `stream.failed` cuando se cancela el diálogo.
+
+**Límites y casos borde:** no se fuerza `iceTransportPolicy:'relay'`; se usan los servidores ICE del servidor. La calidad depende del `stream.start` por defecto (`medium`) y no se elige en esta pantalla. Si el móvil bloquea la captura, el flujo no se puede completar.
+
+**Evidencia / pruebas:** lectura de `StreamingPanel.tsx` y `useRemoteStream.ts`; contraste con A-B12.
+
+```mermaid
+sequenceDiagram
+    participant W as Panel
+    participant S as Servidor
+    participant A as APK
+    W->>W: RTCPeerConnection.createOffer
+    W->>S: stream.start { sdp, source:screen }
+    S->>A: reenvía
+    A-->>S: webrtc { answer }
+    S-->>W: webrtc
+    W->>S: stream.candidate
+    S->>A: reenvía
+    A-->>W: pista de vídeo/audio
+    W->>W: watchdog de fotogramas
+    W->>S: stream.stop al cerrar
+```
+
+---
+
+## W-B12 — Micrófono: escucha y grabación local
+
+**Estado:** Implementado
+**Objetivo:** escuchar el micrófono del teléfono en vivo y grabar audio en el navegador.
+**Actores:** tutor o administrador con acceso.
+**Precondiciones:** dispositivo online; permiso de micrófono en la APK.
+
+**Disparador:** ventana `mic` del escritorio.
+
+**Pasos:**
+1. Activar «Escucha en vivo» inicia `useRemoteStream(deviceId, { source:'mic' })`.
+2. El track de audio se reproduce en un `<audio>` y alimenta un medidor de nivel con `AnalyserNode`.
+3. La ganancia se ajusta con `useGainedStream` (Web Audio) y se persiste en `trustlink.ui.mic.gain`.
+4. «Grabar» usa `MediaRecorder` sobre el track recibido; el resultado queda como `blob:` local con duración y tamaño.
+5. Las grabaciones se pueden descargar o eliminar de la lista; no se envían al servidor.
+6. Desactivar la escucha o desconectar el dispositivo detiene el stream.
+
+**Interno (código):**
+- `src/pages/dashboard/components/device/mic/MicPanel.tsx` — `MicPanel`, `startLive`, `stopLive`, `stopRecording`.
+- `src/hooks/useRemoteStream.ts` — `source:'mic'`.
+- `src/pages/dashboard/hooks/useGainedStream.ts` — ganancia y desbloqueo de audio.
+
+**Datos y estado:**
+- `trustlink.ui.mic.gain`.
+- Grabaciones en memoria (`LocalRecording[]`); `blob:` revocados al desmontar.
+
+**Mensajes, endpoints o eventos:**
+- Comandos: `stream.start` (`source:'mic'`), `stream.stop`, `stream.candidate`.
+- WS: `webrtc`, `webrtc-ice`, `stream.failed`.
+
+**Resultado:** audio en vivo y grabaciones locales descargables.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Sin pista de audio | `live.stream` sin tracks | No se puede grabar |
+| `MediaRecorder` ausente | Excepción | Aviso |
+| Permiso denegado | `stream.failed` | Mensaje; se detiene |
+| Autoplay bloqueado | `play()` rechazado | El usuario pulsa para desbloquear |
+
+**Límites y casos borde:** no se envía `audio.record` desde este panel; la grabación es del flujo WebRTC en el navegador, no del almacenamiento del teléfono. Si el stream se corta, la grabación termina. El medidor y la ganancia son locales.
+
+**Evidencia / pruebas:** lectura de `MicPanel.tsx` y `useRemoteStream.ts`; contraste con A-B11/A-B13.
+
+```mermaid
+flowchart TD
+    A[Activar escucha] --> B[stream.start source:mic]
+    B --> C[Answer + ICE]
+    C --> D[<audio> + AnalyserNode]
+    D --> E[Ganancia local]
+    E --> F[MediaRecorder]
+    F --> G[Grabación blob local]
+    G --> H[Descargar o eliminar]
+    A -->|Desactivar| I[stream.stop]
+```
+
+---
+
+## W-B13 — Mensajes SMS
+
+**Estado:** Implementado
+**Objetivo:** listar los SMS del teléfono, agruparlos por conversación y enviar un mensaje.
+**Actores:** tutor o administrador con acceso.
+**Precondiciones:** dispositivo online; permisos de SMS en la APK.
+
+**Disparador:** ventana `sms` del escritorio.
+
+**Pasos:**
+1. Al abrir, envía `sms.list` y agrupa los mensajes por número.
+2. La lista muestra la conversación seleccionada y el historial con fecha.
+3. El formulario permite escribir un número y un texto; «Enviar» llama `sms.send { phone, body }`.
+4. El panel refresca la lista tras el envío y muestra error si la APK lo devuelve.
+
+**Interno (código):**
+- `src/pages/dashboard/components/device/sms/SmsPanel.tsx` — `SmsPanel`, `threads`, envío.
+- `src/services/device/commands.ts` — `smsList`, `smsSend`.
+
+**Datos y estado:**
+- Estado local de mensajes, hilo seleccionado y borrador; no se persiste.
+- Nada se guarda en `localStorage`.
+
+**Mensajes, endpoints o eventos:**
+- Comandos: `sms.list` → `{ messages }`; `sms.send { phone, body }` → `{ sent }`.
+
+**Resultado:** conversaciones visibles y SMS enviado desde el teléfono.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Sin permiso | `error` de la APK | Mensaje; lista vacía |
+| Número o texto vacío | Validación local | No se envía |
+| Envío rechazado | `error` | Mensaje; no se actualiza |
+| Timeout (30 s) | Error del comando | Mensaje |
+
+**Límites y casos borde:** no hay adjuntos, MMS ni plantillas. El envío depende de la SIM y del permiso `SEND_SMS`. La lista no se actualiza sola si llega un SMS nuevo; hay que refrescar. El historial visible depende de lo que devuelva la APK.
+
+**Evidencia / pruebas:** lectura de `SmsPanel.tsx` y `commands.ts`; contraste con A-B14.
+
+```mermaid
+sequenceDiagram
+    participant U as Tutor
+    participant W as Panel
+    participant A as APK
+    W->>A: sms.list (vía servidor)
+    A-->>W: messages[]
+    U->>W: Escribe y envía
+    W->>A: sms.send { phone, body }
+    alt éxito
+        A-->>W: sent:true
+        W->>A: sms.list (refresco)
+        W-->>U: Conversación actualizada
+    else error
+        A-->>W: error
+        W-->>U: Mensaje de error
+    end
+```
+
+---
+
+## W-B14 — Llamadas y contactos
+
+**Estado:** Implementado
+**Objetivo:** consultar el historial de llamadas y la agenda del teléfono.
+**Actores:** tutor o administrador con acceso.
+**Precondiciones:** dispositivo online; permisos de llamadas/contactos en la APK.
+
+**Disparador:** ventana `calls` del escritorio.
+
+**Pasos:**
+1. Al abrir, el panel solicita `calls.list` y `contacts.list`.
+2. Cruza el número de cada llamada con la agenda para mostrar el nombre cuando existe.
+3. Permite filtrar/seleccionar un número y ver sus llamadas.
+4. Refrescar vuelve a pedir ambas listas.
+
+**Interno (código):**
+- `src/pages/dashboard/components/device/calls/CallsPanel.tsx` — `CallsPanel`, `contactName`.
+- `src/services/device/commands.ts` — `callsList`, `contactsList`.
+
+**Datos y estado:**
+- Listas en memoria; sin persistencia.
+
+**Mensajes, endpoints o eventos:**
+- Comandos: `calls.list` → `{ calls }`; `contacts.list` → `{ contacts }`.
+
+**Resultado:** historial y agenda visibles; no se realizan llamadas desde la web.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Sin permiso | `error` | Mensaje; lista vacía |
+| Timeout (30 s) | Error | Mensaje |
+| Dispositivo offline | `canSend` falso | Botón deshabilitado |
+
+**Límites y casos borde:** solo lectura: no hay marcador, llamada ni edición de contactos. La agenda puede venir vacía aunque haya llamadas. No se guarda historial local.
+
+**Evidencia / pruebas:** lectura de `CallsPanel.tsx`; contraste con A-B15.
+
+```mermaid
+flowchart TD
+    A[Abrir Llamadas] --> B[calls.list]
+    A --> C[contacts.list]
+    B --> D[Cruzar número con agenda]
+    C --> D
+    D --> E[Historial con nombre o número]
+    E --> F[Seleccionar número]
+    F --> G[Ver sus llamadas]
+```
+
+---
+
+## W-B15 — Ubicación: estado, obtención, activación, mapa y capas
+
+**Estado:** Implementado
+**Objetivo:** consultar y seguir la ubicación del teléfono, activar el GPS y dibujar geocercas.
+**Actores:** tutor o administrador con acceso.
+**Precondiciones:** dispositivo online; permiso de ubicación en la APK.
+
+**Disparador:** ventana `location` del escritorio.
+
+**Pasos:**
+1. Al abrir se consulta `location.status` para conocer permiso, GPS y proveedor.
+2. «Obtener ubicación» envía `location.get { timeout_ms }` y muestra latitud, longitud, precisión, proveedor y antigüedad.
+3. «Activar ubicación» envía `location.enable` para que la APK abra los ajustes necesarios.
+4. El seguimiento automático repite `location.get` según el intervalo (10/30/60/300 s).
+5. El mapa dibuja la posición y la precisión con MapLibre; las capas son calles, satélite y oscuro.
+6. La última posición se cachea por dispositivo; las geocercas se crean en la posición actual y se guardan localmente.
+7. Se avisa si la posición es aproximada, antigua o proviene de red.
+
+**Interno (código):**
+- `src/pages/dashboard/components/device/location/LocationPanel.tsx` — `LocationPanel`, `load`, `getLocation`, `addGeofence`.
+- `src/pages/dashboard/components/device/location/LocationMap.tsx` — mapa y capas.
+- `src/services/device/commands.ts` — `locationStatus`, `locationGet`, `locationEnable`.
+
+**Datos y estado:**
+- `trustlink-location-{deviceId}` (última posición).
+- `trustlink-geofences-{deviceId}` (geocercas).
+- `trustlink.ui.location.layer`, `trustlink.ui.location.interval`.
+
+**Mensajes, endpoints o eventos:**
+- Comandos: `location.status`, `location.get`, `location.enable`.
+
+**Resultado:** posición visible en el mapa y seguimiento configurable.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| GPS desactivado | `status` sin proveedor / `error` | Aviso y botón para activar |
+| Sin permiso | `error` de la APK | Mensaje; sin posición |
+| Timeout | 35 s de comando | Error |
+| Posición antigua | `stale` | Aviso; se muestra la última |
+| Solo red | `provider:'network'` o precisión >50 m | Aviso de posición aproximada |
+
+**Límites y casos borde:** las geocercas y sus alertas son **locales**; no se envían a la APK ni generan notificaciones push. El intervalo se limita a 5–20 s en el `timeout_ms` del comando aunque la UI ofrezca 300 s. El mapa requiere red para las teselas. No hay historial de recorridos.
+
+**Evidencia / pruebas:** lectura de `LocationPanel.tsx` y `LocationMap.tsx`; contraste con A-B16/A-S12.
+
+```mermaid
+sequenceDiagram
+    participant U as Tutor
+    participant W as Panel
+    participant A as APK
+    W->>A: location.status
+    A-->>W: { permission, gps, provider }
+    U->>W: Obtener ubicación
+    W->>A: location.get { timeout_ms }
+    alt éxito
+        A-->>W: { lat, lon, accuracy, provider }
+        W->>W: cache local + geocercas
+        W-->>U: Mapa actualizado
+    else sin permiso o GPS
+        A-->>W: { error }
+        W-->>U: Aviso + Activar ubicación
+        W->>A: location.enable
+    end
+```
+
+---
+
+## W-B16 — Notificaciones
+
+**Estado:** Implementado
+**Objetivo:** ver las notificaciones y eventos que la APK reenvía, filtrarlos y marcar leídos.
+**Actores:** tutor o administrador con acceso.
+**Precondiciones:** dispositivo abierto; listener de notificaciones activo en la APK.
+
+**Disparador:** ventana `notifications` del escritorio.
+
+**Pasos:**
+1. El panel se suscribe a `deviceSocket.on` y acumula mensajes `type:'event'` del dispositivo.
+2. Clasifica por tipo (notificación, evento, aplicación, etc.) y permite filtrar por todos/notificaciones/eventos/no leídos y buscar texto.
+3. Marcar leído guarda el ID en `trustlink-notifications-read-{deviceId}`.
+4. El filtro y la expansión se conservan con `usePersistentState`.
+5. Los eventos nuevos se añaden en vivo mientras la ventana está montada.
+
+**Interno (código):**
+- `src/pages/dashboard/components/device/notifications/NotificationsPanel.tsx` — `NotificationsPanel`, suscripción WS, `readIds`.
+- `src/services/realtime/deviceSocket.ts` — `on`.
+- `src/hooks/usePersistentState.ts`.
+
+**Datos y estado:**
+- `trustlink-notifications-read-{deviceId}` (IDs leídos).
+- `trustlink.ui.notifications.filter`.
+- Lista de eventos en memoria; se pierde al recargar.
+
+**Mensajes, endpoints o eventos:**
+- WS `event` con `device_id` y detalle de la notificación/evento.
+
+**Resultado:** el tutor revisa avisos recientes y distingue leídos.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Evento de otro dispositivo | `device_id` distinto | Se ignora |
+| `localStorage` no disponible | Excepción al leer/escribir | Filtro y leídos en memoria |
+| Sin eventos | Lista vacía | Estado vacío |
+
+**Límites y casos borde:** no hay comando para pedir el historial: solo se ve lo que llega por WS desde que se monta el panel. «Marcar leído» es local y no afecta al teléfono. No se pueden responder ni descartar notificaciones. Los eventos no se deduplican por ID más allá de la clave de lista.
+
+**Evidencia / pruebas:** lectura de `NotificationsPanel.tsx`; contraste con A-B17/A-S13.
+
+```mermaid
+flowchart TD
+    A[APK listener] --> B[event por WS]
+    B --> C[Servidor reenvía]
+    C --> D[NotificationsPanel.on]
+    D --> E[Clasificar y filtrar]
+    E --> F[Marcar leído local]
+    F --> G[trustlink-notifications-read-deviceId]
+    E --> H[Buscar por texto]
+```
+
+---
+
+## W-B17 — Actividad e historial
+
+**Estado:** Implementado
+**Objetivo:** reunir los eventos reales del teléfono y los cambios hechos desde el panel en una línea de tiempo.
+**Actores:** tutor o administrador con acceso.
+**Precondiciones:** dispositivo seleccionado.
+
+**Disparador:** `/dashboard/activity`.
+
+**Pasos:**
+1. `useDeviceEvents` consulta `GET /api/devices/:id/events?limit=50`.
+2. `useDeviceActivity` lee la actividad sintetizada del `familyStore` (cambios de límites, renombrado, revocación, sesiones, etc.).
+3. Ambas fuentes se normalizan, se etiquetan con tono/icono según el tipo y se ordenan por fecha descendente.
+4. La UI distingue «Evento del teléfono» de «Cambio desde el panel».
+5. «Gestionar» navega a la lista de dispositivos.
+
+**Interno (código):**
+- `src/pages/dashboard/pages/activity.tsx` — `ActivitySection`, `eventPresentation`.
+- `src/hooks/useDeviceData.ts` — `useDeviceEvents`.
+- `src/store/family.ts` — `useDeviceActivity`, `addActivity`.
+- `src/services/devices/devicesService.ts` — `fetchDeviceEvents`.
+
+**Datos y estado:**
+- Eventos del servidor (`device_events`), límite 50.
+- Actividad local en `trustlink-family-v1`.
+
+**Mensajes, endpoints o eventos:**
+- `GET /api/devices/:id/events?limit=50`.
+
+**Resultado:** historial combinado y ordenado; útil para explicar qué pasó y desde dónde.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| `403`/`404` | Error del servidor | Lista local visible; sin eventos |
+| Sin eventos | Listas vacías | Estado vacío |
+| Acceso admin caducado | `access_expired` | El panel expulsa (W-B07) |
+
+**Límites y casos borde:** la actividad local **no** está en el servidor y se pierde si se limpia `localStorage`. Los eventos del teléfono no se paginan ni se filtran por tipo en esta pantalla. Las fechas se muestran relativas y se recalculan solo al renderizar.
+
+**Evidencia / pruebas:** lectura de `activity.tsx`; contraste con S-B13.
+
+```mermaid
+flowchart TD
+    A[/dashboard/activity/] --> B[useDeviceEvents]
+    A --> C[useDeviceActivity]
+    B --> D[Eventos del servidor]
+    C --> E[Cambios locales del familyStore]
+    D --> F[Normalizar + ordenar por fecha]
+    E --> F
+    F --> G[Línea de tiempo]
+```
+
+---
+
+## W-B18 — Tiempo, rutinas y filtros web (local)
+
+**Estado:** Local
+**Objetivo aparente:** limitar el tiempo de pantalla y filtrar internet/aplicaciones del dispositivo.
+**Realidad:** la UI guarda límites y filtros en el navegador; **no se aplican** en el teléfono ni en el servidor.
+**Actores:** tutor.
+**Precondiciones:** dispositivo seleccionado.
+
+**Disparador:** `/dashboard/time` y `/dashboard/web`.
+
+**Pasos:**
+1. «Tiempo» muestra el uso real de `usage.stats` (hoy y semana) y permite ajustar el límite diario de 60 a 360 min.
+2. «Rutinas» alterna modo deberes, hora de descanso y acceso pausado.
+3. «Web» alterna búsqueda segura, aviso de apps nuevas, solicitudes y límites por categoría.
+4. Las solicitudes se detectan a partir de eventos del dispositivo y se añaden al store local; aprobar/rechazar cambia solo el estado local.
+5. Cada cambio genera una entrada de actividad local y persiste en `trustlink-family-v1`.
+6. **Ningún comando WS ni endpoint envía estos ajustes al teléfono.**
+
+**Interno (código):**
+- `src/pages/dashboard/pages/time.tsx` — `TimeSection`.
+- `src/pages/dashboard/pages/web.tsx` — `WebSection`, `detectedRequests`.
+- `src/store/family.ts` — `defaults`, `updateSettings`, `addRequests`, `resolveRequest`.
+- `src/hooks/useDeviceFacts.ts` — uso real (`usage.stats`).
+
+**Datos y estado:**
+- `trustlink-family-v1`: `dailyLimitMinutes`, `usageMinutes`, `homeworkMode`, `bedtimeMode`, `paused`, `safeSearch`, `newApps`, `webRequests`, `categoryLimits`, `requestsByDevice`.
+
+**Mensajes, endpoints o eventos:**
+- Solo lectura real: `usage.stats` (W-B04).
+- Las solicitudes web se derivan de eventos `event`; no hay endpoint de aprobación.
+
+**Resultado:** el tutor configura una vista previa coherente, pero el dispositivo no recibe ninguna regla.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Sin datos de uso | `usage.available:false` | «sin datos reales» |
+| Sin permiso de uso | `permission:false` | Enlace a ajustes del teléfono |
+| `localStorage` lleno | Excepción de persist | Cambio en memoria; se pierde al recargar |
+
+**Límites y casos borde:** **brecha de negocio**: la interfaz sugiere control parental efectivo, pero el código no lo aplica. Los textos «30 min al día», «después de deberes» y «siempre permitido» son etiquetas, no reglas ejecutadas. Aprobar una solicitud no desbloquea el sitio en la APK. Debe presentarse como configuración local/preview mientras no exista contrato con la APK.
+
+**Evidencia / pruebas:** lectura de `time.tsx`, `web.tsx` y `store/family.ts`; búsqueda de comandos confirma que no se envía nada.
+
+```mermaid
+flowchart TD
+    A[Tutor ajusta límite o filtro] --> B[familyStore.updateSettings]
+    B --> C[trustlink-family-v1]
+    B --> D[addActivity local]
+    C --> E[Se muestra en Resumen y Actividad]
+    B -.->|NO| F[APK]
+    F -.-> G[El teléfono no recibe la regla]
+```
+
+---
+
+## W-B19 — Perfil: Parent ID, nombre, contraseña y plan
+
+**Estado:** Parcial
+**Objetivo:** consultar el Parent ID, actualizar el nombre, cambiar la contraseña y ver el plan.
+**Actores:** tutor.
+**Precondiciones:** sesión iniciada.
+
+**Disparador:** `/dashboard/profile` o «Perfil» del menú.
+
+**Pasos:**
+1. La tarjeta de identidad muestra nombre, email, rol, plan y fecha de alta.
+2. El Parent ID se muestra en monoespaciado y se copia al portapapeles con confirmación temporal.
+3. «Editar datos» valida nombre 1–60 y envía `PATCH /api/auth/profile { display_name }`; actualiza el usuario del store.
+4. «Cambiar contraseña» valida actual/nueva/confirmación (8–128, distintas) y envía `POST /api/auth/password`; guarda los tokens devueltos con `setSession`.
+5. La tarjeta «Plan familiar» muestra miembros locales; sin `is_pro` aparece bloqueada.
+6. «Comprar Plan Pro» abre un diálogo informativo; al continuar avisa de que **la pasarela no está conectada**.
+7. Crear/añadir miembros solo altera el estado local y lo advierte como vista previa.
+
+**Interno (código):**
+- `src/pages/dashboard/pages/Profile.tsx` — `Profile`, `copy`, `submitEditProfile`, `submitPassword`, `submitMember`.
+- `src/services/auth/authService.ts` — `updateProfile`, `changePassword`.
+- `src/store/auth.ts` — `setUser`, `setSession`.
+
+**Datos y estado:**
+- `trustlink-auth-v1`: usuario actualizado y tokens tras cambiar contraseña.
+- Miembros del plan: estado React local, no persistido.
+
+**Mensajes, endpoints o eventos:**
+- `PATCH /api/auth/profile` `{ display_name }` → `{ user }`.
+- `POST /api/auth/password` `{ current_password, new_password }` → `{ user, access_token, refresh_token }`.
+
+**Resultado:** identidad y contraseña reales; plan y miembros son una vista previa.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Nombre vacío o >60 | Validación local | No se envía |
+| Contraseña actual incorrecta | `401`/`400` | Mensaje; no cambia |
+| Nueva igual a la actual | Validación local | No se envía |
+| Confirmación distinta | Validación local | No se envía |
+| Copia bloqueada | `navigator.clipboard` rechaza | Sin confirmación visual |
+
+**Límites y casos borde:** no se puede cambiar el email desde la web. El cambio de contraseña cierra otras sesiones en el servidor, pero la web mantiene la suya con los tokens nuevos. El plan Pro **no** se puede comprar ni activar aquí; los miembros no se guardan. El Parent ID no se puede regenerar.
+
+**Evidencia / pruebas:** lectura de `Profile.tsx` y `authService.ts`; contraste con S-B03 y S-B10.
+
+```mermaid
+sequenceDiagram
+    participant U as Tutor
+    participant W as Panel
+    participant S as Servidor
+    U->>W: Editar nombre
+    W->>S: PATCH /api/auth/profile
+    S-->>W: { user }
+    W-->>U: Perfil actualizado
+    U->>W: Cambiar contraseña
+    W->>W: Valida 8–128 y coincidencia
+    W->>S: POST /api/auth/password
+    alt éxito
+        S-->>W: { user, access, refresh }
+        W->>W: setSession
+        W-->>U: Contraseña actualizada
+    else error
+        S-->>W: 4xx
+        W-->>U: Mensaje
+    end
+    U->>W: Plan Pro / miembros
+    W-->>U: Vista previa local (sin pasarela)
+```
+
+---
+
+## W-B20 — Sesión remota desde el panel
+
+**Estado:** Implementado
+**Objetivo:** registrar en el servidor el inicio y el fin de una sesión de supervisión remota.
+**Actores:** tutor o administrador con acceso.
+**Precondiciones:** dispositivo abierto.
+
+**Disparador:** botón de sesión del encabezado del dispositivo.
+
+**Pasos:**
+1. Al montar, `useRemoteSession` busca una sesión activa del dispositivo en `GET /api/remote/sessions?limit=20` y reutiliza su ID.
+2. «Iniciar sesión» envía `POST /api/remote/session/start` con `{ device_id, client_type:'web' }` (y `access_session_id` si es admin).
+3. Guarda el ID en `trustlink-session-{deviceId}[-{accessSessionId}]` y añade actividad local.
+4. «Finalizar» envía `POST /api/remote/session/:id/end`; aunque falle, limpia la sesión local y deja actividad.
+5. Con acceso administrativo se omite la lista y se usa la sesión de acceso como contexto.
+
+**Interno (código):**
+- `src/pages/dashboard/hooks/useRemoteSession.ts` — `start`, `end`, reutilización.
+- `src/services/devices/remoteService.ts` — `startRemoteSession`, `endRemoteSession`, `fetchRemoteSessions`.
+- `src/pages/dashboard/Device.tsx` — botones y paso de `accessSessionId`.
+
+**Datos y estado:**
+- `trustlink-session-{deviceId}` / `trustlink-session-{deviceId}-{accessSessionId}`.
+- Actividad local de inicio/fin.
+
+**Mensajes, endpoints o eventos:**
+- `POST /api/remote/session/start` → `{ session_id, started_at }`.
+- `POST /api/remote/session/:id/end` → `{ duration_sec }`.
+- `GET /api/remote/sessions?limit=20`.
+
+**Resultado:** la sesión queda registrada y visible en el historial y en el panel admin.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Error al iniciar | 4xx/5xx | Actividad «No se pudo iniciar»; sin ID |
+| Error al finalizar | 4xx/5xx | Se limpia igualmente la sesión local |
+| Sesión ya cerrada | Lista sin sesión activa | Se borra la clave local |
+| Admin sin sesión de acceso | `admin_access_required` | Expulsión (W-B07) |
+
+**Límites y casos borde:** la sesión es un **registro**, no un túnel: no habilita por sí misma comandos ni stream. Abrir el dispositivo no inicia sesión automáticamente; requiere pulsar el botón. Si se cierra la pestaña sin finalizar, la sesión queda activa en el servidor hasta que expire o se cierre desde admin.
+
+**Evidencia / pruebas:** lectura de `useRemoteSession.ts` y `remoteService.ts`; contraste con S-B06.
+
+```mermaid
+sequenceDiagram
+    participant U as Tutor
+    participant W as Panel
+    participant S as Servidor
+    W->>S: GET /api/remote/sessions?limit=20
+    S-->>W: sesiones
+    alt hay sesión activa
+        W->>W: reutiliza ID y clave local
+    end
+    U->>W: Iniciar sesión
+    W->>S: POST /api/remote/session/start
+    S-->>W: { session_id }
+    W->>W: trustlink-session-deviceId
+    U->>W: Finalizar
+    W->>S: POST /api/remote/session/:id/end
+    W->>W: limpia clave + actividad
+```
+
+---
+
+## W-B21 — Revocación de dispositivo
+
+**Estado:** Parcial
+**Objetivo:** retirar el acceso de un teléfono desde el panel familiar.
+**Actores:** tutor.
+**Precondiciones:** dispositivo vinculado.
+
+**Disparador:** «Revocar acceso» en la lista de dispositivos.
+
+**Pasos:**
+1. Se pide confirmación con el nombre del dispositivo.
+2. Se llama `POST /api/devices/:id/revoke`.
+3. **Tanto si la llamada funciona como si falla**, el `finally` marca el dispositivo como `status:'revoked'` y `online:false` en el store local.
+4. Se añade actividad local «Dispositivo revocado».
+5. El servidor cierra la conexión del dispositivo y el flujo real queda del lado de S-B07/A-B20.
+
+**Interno (código):**
+- `src/pages/dashboard/pages/devices.tsx` — `revoke`.
+- `src/services/devices/devicesService.ts` — `revokeDevice`.
+- `src/store/devices.ts` — `upsert`.
+
+**Datos y estado:**
+- `trustlink-devices-v1`: `status`, `online`.
+- `trustlink-family-v1`: actividad.
+
+**Mensajes, endpoints o eventos:**
+- `POST /api/devices/:id/revoke`.
+- WS de cierre en el dispositivo (servidor → APK).
+
+**Resultado:** el dispositivo desaparece como activo del panel; el servidor debe haber revocado el acceso.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Confirmación cancelada | — | Nada |
+| `403`/`404` | Error del servidor | **Se marca revocado igualmente** (brecha) |
+| Red caída | Error de axios | **Se marca revocado igualmente** |
+| Dispositivo ya revocado | Acción oculta | Nada |
+
+**Límites y casos borde:** el estado local puede afirmar «revocado» aunque el servidor no lo haya hecho. No se puede deshacer desde la web. La lista no se recarga desde el servidor tras la acción. Debe corregirse para no ocultar el error o hacer la operación idempotente y confirmar con el servidor.
+
+**Evidencia / pruebas:** lectura de `devices.tsx` y `devicesService.ts`; contraste con S-B07.
+
+```mermaid
+sequenceDiagram
+    participant U as Tutor
+    participant W as Panel
+    participant S as Servidor
+    U->>W: Revocar (confirma)
+    W->>S: POST /api/devices/:id/revoke
+    alt éxito
+        S-->>W: ok
+    else error
+        S-->>W: 4xx/5xx
+    end
+    W->>W: finally: upsert status revoked
+    W-->>U: Tarjeta revocada + actividad
+```
+
+---
+
+## W-B22 — Admin: resumen
+
+**Estado:** Implementado
+**Objetivo:** dar al administrador una vista del estado de la plataforma, la APK y las métricas globales.
+**Actores:** administrador (`role === 'admin'`).
+**Precondiciones:** sesión con rol admin; `AdminGuard`.
+
+**Disparador:** `/admin` o «Resumen».
+
+**Pasos:**
+1. `AdminOverview` solicita `GET /api/admin/overview` mediante `useAdminResource`.
+2. Muestra contadores de usuarios, planes, dispositivos online/revocados y sesiones activas.
+3. Muestra estado del servidor, versión, uptime, conexiones de dispositivos/paneles, URL pública y límite de peticiones.
+4. Muestra el estado de la APK (disponible, tamaño, fecha, ruta) y el enlace de descarga.
+5. «Actualizar» vuelve a consultar.
+
+**Interno (código):**
+- `src/pages/admin/pages/AdminOverview.tsx` — `AdminOverview`.
+- `src/hooks/useAdminResource.ts` — carga y error.
+- `src/pages/admin/layout/AdminLayout.tsx` — navegación.
+
+**Datos y estado:**
+- Respuesta en memoria; no se persiste.
+- `adminService.fetchOverview` disponible aunque la página use la URL directa.
+
+**Mensajes, endpoints o eventos:**
+- `GET /api/admin/overview`.
+
+**Resultado:** métricas y salud de la plataforma en una pantalla.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| No admin | `AdminGuard` redirige | `/dashboard` |
+| `401` | Refresh/logout | `/login` |
+| `403` | Error | Mensaje de permisos |
+| APK ausente | `apk.available:false` | Aviso de copiar a `public/Downloads` |
+
+**Límites y casos borde:** el resumen no se auto-refresca; los datos cambian hasta pulsar «Actualizar». La ruta local de la APK se muestra tal cual la devuelve el servidor. Las métricas dependen de lo que exponga el servidor.
+
+**Evidencia / pruebas:** lectura de `AdminOverview.tsx`; contraste con S-B14/S-B17.
+
+```mermaid
+flowchart TD
+    A[/admin/] --> B[AdminGuard role=admin]
+    B --> C[GET /api/admin/overview]
+    C --> D[Contadores de usuarios/planes]
+    C --> E[Dispositivos y sesiones]
+    C --> F[Salud, uptime, conexiones]
+    C --> G[APK y descarga]
+```
+
+---
+
+## W-B23 — Admin: usuarios
+
+**Estado:** Implementado
+**Objetivo:** buscar usuarios y cambiar plan, bloqueo o rol con confirmación.
+**Actores:** administrador.
+**Precondiciones:** sesión admin.
+
+**Disparador:** `/admin/users`.
+
+**Pasos:**
+1. La tabla se carga con `GET /api/admin/users?limit=25&offset=&search=`.
+2. Buscar por email o Parent ID reinicia el offset.
+3. «Hacer/Quitar Pro» envía `PATCH /api/admin/users/:id { is_pro }`.
+4. «Bloquear/Desbloquear» envía `{ is_active }`; está deshabilitado para la propia cuenta.
+5. «Rol» alterna `admin`/`usuario`; también deshabilitado para uno mismo.
+6. Cada acción pide confirmación y actualiza la fila con la respuesta.
+7. La paginación avanza de 25 en 25.
+
+**Interno (código):**
+- `src/pages/admin/pages/AdminUsers.tsx` — `AdminUsers`, `change`.
+- `src/store/auth.ts` — `user.id` para bloquear la autoedición.
+- `src/hooks/useAdminResource.ts`.
+
+**Datos y estado:**
+- Filas en memoria; sin persistencia local.
+
+**Mensajes, endpoints o eventos:**
+- `GET /api/admin/users?limit&offset&search`.
+- `PATCH /api/admin/users/:id` con `{ is_pro }`, `{ is_active }` o `{ role }`.
+
+**Resultado:** cambios aplicados en SQLite y visibles al instante en la tabla.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Auto-bloqueo o auto-cambio de rol | Botón deshabilitado | No se envía |
+| Último admin | `400`/`409` del servidor | Mensaje; sin cambio |
+| `403` | Error | Mensaje de permisos |
+| Confirma cancelado | — | Nada |
+
+**Límites y casos borde:** el bloqueo surte efecto en la siguiente petición del usuario, aunque su token siga vigente. No hay edición de email, Parent ID ni contraseña desde aquí. La tabla no se auto-refresca.
+
+**Evidencia / pruebas:** lectura de `AdminUsers.tsx`; contraste con S-B10.
+
+```mermaid
+sequenceDiagram
+    participant A as Admin
+    participant W as Panel
+    participant S as Servidor
+    W->>S: GET /api/admin/users?search
+    S-->>W: users + total
+    A->>W: Hacer Pro / Bloquear / Rol
+    W->>W: Confirmación + self-check
+    W->>S: PATCH /api/admin/users/:id
+    alt éxito
+        S-->>W: { user }
+        W-->>A: Fila actualizada
+    else error
+        S-->>W: 4xx
+        W-->>A: Mensaje + reload
+    end
+```
+
+---
+
+## W-B24 — Admin: dispositivos y acceso auditado
+
+**Estado:** Implementado
+**Objetivo:** supervisar dispositivos, revocarlos/eliminarlos y abrir una sesión temporal de acceso auditado a un dispositivo de menor.
+**Actores:** administrador.
+**Precondiciones:** sesión admin; para acceso, `is_minor=1` y dispositivo activo.
+
+**Disparador:** `/admin/devices`.
+
+**Pasos:**
+1. La tabla se carga con `GET /api/admin/devices?limit=25&offset&search&status` y filtros por estado.
+2. «Habilitar/Quitar acceso» envía `POST /api/admin/devices/:id/access-enabled { enabled }`; es el interruptor de `is_minor`.
+3. «Acceso» (solo si `is_minor` y activo) abre un diálogo con motivo (`verificacion_menor`, `incidente_seguridad`, `soporte_tecnico`) y nota opcional de hasta 500 caracteres.
+4. Al confirmar, `POST /api/admin/devices/:id/access` devuelve `access_session_id` y `expires_at`.
+5. El panel navega a `/dashboard/device/:id?access_session=...&expires=...&reason=...` y muestra `AdminAccessBanner`.
+6. Dentro del dispositivo, cada petición y comando revalida la sesión; al caducar o revocarse, el panel expulsa.
+7. «Revocar» cierra la conexión; «Eliminar» borra dispositivo, sesiones y eventos con confirmación destructiva.
+
+**Interno (código):**
+- `src/pages/admin/pages/AdminDevices.tsx` — `AdminDevices`, `toggleAccessEnabled`, `submitAccess`.
+- `src/services/admin/adminService.ts` — `startAdminDeviceAccess`, `setAdminDeviceAccessEnabled`, `endAdminDeviceAccess`.
+- `src/pages/dashboard/Device.tsx` — consumo de `access_session`, `endAccess`.
+
+**Datos y estado:**
+- `device_access_sessions` en el servidor (motivo, caducidad, auditoría).
+- En cliente: parámetros de URL y banner; no se persiste el acceso.
+
+**Mensajes, endpoints o eventos:**
+- `GET /api/admin/devices` (lista).
+- `POST /api/admin/devices/:id/access-enabled`.
+- `POST /api/admin/devices/:id/access` → `{ access_session_id, expires_at }`.
+- `POST /api/admin/devices/:id/access/:sessionId/end`.
+- `POST /api/admin/devices/:id/revoke`, `DELETE /api/admin/devices/:id`.
+
+**Resultado:** el administrador supervisa con trazabilidad y el acceso temporal queda auditado.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Dispositivo no menor | Botón «Acceso» oculto; API rechaza | No se crea sesión |
+| Sin motivo válido | `400` | Diálogo muestra error |
+| Sesión caducada | `access_expired` | Banner + expulsión |
+| Acceso revocado | `admin_access_required` | Expulsión |
+| Eliminar | Confirmación destructiva | Borra dispositivo y dependencias |
+
+**Límites y casos borde:** habilitar el acceso no lo inicia: son dos pasos distintos. El administrador no ve el panel «como el dueño» de forma indistinguible: la URL y el banner lo identifican y el servidor revalida. La caducidad es de 30 minutos y el barrido del servidor cada 30 s; el cliente no tiene temporizador propio. Los parámetros `expires` y `reason` son informativos.
+
+**Evidencia / pruebas:** lectura de `AdminDevices.tsx`, `adminService.ts` y `Device.tsx`; contraste con S-B08/S-B09/S-S11.
+
+```mermaid
+sequenceDiagram
+    participant A as Admin
+    participant W as Panel
+    participant S as Servidor
+    participant D as Dashboard
+    W->>S: GET /api/admin/devices
+    A->>W: Habilitar acceso (is_minor)
+    W->>S: POST access-enabled { enabled:true }
+    A->>W: Acceso + motivo + nota
+    W->>S: POST /devices/:id/access
+    alt permitido
+        S-->>W: { access_session_id, expires_at }
+        W->>D: /dashboard/device/:id?access_session=...
+        D->>S: GET detalle + comandos con access_session_id
+        S-->>D: datos (revalidando sesión y caducidad)
+    else rechazado
+        S-->>W: 400/403
+        W-->>A: Error en el diálogo
+    end
+```
+
+---
+
+## W-B25 — Admin: sesiones remotas
+
+**Estado:** Implementado
+**Objetivo:** revisar las sesiones de supervisión remota y cerrar las que sigan activas.
+**Actores:** administrador.
+**Precondiciones:** sesión admin.
+
+**Disparador:** `/admin/sessions`.
+
+**Pasos:**
+1. La tabla carga `GET /api/admin/sessions?limit=25&offset=&active=true` (por defecto solo activas).
+2. El interruptor «Solo activas» añade o quita `active=true` y reinicia la página.
+3. Cada fila muestra usuario, dispositivo, tipo de cliente, inicio, duración y estado.
+4. «Finalizar» pide confirmación y envía `POST /api/admin/sessions/:id/end`.
+5. La fila se actualiza o se recarga la lista; se navega de 25 en 25.
+
+**Interno (código):**
+- `src/pages/admin/pages/AdminSessions.tsx` — `AdminSessions`, `endSession`.
+- `src/hooks/useAdminResource.ts`.
+- `src/services/admin/adminService.ts` — `fetchSessions`, `endSession` disponibles.
+
+**Datos y estado:**
+- Filas en memoria; sin persistencia.
+- La sesión cerrada conserva su registro histórico en el servidor (`ended_at`, duración).
+
+**Mensajes, endpoints o eventos:**
+- `GET /api/admin/sessions?limit&offset&active`.
+- `POST /api/admin/sessions/:id/end`.
+
+**Resultado:** el administrador ve y cierra sesiones abiertas, incluidas las que quedaron huérfanas al cerrar el navegador sin finalizar.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| Sesión ya cerrada | `404`/`409` | Mensaje; se recarga la lista |
+| `403` | Error de permisos | Mensaje |
+| Confirmación cancelada | — | Nada |
+
+**Límites y casos borde:** cerrar una sesión **no** desconecta el WebSocket ni expulsa al tutor en tiempo real; solo marca el registro. No hay filtros por usuario/dispositivo ni edición de fechas. El límite es 25 por página.
+
+**Evidencia / pruebas:** lectura de `AdminSessions.tsx`; contraste con S-B06 y W-B20.
+
+```mermaid
+sequenceDiagram
+    participant A as Admin
+    participant W as Panel
+    participant S as Servidor
+    W->>S: GET /api/admin/sessions?active=true
+    S-->>W: sessions + total
+    A->>W: Finalizar (confirma)
+    W->>S: POST /api/admin/sessions/:id/end
+    alt éxito
+        S-->>W: sesión cerrada
+        W-->>A: Lista actualizada
+    else error
+        S-->>W: 4xx
+        W-->>A: Mensaje + reload
+    end
+```
+
+---
+
+## W-B26 — Admin: auditoría
+
+**Estado:** Implementado
+**Objetivo:** consultar el registro de acciones administrativas para trazabilidad.
+**Actores:** administrador.
+**Precondiciones:** sesión admin.
+
+**Disparador:** `/admin/audit`.
+
+**Pasos:**
+1. `AdminAudit` solicita `GET /api/admin/audit?limit=100`.
+2. Muestra fecha, acción, actor, objetivo y detalle en una tabla desplazable.
+3. Sin acciones registradas muestra un estado vacío.
+
+**Interno (código):**
+- `src/pages/admin/pages/AdminAudit.tsx` — `AdminAudit`.
+- `src/hooks/useAdminResource.ts`.
+- `src/lib/format.ts` — `formatDate`.
+
+**Datos y estado:**
+- Solo lectura; no hay estado persistido ni edición.
+
+**Mensajes, endpoints o eventos:**
+- `GET /api/admin/audit?limit=100`.
+
+**Resultado:** el administrador puede justificar accesos, bloqueos, cambios de rol y operaciones de base de datos.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| `403` | Error de permisos | Mensaje |
+| Lista vacía | `entries: []` | «Todavía no hay acciones registradas» |
+| Error de red | Error de axios | Mensaje de error |
+
+**Límites y casos borde:** la pantalla no pagina, filtra ni exporta; solo muestra las últimas 100 entradas. Los detalles dependen de lo que registre cada endpoint del servidor. No se puede borrar ni modificar la auditoría desde la web.
+
+**Evidencia / pruebas:** lectura de `AdminAudit.tsx`; contraste con S-B14 y S-S11.
+
+```mermaid
+flowchart TD
+    A[/admin/audit/] --> B[GET /api/admin/audit?limit=100]
+    B --> C{¿Entradas?}
+    C -- No --> D[Estado vacío]
+    C -- Sí --> E[Tabla fecha / acción / actor / objetivo]
+    E --> F[Solo lectura]
+```
+
+---
+
+## W-B27 — Admin: configuración
+
+**Estado:** Implementado
+**Objetivo:** mostrar la configuración no sensible del servidor y el estado del archivo APK.
+**Actores:** administrador.
+**Precondiciones:** sesión admin.
+
+**Disparador:** `/admin/config`.
+
+**Pasos:**
+1. `AdminConfig` solicita `GET /api/admin/config`.
+2. Muestra URL pública, orígenes CORS, intervalo de heartbeat, timeout de presencia y límite de peticiones.
+3. Muestra los servidores ICE (STUN/TURN) y los metadatos de la APK: disponibilidad, tamaño, fecha y enlace a `/api/download/apk`.
+4. «Actualizar» vuelve a consultar.
+5. Un aviso recuerda que los secretos JWT, la ruta de la base de datos y las credenciales TURN no se envían.
+
+**Interno (código):**
+- `src/pages/admin/pages/AdminConfig.tsx` — `AdminConfig`, `Row`.
+- `src/hooks/useAdminResource.ts`.
+- `src/lib/format.ts` — `formatBytes`, `formatDate`.
+
+**Datos y estado:**
+- Solo lectura; sin persistencia local.
+
+**Mensajes, endpoints o eventos:**
+- `GET /api/admin/config`.
+- Enlace de descarga `data.apk.url` → `/api/download/apk`.
+
+**Resultado:** el administrador verifica la configuración efectiva sin exponer secretos.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| APK ausente | `apk.available:false` | Se muestra «No» y sin descarga útil |
+| Sin servidores ICE | `ice_servers: []` | «Sin servidores» |
+| `403` | Error de permisos | Mensaje |
+
+**Límites y casos borde:** la configuración **no se edita** desde la web; se cambia por variables de entorno del servidor. Las credenciales TURN se ocultan deliberadamente, por lo que la pantalla no sirve para diagnosticar un TURN mal configurado. El enlace de descarga apunta al servidor configurado, no a una copia local del repositorio.
+
+**Evidencia / pruebas:** lectura de `AdminConfig.tsx`; contraste con S-B16.
+
+```mermaid
+flowchart TD
+    A[/admin/config/] --> B[GET /api/admin/config]
+    B --> C[URL, CORS, heartbeat, presencia, rate limit]
+    B --> D[ICE STUN/TURN]
+    B --> E[APK: disponible, tamaño, fecha, URL]
+    E --> F[/api/download/apk]
+    B --> G[Secretos excluidos]
+```
+
+---
+
+## W-B28 — Admin: base de datos (explorador, CRUD, SQL, backup e importación)
+
+**Estado:** Implementado
+**Objetivo:** inspeccionar y mantener la base SQLite real del servidor con confirmaciones para operaciones destructivas.
+**Actores:** administrador.
+**Precondiciones:** sesión admin; servidor con base accesible.
+
+**Disparador:** `/admin/database`.
+
+**Pasos:**
+1. `GET /api/admin/db/tables` lista las tablas; se selecciona una y se cargan sus columnas y filas con `GET /api/admin/db/table/:table?limit=25&offset=&search=`.
+2. Buscar filtra por texto y reinicia la página; la paginación avanza de 25 en 25.
+3. «Nueva fila» abre un editor con los campos de la tabla; «Editar» usa `_rowid` como identificador.
+4. Guardar inserta (`POST /api/admin/db/table/:table`) o actualiza (`PATCH /api/admin/db/table/:table/:rowid`); eliminar pide confirmación y usa `DELETE`.
+5. La consola SQL envía `POST /api/admin/db/query { sql, confirm }`; por defecto acepta `SELECT`/`EXPLAIN`, y las mutaciones requieren marcar confirmación.
+6. «Descargar copia» pide `GET /api/admin/db/backup` como `blob` (timeout 120 s) y guarda `trustlink-<fecha>.db`.
+7. «Importar» lee un `.db` como Base64, exige confirmación y envía `POST /api/admin/db/import` (timeout 180 s); la respuesta indica el respaldo previo `.bak-*`.
+8. Tras cualquier cambio se recargan tablas y filas; los mensajes muestran el resultado o el error.
+
+**Interno (código):**
+- `src/pages/admin/pages/AdminDatabase.tsx` — `AdminDatabase`, `loadTable`, `saveRow`, `deleteRow`, `runSql`, `downloadBackup`, `importDatabase`.
+- `src/hooks/useAdminResource.ts`.
+- `src/services/admin/adminService.ts` — mismas rutas para uso programático.
+
+**Datos y estado:**
+- Filas en memoria; editor y mensajes locales.
+- La base y los respaldos viven en el servidor; la web no guarda copias.
+
+**Mensajes, endpoints o eventos:**
+- `GET /api/admin/db/tables`.
+- `GET|POST|PATCH|DELETE /api/admin/db/table/:table[/:rowid]`.
+- `POST /api/admin/db/query`.
+- `GET /api/admin/db/backup`, `POST /api/admin/db/import`.
+
+**Resultado:** el administrador explora y corrige datos con trazabilidad de auditoría y respaldo previo a la importación.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| SQL de escritura sin `confirm` | `400` | Mensaje; no se ejecuta |
+| Tabla o fila inexistente | `404` | Mensaje; se recarga |
+| Restricción de integridad | `409`/`400` | Mensaje con el error del servidor |
+| Importación sin confirmar | Validación local | No se envía |
+| Importación grande | Hasta 180 s | Barra de trabajo; puede expirar |
+| Copia lenta | Hasta 120 s | Error de timeout |
+
+**Límites y casos borde:** la edición usa `_rowid`, no claves naturales; manipular tablas del sistema o usuarios puede romper la sesión. La consola SQL es potente y peligrosa: la confirmación es solo una casilla, no un análisis semántico. Importar reemplaza la base y deja un `.bak-*`; no hay restauración desde la UI. La búsqueda de tabla es textual y depende del endpoint.
+
+**Evidencia / pruebas:** lectura de `AdminDatabase.tsx`; contraste con S-B15.
+
+```mermaid
+sequenceDiagram
+    participant A as Admin
+    participant W as Panel
+    participant S as Servidor
+    W->>S: GET /api/admin/db/tables
+    W->>S: GET /api/admin/db/table/users?limit=25
+    A->>W: Editar fila (_rowid)
+    W->>S: PATCH /api/admin/db/table/users/:rowid
+    S-->>W: ok + auditoría
+    A->>W: SQL + confirmar
+    W->>S: POST /api/admin/db/query
+    S-->>W: filas o cambios
+    A->>W: Descargar copia
+    W->>S: GET /api/admin/db/backup (blob)
+```
+
+---
+
+## W-B29 — Tema claro/oscuro y preferencias de interfaz
+
+**Estado:** Implementado
+**Objetivo:** recordar el tema y las preferencias de paneles entre recargas y sesiones.
+**Actores:** cualquier visitante o usuario.
+
+**Disparador:** botón de tema, cambio de vista/calidad/intervalo/capa/ganancia o geometría de ventanas.
+
+**Pasos:**
+1. Al cargar, `storage-migration.ts` copia claves `airdroid*` a `trustlink*` si la nueva no existe.
+2. `index.html` aplica un tema inicial desde el script en línea y `initTheme()` sincroniza el DOM antes del primer render.
+3. `useThemeStore` lee `trustlink-theme` (o `airdroid-theme`) y por defecto usa `dark`; `toggleTheme` alterna y persiste.
+4. `usePersistentState` guarda los selects de los paneles en claves `trustlink.ui.*` y lee el equivalente `airdroid.*` si aún no migró.
+5. La geometría y los favoritos del escritorio se guardan por dispositivo (`trustlink-desktop-{id}`, `trustlink-desktop-favorites-{id}`); el menú lateral usa `trustlink-sidebar-collapsed`.
+6. Si `localStorage` falla, la app sigue funcionando en memoria.
+
+**Interno (código):**
+- `src/store/theme.ts` — `useThemeStore`, `applyTheme`, `initTheme`.
+- `src/lib/storage-migration.ts` — `migrateLegacyStorage`.
+- `src/hooks/usePersistentState.ts` — lectura con clave heredada y escritura.
+- `src/pages/dashboard/components/device/DeviceDesktop.tsx` — geometría/favoritos.
+- `src/pages/dashboard/layout/DashboardSidebar.tsx` — colapso.
+
+**Datos y estado:**
+- `trustlink-theme`, `trustlink.ui.*`, `trustlink-sidebar-collapsed`, `trustlink-desktop-*`.
+- Claves heredadas `airdroid*` solo como fuente de migración.
+
+**Mensajes, endpoints o eventos:**
+- Ninguno; todo es local.
+
+**Resultado:** la interfaz conserva aspecto y disposición sin consultar al servidor.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| `localStorage` bloqueado | Excepción capturada | Preferencia solo en memoria |
+| JSON corrupto | `JSON.parse` falla | Se usa el valor inicial |
+| Tema inválido | Distinto de `light` | Se aplica `dark` |
+| Clave nueva ya existe | Migración omite | Gana la nueva |
+
+**Límites y casos borde:** las preferencias son **por navegador y equipo**, no por cuenta: no se sincronizan entre dispositivos. Limpiar el almacenamiento las restablece. El tema inicial puede parpadear si el script de `index.html` y el store discrepan; el script mitiga el destello. La migración solo ocurre al importar el módulo, no en caliente.
+
+**Evidencia / pruebas:** lectura de `theme.ts`, `storage-migration.ts` y `usePersistentState.ts`; comprobación en navegador.
+
+```mermaid
+flowchart TD
+    A[Carga de la app] --> B[storage-migration airdroid* → trustlink*]
+    B --> C[initTheme aplica dataset.theme]
+    C --> D[useThemeStore lee trustlink-theme]
+    D --> E[Botón de tema]
+    E --> F[toggleTheme + localStorage]
+    G[Selects de paneles] --> H[usePersistentState trustlink.ui.*]
+    H --> I[Geometría y favoritos por dispositivo]
+```
+
+---
+
+## W-B30 — Descarga de la APK y página de reapertura
+
+**Estado:** Parcial
+**Objetivo:** facilitar la instalación de la APK y volver a abrirla desde el navegador.
+**Actores:** administrador, tutor.
+
+**Disparador:** `/admin` (enlace de la APK) o «Abrir APK en el móvil» del menú de usuario.
+
+**Pasos:**
+1. `AdminOverview` muestra el estado de la APK y enlaza `data.apk.url` (`/api/download/apk`); `AdminConfig` repite el enlace con `download="androidaccessgame.apk"`.
+2. `filesService.apkDownloadUrl()` construye la misma URL, pero **ninguna pantalla la usa** actualmente.
+3. «Abrir APK en el móvil»: en Android navega a `trustlink://open`; en escritorio copia y abre `${apiBase}/openkids` en una pestaña nueva.
+4. El aviso recuerda el enlace `/openkids` y el código `*#*#247543#*#*` como alternativas.
+5. La landing **no** ofrece descarga de APK.
+
+**Interno (código):**
+- `src/pages/admin/pages/AdminOverview.tsx` — panel de APK y descarga.
+- `src/pages/admin/pages/AdminConfig.tsx` — enlace `/api/download/apk`.
+- `src/components/dashboard/dahsboard-usermenu.tsx` — `openApkInBrowser`.
+- `src/services/devices/filesService.ts` — `apkDownloadUrl`.
+- `src/lib/endpoints.ts` — `API_ENDPOINTS.download.apk`.
+
+**Datos y estado:**
+- Sin estado persistido; la URL se deriva de `env.apiBase` o del origen actual.
+
+**Mensajes, endpoints o eventos:**
+- `GET /api/download/apk` (servida por el servidor).
+- `GET /openkids` (página del servidor, fuera de este repositorio).
+- Esquema `trustlink://open` (intent de la APK).
+
+**Resultado:** el administrador descarga la APK y el tutor puede reabrirla en el teléfono.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| APK ausente en servidor | `apk.available:false` o `404` | Aviso de copiar a `public/Downloads` |
+| Esquema no registrado | El navegador no abre | Se sugiere `/openkids` o el código |
+| Portapapeles bloqueado | `writeText` rechaza | Se ignora; la pestaña igualmente se abre |
+| `apiBase` vacío | Se usa `window.location.origin` | URL del propio panel |
+
+**Límites y casos borde:** la descarga de APK solo se ofrece dentro del panel admin; no hay enlace público en la landing ni verificación de firma/versión. La reapertura depende de que la APK esté instalada y registre el esquema; en iOS no aplica. `/openkids` es una página del servidor (S-B16) y puede no existir si el despliegue no la incluye. El código `*#*#247543#*#*` es un intent oculto de la APK.
+
+**Evidencia / pruebas:** lectura de `AdminOverview.tsx`, `AdminConfig.tsx`, `dahsboard-usermenu.tsx` y `filesService.ts`; contraste con S-B16, A-B05 y A-S14.
+
+```mermaid
+flowchart TD
+    A[Menú de usuario] --> B{¿Android?}
+    B -- Sí --> C[trustlink://open]
+    C --> D{¿Esquema registrado?}
+    D -- No --> E[Sugerencia /openkids o código]
+    B -- No --> F[Copia y abre /openkids]
+    G[/admin/] --> H[apk.url → /api/download/apk]
+    H --> I[Descarga androidaccessgame.apk]
+    J[Landing] -.->|No ofrece descarga| H
+```
+
+### W-B31 — Controles parentales reales (brecha, no implementada)
+
+**Estado:** Brecha
+**Objetivo:** ofrecer UI para `policy.sync`, `device.lock`, geofences y SOS.
+**Situación real:** el estado familiar de `src/store/family.ts` sigue siendo
+local/preview; el panel **no** envía estos comandos todavía. La APK `9`/`3.2.0` ya los
+acepta. No documentar como control real hasta que existan wrappers en
+`src/services/device/commands.ts` y prueba contra dispositivo.

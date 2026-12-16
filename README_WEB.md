@@ -1,5 +1,7 @@
 # Panel web ↔ APK
 
+> **Documentación canónica:** [doc/README.md](doc/README.md). Este documento es histórico/operativo y puede contener rutas o detalles antiguos; si hay diferencia, manda src/ y doc/.
+
 El panel consume el canal WebSocket verificado en `server/`. Cada módulo envía
 comandos reales y muestra la respuesta de la APK.
 
@@ -9,7 +11,7 @@ El panel apunta por defecto al servidor compartido, así que no hace falta
 levantar `server/` en local:
 
 ```powershell
-# Desde client_web/
+# Desde TrustLinkControl-web/
 copy .env.example .env
 pnpm.cmd install
 pnpm.cmd run dev
@@ -61,9 +63,9 @@ recargar; solo se usa al vincular un dispositivo nuevo o tras finalizarla.
 
 ## Implementación
 
-- `src/lib/ws.ts`: `request()` correlaciona `request_id` y espera `response`,
+- `src/services/realtime/deviceSocket.ts`: `request()` correlaciona `request_id` y espera `response`,
   `file-chunk`, `webrtc` o `error`. Expone `onConnection()` para el badge WS.
-- `src/lib/device-commands.ts`: wrappers de los comandos de `CommandRouter.kt`,
+- `src/services/device/commands.ts`: wrappers de los comandos de `CommandRouter.kt`,
   presets de calidad de `stream.start` (`low`/`medium`/`high`/`ultra` →
   `width`/`height`/`fps`) y conversión Base64 → Blob con MIME mejorado.
 - `src/hooks/useRemoteStream.ts`: offer SDP → `stream.start` → answer SDP → ICE.

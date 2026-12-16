@@ -1,5 +1,7 @@
 # TrustLink_Control - Cliente Web
 
+> **Documentación canónica:** [doc/README.md](doc/README.md). Este README es un resumen rápido; si hay diferencia, manda src/ y doc/.
+
 Panel web para padre/administrador. Login con cuenta maestra, dispositivos vinculados por Parent ID, control remoto por WebRTC y gestión familiar por dispositivo.
 
 ## Stack
