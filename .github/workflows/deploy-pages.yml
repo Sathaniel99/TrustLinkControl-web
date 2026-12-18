@@ -1,0 +1,57 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      api_base:
+        description: 'URL base del backend Go (VITE_API_BASE), ej. https://api.ejemplo.com'
+        required: false
+        default: 'https://qrcsyjui-express-trustlinkcontrol.apps-5.websson.cloud'
+      ws_base:
+        description: 'URL base WS del backend (VITE_WS_BASE), ej. wss://api.ejemplo.com'
+        required: false
+        default: 'wss://qrcsyjui-express-trustlinkcontrol.apps-5.websson.cloud'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build (base /${{ github.event.repository.name }}/)
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/
+          VITE_API_BASE: ${{ inputs.api_base || 'https://qrcsyjui-express-trustlinkcontrol.apps-5.websson.cloud' }}
+          VITE_WS_BASE: ${{ inputs.ws_base || 'wss://qrcsyjui-express-trustlinkcontrol.apps-5.websson.cloud' }}
+        run: pnpm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

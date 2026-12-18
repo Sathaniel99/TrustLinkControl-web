@@ -1,4 +1,4 @@
-import axios from 'axios';
+﻿import axios from 'axios';
 import { env } from '@/config/env';
 import { HTTP_TIMEOUT_MS } from '@/config/constants';
 import { API_ENDPOINTS } from '@/lib/endpoints';
@@ -42,7 +42,7 @@ api.interceptors.response.use(
             return token;
           } catch {
             useAuthStore.getState().logout();
-            if (location.pathname !== '/login') location.href = '/login';
+            if (!location.pathname.endsWith('/login')) { const base = import.meta.env.BASE_URL || '/'; location.href = `${base}login`; }
             return null;
           } finally {
             refreshing = null;

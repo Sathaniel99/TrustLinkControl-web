@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Redirigiendo…</title>
+    <script>
+      // SPA fallback para GitHub Pages (project site con BrowserRouter).
+      // /<repo>/ruta -> /<repo>/?/ruta  (index.html lo restaura)
+      (function (l) {
+        var segments = l.pathname.split('/').filter(Boolean);
+        // Para project site el primer segmento es el repo; para user site queda vacío.
+        var base = segments.length ? '/' + segments[0] + '/' : '/';
+        // Si ya estamos en la base, no hay ruta que restaurar.
+        if (l.pathname === base || l.pathname === base.slice(0, -1)) { l.replace(base); return; }
+        var route = l.pathname.slice(base.length);
+        l.replace(
+          l.protocol + '//' + l.hostname + (l.port ? ':' + l.port : '') +
+          base + '?/' + route.replace(/&/g, '~and~') +
+          (l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '') +
+          l.hash
+        );
+      })(window.location);
+    </script>
+  </head>
+  <body></body>
+</html>
