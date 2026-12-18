@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       api_base:
-        description: 'URL base del backend Go (VITE_API_BASE), ej. https://api.ejemplo.com'
+        description: 'URL base del backend (VITE_API_BASE), ej. https://api.ejemplo.com'
         required: false
         default: 'https://qrcsyjui-express-trustlinkcontrol.apps-5.websson.cloud'
       ws_base:
