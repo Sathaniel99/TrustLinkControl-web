@@ -8,11 +8,11 @@ on:
       api_base:
         description: 'URL base del backend (VITE_API_BASE), ej. https://api.ejemplo.com'
         required: false
-        default: 'https://qrcsyjui-express-trustlinkcontrol.apps-5.websson.cloud'
+        default: 'https://wzdv3qk0-express-trustlink-control.apps-2.websson.cloud'
       ws_base:
         description: 'URL base WS del backend (VITE_WS_BASE), ej. wss://api.ejemplo.com'
         required: false
-        default: 'wss://qrcsyjui-express-trustlinkcontrol.apps-5.websson.cloud'
+        default: 'wss://wzdv3qk0-express-trustlink-control.apps-2.websson.cloud'
 
 permissions:
   contents: read
@@ -39,8 +39,8 @@ jobs:
       - name: Build (base /${{ github.event.repository.name }}/)
         env:
           VITE_BASE: /${{ github.event.repository.name }}/
-          VITE_API_BASE: ${{ inputs.api_base || 'https://qrcsyjui-express-trustlinkcontrol.apps-5.websson.cloud' }}
-          VITE_WS_BASE: ${{ inputs.ws_base || 'wss://qrcsyjui-express-trustlinkcontrol.apps-5.websson.cloud' }}
+          VITE_API_BASE: ${{ inputs.api_base || 'https://wzdv3qk0-express-trustlink-control.apps-2.websson.cloud' }}
+          VITE_WS_BASE: ${{ inputs.ws_base || 'wss://wzdv3qk0-express-trustlink-control.apps-2.websson.cloud' }}
         run: pnpm run build
       - uses: actions/upload-pages-artifact@v3
         with:

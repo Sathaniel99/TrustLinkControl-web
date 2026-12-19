@@ -1013,7 +1013,7 @@ flowchart TD
 - `.env` local (no se versiona); `VITE_*` se incrustan en el bundle.
 
 **Mensajes, endpoints o eventos:**
-- Proxy de desarrollo hacia `https://qrcsyjui-express-trustlinkcontrol.apps-5.websson.cloud`.
+- Proxy de desarrollo hacia `https://wzdv3qk0-express-trustlink-control.apps-2.websson.cloud`.
 
 **Resultado:** build reproducible y proxy de desarrollo funcional.
 

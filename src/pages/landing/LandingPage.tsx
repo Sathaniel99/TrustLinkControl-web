@@ -153,7 +153,7 @@ export default function LandingPage() {
             <div className="mt-8 grid gap-3 sm:grid-cols-3">
               {highlights.map(({ icon: Icon, label }) => (
                 <div key={label} className="flex items-center gap-3 rounded-2xl border border-border/80 bg-card/70 px-4 py-3 shadow-sm backdrop-blur">
-                  <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary/12 text-primary">
+                  <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#eaf5ff] text-[#3b82c4]">
                     <Icon size={18} />
                   </div>
                   <span className="text-sm font-medium">{label}</span>

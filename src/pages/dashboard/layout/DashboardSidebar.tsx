@@ -66,7 +66,7 @@ export function DashboardSidebar({ deviceCount }: Props) {
     <Sidebar
       collapsible="icon"
       aria-label="Navegación principal"
-      className="border-r border-border bg-card !px-[15px] pb-[15px] pt-6 [&_[data-sidebar=sidebar-inner]]:bg-card"
+      className="border-r border-border bg-card !px-[15px] pb-[15px] pt-6"
     >
       <div className={cn('flex items-center justify-between px-2 pb-[23px]', collapsed && 'justify-center')}>
         <NavLink

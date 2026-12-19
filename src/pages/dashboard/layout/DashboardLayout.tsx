@@ -126,7 +126,7 @@ export default function DashboardLayout() {
         className="[--app-sidebar-width:250px] max-[1120px]:[--app-sidebar-width:220px]"
       >
         <div className={cn(
-          'flex flex-1 bg-[radial-gradient(ellipse_at_top,var(--panel-glow)_0%,var(--background)_45%)] text-foreground',
+          'flex flex-1 bg-[radial-gradient(ellipse_at_top,color-mix(in_srgb,var(--panel-glow)_70%,white)_0%,var(--background)_48%)] text-foreground',
           isDeviceDesktop ? 'h-svh overflow-hidden' : 'min-h-svh'
         )}>
           <DashboardSidebar deviceCount={devices.length} />
@@ -169,7 +169,7 @@ export default function DashboardLayout() {
                   >
                     <Bell size={18} />
                     {pendingRequests.length > 0 && (
-                      <i className="absolute right-[7px] top-[7px] h-[6px] w-[6px] rounded-full border border-background bg-[color:var(--chart-5)]" />
+                      <i className="absolute right-[7px] top-[7px] h-[6px] w-[6px] rounded-full border border-background bg-[#f6c86a]" />
                     )}
                   </button>
                   {notificationsOpen && (

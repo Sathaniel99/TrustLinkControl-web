@@ -8,9 +8,11 @@ const LEGACY_STORAGE_KEY = 'airdroid-theme';
 function readTheme(): AppTheme {
   try {
     const value = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
-    return value === 'light' ? 'light' : 'dark';
+    if (value === 'dark') return 'dark';
+    if (value === 'light') return 'light';
+    return 'light';
   } catch {
-    return 'dark';
+    return 'light';
   }
 }
 

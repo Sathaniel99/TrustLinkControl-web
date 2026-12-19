@@ -50,8 +50,8 @@ pnpm.cmd run dev
 ```
 
 ```dotenv
-VITE_API_BASE=https://qrcsyjui-express-trustlinkcontrol.apps-5.websson.cloud
-VITE_WS_BASE=wss://qrcsyjui-express-trustlinkcontrol.apps-5.websson.cloud
+VITE_API_BASE=https://wzdv3qk0-express-trustlink-control.apps-2.websson.cloud
+VITE_WS_BASE=wss://wzdv3qk0-express-trustlink-control.apps-2.websson.cloud
 VITE_TURN_URL=
 VITE_TURN_USERNAME=
 VITE_TURN_CREDENTIAL=

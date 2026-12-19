@@ -1,0 +1,15 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160' fill='none'>
+  <circle cx='80' cy='80' r='72' fill='#F2FAFF'/>
+  <circle cx='80' cy='80' r='72' stroke='#D7E8F8' stroke-width='2'/>
+  <rect x='54' y='46' width='52' height='78' rx='12' fill='#3B82C4'/>
+  <rect x='59' y='56' width='42' height='56' rx='6' fill='#EAF6FF'/>
+  <circle cx='80' cy='118' r='3.5' fill='#DCEEFB'/>
+  <path d='M74 30c0-3.3 2.7-6 6-6s6 2.7 6 6c0 2.2-1.2 4.2-3 5.2V40h-6v-4.8c-1.8-1-3-3-3-5.2z' fill='#43B89C'/>
+  <path d='M80 34v8M72 30h-8M88 30h8' stroke='#43B89C' stroke-width='3' stroke-linecap='round'/>
+  <circle cx='72' cy='78' r='4' fill='#1F3B5C'/>
+  <circle cx='88' cy='78' r='4' fill='#1F3B5C'/>
+  <path d='M73 92c4 4 10 4 14 0' stroke='#1F3B5C' stroke-width='3' stroke-linecap='round'/>
+  <circle cx='66' cy='88' r='3.5' fill='#F6C86A' fill-opacity='.8'/>
+  <circle cx='94' cy='88' r='3.5' fill='#F6C86A' fill-opacity='.8'/>
+  <path d='M36 98c6 0 10-5 14-5s8 5 14 5 10-5 14-5' stroke='#9FD0F5' stroke-width='3' stroke-linecap='round'/>
+</svg>

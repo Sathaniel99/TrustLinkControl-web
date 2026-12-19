@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" class="dark" data-theme="dark">
+<html lang="es" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -36,12 +36,12 @@
       // Aplica el tema guardado antes de pintar para evitar un destello oscuro.
       try {
         var saved = localStorage.getItem('trustlink-theme') || localStorage.getItem('airdroid-theme');
-        var theme = saved === 'light' ? 'light' : 'dark';
+        var theme = saved === 'dark' ? 'dark' : 'light';
         document.documentElement.dataset.theme = theme;
         document.documentElement.classList.toggle('dark', theme === 'dark');
       } catch (error) {
-        document.documentElement.dataset.theme = 'dark';
-        document.documentElement.classList.add('dark');
+        document.documentElement.dataset.theme = 'light';
+        document.documentElement.classList.remove('dark');
       }
     </script>
   </head>

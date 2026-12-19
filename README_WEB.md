@@ -21,8 +21,8 @@ Abre **http://localhost:5173** (no `127.0.0.1`: el servidor autoriza ese origen
 en `CORS_ORIGINS`). El `.env` copiado de la plantilla contiene:
 
 ```dotenv
-VITE_API_BASE=https://qrcsyjui-express-trustlinkcontrol.apps-5.websson.cloud
-VITE_WS_BASE=wss://qrcsyjui-express-trustlinkcontrol.apps-5.websson.cloud
+VITE_API_BASE=https://wzdv3qk0-express-trustlink-control.apps-2.websson.cloud
+VITE_WS_BASE=wss://wzdv3qk0-express-trustlink-control.apps-2.websson.cloud
 ```
 
 Si levantas `server/` en local, cambia esas dos líneas por

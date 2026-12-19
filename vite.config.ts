@@ -19,11 +19,11 @@ export default defineConfig({
     // Las variables VITE_API_BASE / VITE_WS_BASE de .env tienen prioridad.
     proxy: {
       '/api': {
-        target: 'https://qrcsyjui-express-trustlinkcontrol.apps-5.websson.cloud',
+        target: 'https://wzdv3qk0-express-trustlink-control.apps-2.websson.cloud',
         changeOrigin: true,
       },
       '/ws': {
-        target: 'wss://qrcsyjui-express-trustlinkcontrol.apps-5.websson.cloud',
+        target: 'wss://wzdv3qk0-express-trustlink-control.apps-2.websson.cloud',
         ws: true,
         changeOrigin: true,
       },

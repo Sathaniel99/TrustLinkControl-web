@@ -10,9 +10,10 @@ type Props = {
 /** Marca de TrustLink Control: wordmark completo o icono suelto según el tema activo. */
 export function BrandLogo({ iconOnly = false, className }: Props) {
   const theme = useThemeStore((state) => state.theme);
+  const base = import.meta.env.BASE_URL || '/';
   const src = iconOnly
-    ? `/brand/${theme === 'light' ? 'lighticon' : 'darkicon'}.webp`
-    : `/brand/trustlink-wordmark-${theme}.svg`;
+    ? `${base}brand/${theme === 'light' ? 'lighticon' : 'darkicon'}.webp`
+    : `${base}brand/trustlink-wordmark-${theme}.svg`;
 
   return (
     <img
