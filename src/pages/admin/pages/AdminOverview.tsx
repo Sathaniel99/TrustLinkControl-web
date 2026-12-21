@@ -7,6 +7,8 @@ import { useAdminResource } from '@/hooks/useAdminResource';
 import { formatBytes, formatDate, formatDuration } from '@/lib/format';
 import type { AdminOverview as Overview } from '@/types/admin';
 import { cn } from '@/lib/utils';
+import { API_ENDPOINTS } from '@/lib/endpoints';
+import { isAdminOverview } from '@/pages/admin/lib/adminResponse';
 
 const secondaryButtonClass = 'min-h-[33px] rounded-lg border-border bg-card px-[13px] text-sm font-medium text-foreground shadow-none hover:bg-muted';
 
@@ -37,7 +39,7 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
 }
 
 export default function AdminOverview() {
-  const { data, error, loading, reload } = useAdminResource<Overview>('/api/admin/overview');
+  const { data, error, loading, reload } = useAdminResource<Overview>(API_ENDPOINTS.admin.overview, isAdminOverview);
 
   if (loading && !data) return <AdminLoading />;
   if (error && !data) return <AdminError message={error} />;

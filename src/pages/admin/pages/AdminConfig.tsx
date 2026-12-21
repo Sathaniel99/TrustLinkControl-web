@@ -4,7 +4,9 @@ import { Button } from '@/components/ui/button';
 import { AdminError, AdminLoading, AdminPanel } from '@/pages/admin/components/AdminUI';
 import { useAdminResource } from '@/hooks/useAdminResource';
 import { formatBytes, formatDate } from '@/lib/format';
+import { API_ENDPOINTS } from '@/lib/endpoints';
 import type { AdminConfig as Config } from '@/types/admin';
+import { isAdminConfig } from '@/pages/admin/lib/adminResponse';
 
 const secondaryButtonClass = 'min-h-[33px] rounded-lg border-border bg-card px-[13px] text-sm font-medium text-foreground shadow-none hover:bg-muted';
 
@@ -13,7 +15,7 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
 }
 
 export default function AdminConfig() {
-  const { data, error, loading, reload } = useAdminResource<Config>('/api/admin/config');
+  const { data, error, loading, reload } = useAdminResource<Config>(API_ENDPOINTS.admin.config, isAdminConfig);
 
   if (loading && !data) return <AdminLoading />;
   if (error && !data) return <AdminError message={error} />;

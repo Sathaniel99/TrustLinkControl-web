@@ -2,12 +2,14 @@ import { Badge } from '@/components/ui/badge';
 import { AdminError, AdminLoading, AdminPanel, EmptyAdmin } from '@/pages/admin/components/AdminUI';
 import { useAdminResource } from '@/hooks/useAdminResource';
 import { formatDate } from '@/lib/format';
+import { API_ENDPOINTS } from '@/lib/endpoints';
 import type { AdminAuditEntry } from '@/types/admin';
+import { isAuditResponse } from '@/pages/admin/lib/adminResponse';
 
 type AuditResponse = { entries: AdminAuditEntry[] };
 
 export default function AdminAudit() {
-  const { data, error, loading } = useAdminResource<AuditResponse>('/api/admin/audit?limit=100');
+  const { data, error, loading } = useAdminResource<AuditResponse>(API_ENDPOINTS.admin.audit(100), isAuditResponse);
 
   return (
     <AdminPanel title="Auditoría" description="Registro de acciones realizadas desde el panel de administración">

@@ -6,7 +6,9 @@ import { AdminError, AdminLoading, AdminPanel, EmptyAdmin, Pagination } from '@/
 import { useAdminResource, adminError } from '@/hooks/useAdminResource';
 import api from '@/services/http/client';
 import { formatDate, formatDuration } from '@/lib/format';
+import { API_ENDPOINTS } from '@/lib/endpoints';
 import type { AdminSession } from '@/types/admin';
+import { isValidSessionsResponse } from '@/pages/admin/lib/adminResponse';
 
 type SessionsResponse = { sessions: AdminSession[]; total: number; limit: number; offset: number };
 const LIMIT = 25;
@@ -19,14 +21,14 @@ export default function AdminSessions() {
 
   const query = new URLSearchParams({ limit: String(LIMIT), offset: String(offset) });
   if (activeOnly) query.set('active', 'true');
-  const { data, setData, error, loading, reload } = useAdminResource<SessionsResponse>(`/api/admin/sessions?${query}`);
+  const { data, setData, error, loading, reload } = useAdminResource<SessionsResponse>(`${API_ENDPOINTS.admin.sessions}?${query}`, isValidSessionsResponse);
 
   const end = async (session: AdminSession) => {
     if (!window.confirm(`¿Finalizar la sesión de ${session.user_email} en ${session.device_name || session.device_id}?`)) return;
     setBusy(session.id);
     setActionError('');
     try {
-      const res = await api.post<{ duration_sec: number }>(`/api/admin/sessions/${session.id}/end`);
+      const res = await api.post<{ duration_sec: number }>(API_ENDPOINTS.admin.endSession(session.id));
       if (activeOnly) {
         setData((current) => current ? { ...current, sessions: current.sessions.filter((s) => s.id !== session.id), total: Math.max(0, current.total - 1) } : current);
       } else {

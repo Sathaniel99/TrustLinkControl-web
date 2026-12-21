@@ -1,25 +1,18 @@
-export type DbTable = { name: string; rows: number; columns: number };
-export type DbColumn = { name: string; type: string; notnull: boolean; pk: boolean };
-export type DbRow = Record<string, unknown> & { _rowid?: number };
-export type TableResponse = {
-  table: string;
-  columns: DbColumn[];
-  rows: DbRow[];
-  total: number;
-  limit: number;
-  offset: number;
-};
-export type QueryResponse = {
-  rows?: DbRow[];
-  columns?: string[];
-  readOnly?: boolean;
-  ok?: boolean;
-  changes?: number;
-  multiple?: boolean;
-  lastInsertRowid?: string;
-};
-export type Editor = { rowid: number | null; values: Record<string, string> };
-export type Message = { kind: 'ok' | 'error'; text: string };
+import type {
+  DbColumn,
+  DbEditor,
+  DbMessage,
+  DbRow,
+  DbTable,
+  QueryResponse,
+  Snapshot,
+  TableResponse,
+} from '@/types/api/admin';
+
+export type { DbColumn, DbRow, DbTable, QueryResponse, Snapshot, TableResponse };
+/** `_rowid` es la clave primaria del registro como cadena legible (PK `id`). */
+export type Editor = DbEditor;
+export type Message = DbMessage;
 
 export const LIMIT = 50;
 
@@ -59,6 +52,12 @@ export function isDateColumn(column: DbColumn): boolean {
 /** La columna de rol tiene un conjunto cerrado de valores. */
 export function isRoleColumn(column: DbColumn): boolean {
   return /^role$/i.test(column.name) && !isBooleanColumn(column) && !isNumericColumn(column);
+}
+
+/** Versión corta del identificador para la tabla; el completo va en `title`. */
+export function shortRowid(rowid: unknown): string {
+  const value = rowid === null || rowid === undefined ? '' : String(rowid);
+  return value.length > 8 ? `${value.slice(0, 8)}…` : value || '—';
 }
 
 export function cell(value: unknown): string {

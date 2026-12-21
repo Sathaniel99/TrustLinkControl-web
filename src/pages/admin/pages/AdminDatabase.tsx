@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Database, Download, FileUp, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Database, Download, FileUp, History, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,6 +18,8 @@ import { AdminDatabaseRowEditor } from '@/pages/admin/components/AdminDatabaseRo
 import { AdminDatabaseSqlConsole } from '@/pages/admin/components/AdminDatabaseSqlConsole';
 import { adminError, useAdminResource } from '@/hooks/useAdminResource';
 import api from '@/services/http/client';
+import { API_ENDPOINTS, adminDbSnapshotUrl } from '@/lib/endpoints';
+import { BACKUP_TIMEOUT_MS, DOWNLOAD_TIMEOUT_MS } from '@/config/constants';
 import {
   cell,
   inputValue,
@@ -25,13 +27,19 @@ import {
   isRoleColumn,
   LIMIT,
   payloadFrom,
+  shortRowid,
   type DbRow,
   type Editor,
   type Message,
   type QueryResponse,
+  type Snapshot,
   type TableResponse,
   type DbTable,
 } from '@/pages/admin/lib/adminDatabase';
+import { isDbTableList, isDbTableResponse, isSnapshotResponse } from '@/pages/admin/lib/adminResponse';
+
+type ImportResult = { ok: boolean; snapshot_id: string; filename: string; tables: number; rows: number };
+type SnapshotResponse = { snapshots: Snapshot[] };
 
 export default function AdminDatabase() {
   const [table, setTable] = useState('');
@@ -46,9 +54,14 @@ export default function AdminDatabase() {
   const [confirmSql, setConfirmSql] = useState(false);
   const [queryResult, setQueryResult] = useState<QueryResponse | null>(null);
   const [importConfirm, setImportConfirm] = useState(false);
+  const [snapshotOpen, setSnapshotOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const tableList = useAdminResource<{ tables: DbTable[] }>('/api/admin/db/tables');
+  const tableList = useAdminResource<{ tables: DbTable[] }>(API_ENDPOINTS.admin.db.tables, isDbTableList);
+  const snapshots = useAdminResource<SnapshotResponse>(
+    snapshotOpen ? API_ENDPOINTS.admin.db.snapshots : null,
+    isSnapshotResponse
+  );
 
   useEffect(() => {
     if (!table && tableList.data?.tables.length) setTable(tableList.data.tables[0].name);
@@ -57,7 +70,8 @@ export default function AdminDatabase() {
   const query = new URLSearchParams({ limit: String(LIMIT), offset: String(offset) });
   if (search) query.set('search', search);
   const rows = useAdminResource<TableResponse>(
-    table ? `/api/admin/db/table/${encodeURIComponent(table)}?${query}` : null
+    table ? `${API_ENDPOINTS.admin.db.table(table)}?${query}` : null,
+    isDbTableResponse
   );
 
   const loadTable = (name: string) => {
@@ -73,6 +87,7 @@ export default function AdminDatabase() {
   const reloadAll = () => {
     tableList.reload();
     rows.reload();
+    if (snapshotOpen) snapshots.reload();
   };
 
   const openNew = () => {
@@ -94,7 +109,7 @@ export default function AdminDatabase() {
       if (column.pk) continue;
       values[column.name] = inputValue(row[column.name]);
     }
-    setEditor({ rowid: Number(row._rowid), values });
+    setEditor({ rowid: row._rowid ? String(row._rowid) : null, values });
     setMessage(null);
   };
 
@@ -109,10 +124,10 @@ export default function AdminDatabase() {
     setMessage(null);
     try {
       if (editor.rowid === null) {
-        await api.post(`/api/admin/db/table/${encodeURIComponent(table)}`, payload);
+        await api.post(API_ENDPOINTS.admin.db.table(table), payload);
         setMessage({ kind: 'ok', text: 'Fila insertada' });
       } else {
-        await api.patch(`/api/admin/db/table/${encodeURIComponent(table)}/${editor.rowid}`, payload);
+        await api.patch(API_ENDPOINTS.admin.db.row(table, editor.rowid), payload);
         setMessage({ kind: 'ok', text: 'Fila actualizada' });
       }
       setEditor(null);
@@ -125,18 +140,18 @@ export default function AdminDatabase() {
   };
 
   const requestDelete = (row: DbRow) => {
-    if (!Number.isInteger(Number(row._rowid))) return;
+    if (!row._rowid) return;
     setPendingDelete(row);
   };
 
   const deleteRow = async (row: DbRow) => {
-    const rowid = Number(row._rowid);
-    if (!Number.isInteger(rowid)) return;
+    const rowid = row._rowid ? String(row._rowid) : '';
+    if (!rowid) return;
     setBusy(true);
     setMessage(null);
     try {
-      await api.delete(`/api/admin/db/table/${encodeURIComponent(table)}/${rowid}`);
-      setMessage({ kind: 'ok', text: `Fila #${rowid} eliminada` });
+      await api.delete(API_ENDPOINTS.admin.db.row(table, rowid));
+      setMessage({ kind: 'ok', text: `Fila ${shortRowid(rowid)} eliminada` });
       setEditor((current) => (current?.rowid === rowid ? null : current));
       reloadAll();
     } catch (err) {
@@ -151,7 +166,7 @@ export default function AdminDatabase() {
     setBusy(true);
     setMessage(null);
     try {
-      const res = await api.post<QueryResponse>('/api/admin/db/query', { sql, confirm: confirmSql });
+      const res = await api.post<QueryResponse>(API_ENDPOINTS.admin.db.query, { sql, confirm: confirmSql });
       setQueryResult(res.data);
       setMessage({
         kind: 'ok',
@@ -172,16 +187,19 @@ export default function AdminDatabase() {
     setBusy(true);
     setMessage(null);
     try {
-      const res = await api.get<Blob>('/api/admin/db/backup', { responseType: 'blob', timeout: 120000 });
+      const res = await api.get<Blob>(API_ENDPOINTS.admin.db.backup, {
+        responseType: 'blob',
+        timeout: BACKUP_TIMEOUT_MS,
+      });
       const url = URL.createObjectURL(res.data);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = `trustlink-${new Date().toISOString().replace(/[:.]/g, '-')}.db`;
+      anchor.download = `trustlink-${new Date().toISOString().replace(/[:.]/g, '-')}.sql`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
       URL.revokeObjectURL(url);
-      setMessage({ kind: 'ok', text: 'Copia de seguridad descargada' });
+      setMessage({ kind: 'ok', text: 'Volcado SQL descargado' });
     } catch (err) {
       setMessage({ kind: 'error', text: adminError(err) });
     } finally {
@@ -192,7 +210,7 @@ export default function AdminDatabase() {
   const importDatabase = async () => {
     const file = fileRef.current?.files?.[0];
     if (!file) {
-      setMessage({ kind: 'error', text: 'Selecciona un archivo .db' });
+      setMessage({ kind: 'error', text: 'Selecciona un archivo .sql' });
       return;
     }
     if (!importConfirm) {
@@ -202,25 +220,44 @@ export default function AdminDatabase() {
     setBusy(true);
     setMessage(null);
     try {
-      const base64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
-        reader.onerror = () => reject(reader.error || new Error('No se pudo leer el archivo'));
-        reader.readAsDataURL(file);
-      });
-      const res = await api.post<{ message: string; backup_file?: string }>(
-        '/api/admin/db/import',
-        { dataBase64: base64, filename: file.name, confirm: true },
-        { timeout: 180000 }
+      const sqlText = await file.text();
+      const res = await api.post<ImportResult>(
+        API_ENDPOINTS.admin.db.import,
+        { sql: sqlText, confirm: true, filename: file.name },
+        { timeout: BACKUP_TIMEOUT_MS }
       );
       setMessage({
         kind: 'ok',
-        text: `${res.data.message}${res.data.backup_file ? ` Respaldo previo: ${res.data.backup_file}.` : ''}`,
+        text: `Importadas ${res.data.rows} filas de ${res.data.tables} tablas. Snapshot previo: ${res.data.snapshot_id}.`,
       });
       setImportConfirm(false);
       if (fileRef.current) fileRef.current.value = '';
       setTable('');
       reloadAll();
+    } catch (err) {
+      setMessage({ kind: 'error', text: adminError(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const downloadSnapshot = async (snapshot: Snapshot) => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await api.get<Blob>(adminDbSnapshotUrl(snapshot.id), {
+        responseType: 'blob',
+        timeout: DOWNLOAD_TIMEOUT_MS,
+      });
+      const url = URL.createObjectURL(res.data);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `trustlink-snapshot-${snapshot.id}.sql`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      setMessage({ kind: 'ok', text: 'Snapshot descargado' });
     } catch (err) {
       setMessage({ kind: 'error', text: adminError(err) });
     } finally {
@@ -247,7 +284,7 @@ export default function AdminDatabase() {
 
       <AdminPanel
         title="Base de datos"
-        description="Explorador, edición y consultas sobre la SQLite real del servidor"
+        description="Explorador, edición y consultas sobre PostgreSQL"
         action={
           <div className="flex flex-wrap gap-2">
             {tables.length > 0 && (
@@ -279,7 +316,7 @@ export default function AdminDatabase() {
                 <Table className="w-full min-w-[900px] text-left text-sm">
                   <TableHeader className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
                     <TableRow>
-                      <TableHead className="py-2 pr-3">#</TableHead>
+                      <TableHead className="py-2 pr-3">ID</TableHead>
                       {rows.data.columns.map((column) => <TableHead key={column.name} className="py-2 pr-3" title={`${column.type}${column.notnull ? ' · obligatoria' : ''}${column.pk ? ' · clave' : ''}`}>{column.name}</TableHead>)}
                       <TableHead className="py-2">Acciones</TableHead>
                     </TableRow>
@@ -287,7 +324,7 @@ export default function AdminDatabase() {
                   <TableBody>
                     {rows.data.rows.map((row) => (
                       <TableRow key={String(row._rowid)} className="border-b border-border/70 last:border-b-0">
-                        <TableCell className="py-[10px] pr-3 font-mono text-xs text-muted-foreground">{String(row._rowid ?? '—')}</TableCell>
+                        <TableCell className="py-[10px] pr-3 font-mono text-xs text-muted-foreground" title={String(row._rowid ?? '')}>{shortRowid(row._rowid)}</TableCell>
                         {rows.data!.columns.map((column) => (
                           <TableCell key={column.name} className="max-w-[240px] truncate py-[10px] pr-3 font-mono text-xs" title={cell(row[column.name])}>{cell(row[column.name])}</TableCell>
                         ))}
@@ -316,23 +353,47 @@ export default function AdminDatabase() {
         onRun={runSql}
       />
 
-      <AdminPanel title="Copia de seguridad e importación" description="Descarga la SQLite actual o reemplázala por otra. El servidor guarda un respaldo antes de importar.">
+      <AdminPanel title="Copia de seguridad e importación" description="Descarga un volcado SQL lógico o restáuralo. El servidor guarda un snapshot previo antes de importar.">
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
-            <div className="flex items-center gap-2 text-sm font-medium"><Download size={16} /> Descargar copia</div>
-            <p className="text-sm text-muted-foreground">Se aplica un checkpoint WAL antes de copiar el fichero para que la copia sea consistente.</p>
-            <Button variant="outline" size="sm" className="self-start" disabled={busy} onClick={downloadBackup}><Database size={15} /> Descargar .db</Button>
+            <div className="flex items-center gap-2 text-sm font-medium"><Download size={16} /> Descargar volcado</div>
+            <p className="text-sm text-muted-foreground">Volcado lógico de PostgreSQL en texto SQL, restaurable desde este panel.</p>
+            <Button variant="outline" size="sm" className="self-start" disabled={busy} onClick={downloadBackup}><Database size={15} /> Descargar .sql</Button>
           </div>
           <div className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
-            <div className="flex items-center gap-2 text-sm font-medium"><FileUp size={16} /> Importar base de datos</div>
-            <p className="text-sm text-muted-foreground">Reemplaza la BD completa y cierra las conexiones activas. Se crea un archivo <code>.bak-*</code> junto a la original. Pueden caducar las sesiones.</p>
-            <input ref={fileRef} type="file" accept=".db,.sqlite,.sqlite3,application/x-sqlite3,application/octet-stream" className="text-sm text-muted-foreground file:mr-3 file:rounded-md file:border file:border-border file:bg-card file:px-3 file:py-1 file:text-foreground" />
+            <div className="flex items-center gap-2 text-sm font-medium"><FileUp size={16} /> Importar volcado</div>
+            <p className="text-sm text-muted-foreground">Reemplaza las tablas por el contenido del volcado y crea un snapshot previo descargable. Se registran todas las acciones.</p>
+            <input ref={fileRef} type="file" accept=".sql,text/sql,text/plain,application/sql" className="text-sm text-muted-foreground file:mr-3 file:rounded-md file:border file:border-border file:bg-card file:px-3 file:py-1 file:text-foreground" />
             <label className="flex items-center gap-2 text-sm text-muted-foreground">
               <input type="checkbox" checked={importConfirm} onChange={(event) => setImportConfirm(event.target.checked)} />
-              Confirmo que quiero reemplazar la base de datos
+              Confirmo que quiero reemplazar los datos de la base de datos
             </label>
             <Button variant="destructive" size="sm" className="self-start" disabled={busy} onClick={importDatabase}><FileUp size={15} /> Importar</Button>
           </div>
+        </div>
+        <div className="mt-4 border-t border-border pt-3">
+          <Button variant="ghost" size="sm" onClick={() => setSnapshotOpen((open) => !open)}>
+            <History size={15} /> {snapshotOpen ? 'Ocultar snapshots' : 'Ver snapshots previos'}
+          </Button>
+          {snapshotOpen && (
+            <div className="mt-3">
+              {snapshots.loading && !snapshots.data ? <AdminLoading /> : snapshots.error && !snapshots.data ? <AdminError message={snapshots.error} /> : !snapshots.data?.snapshots.length ? (
+                <EmptyAdmin>No hay snapshots registrados.</EmptyAdmin>
+              ) : (
+                <div className="divide-y divide-border rounded-lg border border-border">
+                  {snapshots.data.snapshots.map((snapshot) => (
+                    <div key={snapshot.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
+                      <div>
+                        <div className="font-medium" title={snapshot.id}>{shortRowid(snapshot.id)} · {snapshot.filename || 'importacion.sql'}</div>
+                        <div className="text-xs text-muted-foreground">{new Date(snapshot.created_at).toLocaleString()} · {Math.round(snapshot.size / 1024)} KB</div>
+                      </div>
+                      <Button variant="outline" size="sm" disabled={busy} onClick={() => void downloadSnapshot(snapshot)}><Download size={14} /> Descargar</Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </AdminPanel>
 
@@ -350,7 +411,7 @@ export default function AdminDatabase() {
       <Dialog open={pendingDelete !== null} onOpenChange={(open) => { if (!open) setPendingDelete(null); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>¿Eliminar la fila #{pendingDelete ? Number(pendingDelete._rowid) : ''} de la tabla {table}?</DialogTitle>
+            <DialogTitle>¿Eliminar la fila {pendingDelete ? shortRowid(pendingDelete._rowid) : ''} de la tabla {table}?</DialogTitle>
             <DialogDescription>Se registrará en la auditoría. Esta acción no se puede deshacer.</DialogDescription>
           </DialogHeader>
           <DialogFooter>

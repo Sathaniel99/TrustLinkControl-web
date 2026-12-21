@@ -1,6 +1,6 @@
 # API y protocolo consumidos por el panel web
 
-> **Última verificación:** 2026-12-15
+> **Última verificación:** 2026-12-20
 > La fuente canónica de rutas y nombres es `src/lib/endpoints.ts`. El panel no
 > define el contrato: lo consume del servidor.
 
@@ -58,11 +58,13 @@
 | GET | `/api/admin/audit?limit=100` | Auditoría. |
 | GET | `/api/admin/config` | Config visible. |
 | GET | `/api/admin/db/tables` | Tablas BD. |
-| GET | `/api/admin/db/table/:name?...` | Filas. |
-| POST/PATCH/DELETE | `/api/admin/db/table/:name(/:rowid)` | CRUD. |
+| GET | `/api/admin/db/table/:name?...` | Filas con `_rowid` = PK `id` (cadena). |
+| POST/PATCH/DELETE | `/api/admin/db/table/:name(/:rowid)` | CRUD; columnas protegidas en `devices` y `device_access_sessions` bloqueadas. |
 | POST | `/api/admin/db/query` | SQL (`confirm` para mutaciones). |
-| GET | `/api/admin/db/backup` | Backup (120 s). |
-| POST | `/api/admin/db/import` | Importa BD (multipart). |
+| GET | `/api/admin/db/backup` | Volcado l?gico `.sql` (120 s). |
+| POST | `/api/admin/db/import` | Importa volcado `{ sql, confirm, filename }`; crea snapshot previo (120 s, 128 MB). |
+| GET | `/api/admin/db/snapshots` | Lista snapshots previos. |
+| GET | `/api/admin/db/snapshots/:id` | Descarga snapshot `.sql`. |
 
 ### Público/auxiliar
 | Ruta | Uso |

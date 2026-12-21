@@ -1,6 +1,6 @@
 # Flujos de negocio del panel web
 
-> **Última verificación:** 2026-12-15
+> **Última verificación:** 2026-12-20
 > Plantilla: estado, objetivo, actores, precondiciones, disparador, pasos, código,
 > datos, mensajes, resultado, errores, límites, evidencia y diagrama.
 > Leyenda de estados en [`doc/README.md`](../README.md#leyenda-de-estados).
@@ -701,12 +701,12 @@ sequenceDiagram
 | Sin fotogramas >12 s | Watchdog | Reintento único a los 900 ms |
 | Sin fotogramas tras reintento | Corte a los 10 s | Estado de error |
 
-**Nota de contrato (2026-12-15):** desde la APK `9`/`3.2.0` la pantalla sí existe:
+**Nota de contrato (2026-12-20):** desde la APK `9`/`3.2.0` la pantalla sí existe:
 `MediaProjection` se pide en `ScreenCaptureActivity` (ADR-005). El panel ya
 declaraba `stream.consent_required`; debe aceptar también el `error` textual de
 la APK y el evento `stream.failed` cuando se cancela el diálogo.
 
-**Nota de contrato (2026-12-15):** desde la APK `9`/`3.2.0` la pantalla sí existe:
+**Nota de contrato (2026-12-20):** desde la APK `9`/`3.2.0` la pantalla sí existe:
 `MediaProjection` se pide en `ScreenCaptureActivity` (ADR-005). El panel ya
 declaraba `stream.consent_required`; debe aceptar también el `error` textual de
 la APK y el evento `stream.failed` cuando se cancela el diálogo.
@@ -1466,7 +1466,7 @@ sequenceDiagram
 
 **Pasos:**
 1. La tabla se carga con `GET /api/admin/devices?limit=25&offset&search&status` y filtros por estado.
-2. «Habilitar/Quitar acceso» envía `POST /api/admin/devices/:id/access-enabled { enabled }`; es el interruptor de `is_minor`.
+2. "Habilitar/Quitar acceso" envía `PATCH /api/admin/devices/:id/access-enabled { is_minor }`; es el interruptor de `is_minor`.
 3. «Acceso» (solo si `is_minor` y activo) abre un diálogo con motivo (`verificacion_menor`, `incidente_seguridad`, `soporte_tecnico`) y nota opcional de hasta 500 caracteres.
 4. Al confirmar, `POST /api/admin/devices/:id/access` devuelve `access_session_id` y `expires_at`.
 5. El panel navega a `/dashboard/device/:id?access_session=...&expires=...&reason=...` y muestra `AdminAccessBanner`.
@@ -1484,7 +1484,7 @@ sequenceDiagram
 
 **Mensajes, endpoints o eventos:**
 - `GET /api/admin/devices` (lista).
-- `POST /api/admin/devices/:id/access-enabled`.
+- `PATCH /api/admin/devices/:id/access-enabled { is_minor }`.
 - `POST /api/admin/devices/:id/access` → `{ access_session_id, expires_at }`.
 - `POST /api/admin/devices/:id/access/:sessionId/end`.
 - `POST /api/admin/devices/:id/revoke`, `DELETE /api/admin/devices/:id`.
@@ -1512,7 +1512,7 @@ sequenceDiagram
     participant D as Dashboard
     W->>S: GET /api/admin/devices
     A->>W: Habilitar acceso (is_minor)
-    W->>S: POST access-enabled { enabled:true }
+    W->>S: PATCH access-enabled { is_minor:true }
     A->>W: Acceso + motivo + nota
     W->>S: POST /devices/:id/access
     alt permitido
@@ -1695,38 +1695,44 @@ flowchart TD
 ## W-B28 — Admin: base de datos (explorador, CRUD, SQL, backup e importación)
 
 **Estado:** Implementado
-**Objetivo:** inspeccionar y mantener la base SQLite real del servidor con confirmaciones para operaciones destructivas.
+**Objetivo:** inspeccionar y mantener la base PostgreSQL real del servidor con confirmaciones para operaciones destructivas.
 **Actores:** administrador.
 **Precondiciones:** sesión admin; servidor con base accesible.
 
 **Disparador:** `/admin/database`.
 
 **Pasos:**
-1. `GET /api/admin/db/tables` lista las tablas; se selecciona una y se cargan sus columnas y filas con `GET /api/admin/db/table/:table?limit=25&offset=&search=`.
-2. Buscar filtra por texto y reinicia la página; la paginación avanza de 25 en 25.
-3. «Nueva fila» abre un editor con los campos de la tabla; «Editar» usa `_rowid` como identificador.
+1. `GET /api/admin/db/tables` lista las tablas; se selecciona una y se cargan sus columnas y filas con `GET /api/admin/db/table/:table?limit=50&offset=&search=`.
+2. Buscar filtra por texto y reinicia la página; la paginación avanza de 50 en 50.
+3. "Nueva fila" abre un editor con los campos de la tabla; "Editar" usa `_rowid` como identificador. `_rowid` es la clave primaria `id` como cadena: se muestra acortada (`id.slice(0, 8)`) y completa en `title`; `ctid` se descartó porque cambia al actualizar.
 4. Guardar inserta (`POST /api/admin/db/table/:table`) o actualiza (`PATCH /api/admin/db/table/:table/:rowid`); eliminar pide confirmación y usa `DELETE`.
-5. La consola SQL envía `POST /api/admin/db/query { sql, confirm }`; por defecto acepta `SELECT`/`EXPLAIN`, y las mutaciones requieren marcar confirmación.
-6. «Descargar copia» pide `GET /api/admin/db/backup` como `blob` (timeout 120 s) y guarda `trustlink-<fecha>.db`.
-7. «Importar» lee un `.db` como Base64, exige confirmación y envía `POST /api/admin/db/import` (timeout 180 s); la respuesta indica el respaldo previo `.bak-*`.
-8. Tras cualquier cambio se recargan tablas y filas; los mensajes muestran el resultado o el error.
+5. La consola SQL envía `POST /api/admin/db/query { sql, confirm }`; por defecto acepta `SELECT`/`WITH`/`EXPLAIN`/`SHOW`, y las mutaciones requieren marcar confirmación. El editor bloquea `device_access_sessions` y las columnas protegidas de `devices` (`user_parent_id`, `device_secret_hash`, `is_minor`).
+6. "Descargar volcado" pide `GET /api/admin/db/backup` como `blob` (timeout 120 s) y guarda `trustlink-<fecha>.sql`: DDL, `INSERT` y `setval` de secuencias, sin dependencia de `pg_dump`.
+7. "Importar volcado" lee un `.sql` como texto, exige confirmación y envía `POST /api/admin/db/import { sql, confirm, filename }` (timeout 120 s). El servidor valida cabecera, sentencias y tablas, crea un snapshot previo en `admin_db_snapshots`, trunca las tablas dentro de una transacción y restaura las filas.
+8. "Ver snapshots previos" consulta `GET /api/admin/db/snapshots`; cada snapshot se descarga con `GET /api/admin/db/snapshots/:id` como `.sql` para poder restaurarlo manualmente.
+9. Tras cualquier cambio se recargan tablas, filas y snapshots; los mensajes muestran el resultado o el error.
 
 **Interno (código):**
-- `src/pages/admin/pages/AdminDatabase.tsx` — `AdminDatabase`, `loadTable`, `saveRow`, `deleteRow`, `runSql`, `downloadBackup`, `importDatabase`.
-- `src/hooks/useAdminResource.ts`.
-- `src/services/admin/adminService.ts` — mismas rutas para uso programático.
+- `src/pages/admin/pages/AdminDatabase.tsx` - `AdminDatabase`, `loadTable`, `saveRow`, `deleteRow`, `runSql`, `downloadBackup`, `importDatabase`, `downloadSnapshot`.
+- `src/pages/admin/lib/adminDatabase.ts` - `DbRow._rowid?: string`, `Editor.rowid: string | null`, `shortRowid`, `Snapshot`.
+- `src/pages/admin/lib/adminResponse.ts` - validadores de forma de respuestas.
+- `src/hooks/useAdminResource.ts` - `useAdminResource(url, validate?)`, `adminError`.
+- `src/lib/endpoints.ts` - `API_ENDPOINTS.admin.db.*`, `adminDbSnapshotUrl`.
+- `src/services/admin/adminService.ts` — `downloadBackup`, `importDatabase(sql, confirm, filename?)`, `fetchSnapshots`, `downloadSnapshot` para uso programático.
 
 **Datos y estado:**
-- Filas en memoria; editor y mensajes locales.
-- La base y los respaldos viven en el servidor; la web no guarda copias.
+- Filas en memoria; editor, mensajes y lista de snapshots son locales.
+- La base y los snapshots viven en PostgreSQL; la web no guarda copias.
+- `admin_db_snapshots` es tabla interna: no aparece en el explorador ni en el volcado.
 
 **Mensajes, endpoints o eventos:**
 - `GET /api/admin/db/tables`.
 - `GET|POST|PATCH|DELETE /api/admin/db/table/:table[/:rowid]`.
 - `POST /api/admin/db/query`.
 - `GET /api/admin/db/backup`, `POST /api/admin/db/import`.
+- `GET /api/admin/db/snapshots`, `GET /api/admin/db/snapshots/:id`.
 
-**Resultado:** el administrador explora y corrige datos con trazabilidad de auditoría y respaldo previo a la importación.
+**Resultado:** el administrador explora y corrige datos con trazabilidad de auditoría, snapshot previo y volcado restaurable desde el propio panel.
 
 **Errores y códigos:**
 | Caso | Respuesta | Efecto |
@@ -1734,13 +1740,14 @@ flowchart TD
 | SQL de escritura sin `confirm` | `400` | Mensaje; no se ejecuta |
 | Tabla o fila inexistente | `404` | Mensaje; se recarga |
 | Restricción de integridad | `409`/`400` | Mensaje con el error del servidor |
-| Importación sin confirmar | Validación local | No se envía |
-| Importación grande | Hasta 180 s | Barra de trabajo; puede expirar |
+| Volcado sin cabecera o con sentencias no permitidas | `400` | No se trunca ni se importa |
+| Importación sin confirmar | `400` | No se envía desde la UI |
+| Volcado grande | Hasta 120 s; límite 128 MB | Puede expirar |
 | Copia lenta | Hasta 120 s | Error de timeout |
 
-**Límites y casos borde:** la edición usa `_rowid`, no claves naturales; manipular tablas del sistema o usuarios puede romper la sesión. La consola SQL es potente y peligrosa: la confirmación es solo una casilla, no un análisis semántico. Importar reemplaza la base y deja un `.bak-*`; no hay restauración desde la UI. La búsqueda de tabla es textual y depende del endpoint.
+**Límites y casos borde:** la edición usa la PK `id` como `_rowid`, no `ctid`; manipular tablas del sistema o usuarios puede romper la sesión. La consola SQL es potente y peligrosa: la confirmación es solo una casilla, no un análisis semántico completo. La importación reemplaza todas las tablas expuestas y deja un snapshot descargable; la tabla de snapshots nunca se trunca ni se acepta en el volcado. La búsqueda de tabla es textual y depende del endpoint.
 
-**Evidencia / pruebas:** lectura de `AdminDatabase.tsx`; contraste con S-B15.
+**Evidencia / pruebas:** `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run test` (11 pruebas), `npm.cmd run build`; servidor `npm.cmd run typecheck`, `npm.cmd run build`, `npm.cmd run test:password`.
 
 ```mermaid
 sequenceDiagram
@@ -1748,15 +1755,18 @@ sequenceDiagram
     participant W as Panel
     participant S as Servidor
     W->>S: GET /api/admin/db/tables
-    W->>S: GET /api/admin/db/table/users?limit=25
-    A->>W: Editar fila (_rowid)
+    W->>S: GET /api/admin/db/table/users?limit=50
+    A->>W: Editar fila (_rowid = PK id)
     W->>S: PATCH /api/admin/db/table/users/:rowid
     S-->>W: ok + auditoría
     A->>W: SQL + confirmar
     W->>S: POST /api/admin/db/query
     S-->>W: filas o cambios
-    A->>W: Descargar copia
-    W->>S: GET /api/admin/db/backup (blob)
+    A->>W: Descargar volcado
+    W->>S: GET /api/admin/db/backup (blob .sql)
+    A->>W: Importar volcado + confirmar
+    W->>S: POST /api/admin/db/import
+    S-->>W: snapshot_id + filas restauradas
 ```
 
 ---

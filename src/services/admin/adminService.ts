@@ -1,5 +1,5 @@
 import api from '@/services/http/client';
-import { API_ENDPOINTS } from '@/lib/endpoints';
+import { API_ENDPOINTS, adminDbSnapshotUrl } from '@/lib/endpoints';
 import { BACKUP_TIMEOUT_MS } from '@/config/constants';
 import type {
   AdminAccessEndResponse,
@@ -18,9 +18,11 @@ import type {
   DbColumn,
   DbRow,
   DevicesResponse,
+  ImportResult,
   OverviewResponse,
   QueryResponse,
   SessionsResponse,
+  SnapshotsResponse,
   TableResponse,
   UserPatch,
   UsersResponse,
@@ -160,10 +162,29 @@ export async function downloadBackup(): Promise<Blob> {
   return data;
 }
 
-export async function importDatabase(file: File): Promise<unknown> {
-  const body = new FormData();
-  body.append('file', file);
-  const { data } = await api.post(API_ENDPOINTS.admin.db.import, body);
+export async function importDatabase(
+  sql: string,
+  confirm: boolean,
+  filename?: string
+): Promise<ImportResult> {
+  const { data } = await api.post<ImportResult>(
+    API_ENDPOINTS.admin.db.import,
+    { sql, confirm, filename },
+    { timeout: BACKUP_TIMEOUT_MS }
+  );
+  return data;
+}
+
+export async function fetchSnapshots(): Promise<SnapshotsResponse> {
+  const { data } = await api.get<SnapshotsResponse>(API_ENDPOINTS.admin.db.snapshots);
+  return data;
+}
+
+export async function downloadSnapshot(id: string): Promise<Blob> {
+  const { data } = await api.get<Blob>(adminDbSnapshotUrl(id), {
+    responseType: 'blob',
+    timeout: BACKUP_TIMEOUT_MS,
+  });
   return data;
 }
 

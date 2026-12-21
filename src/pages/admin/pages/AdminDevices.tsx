@@ -12,6 +12,8 @@ import api from '@/services/http/client';
 import { ADMIN_ACCESS_REASON_LABELS, type AdminAccessReason, type AdminDevice } from '@/types/admin';
 import { startAdminDeviceAccess, setAdminDeviceAccessEnabled } from '@/services/admin/adminService';
 import { formatDate } from '@/lib/format';
+import { API_ENDPOINTS } from '@/lib/endpoints';
+import { isValidDevicesResponse } from '@/pages/admin/lib/adminResponse';
 
 type DevicesResponse = { devices: AdminDevice[]; total: number; limit: number; offset: number };
 const LIMIT = 25;
@@ -33,14 +35,14 @@ export default function AdminDevices() {
   const query = new URLSearchParams({ limit: String(LIMIT), offset: String(offset) });
   if (search) query.set('search', search);
   if (status) query.set('status', status);
-  const { data, setData, error, loading, reload } = useAdminResource<DevicesResponse>(`/api/admin/devices?${query}`);
+  const { data, setData, error, loading, reload } = useAdminResource<DevicesResponse>(`${API_ENDPOINTS.admin.devices}?${query}`, isValidDevicesResponse);
 
   const revoke = async (device: AdminDevice) => {
     if (!window.confirm(`¿Revocar el dispositivo ${device.name || device.device_id}? Se cerrará su conexión.`)) return;
     setBusy(device.id);
     setActionError('');
     try {
-      await api.post(`/api/admin/devices/${device.id}/revoke`);
+      await api.post(API_ENDPOINTS.admin.revokeDevice(device.id));
       setData((current) => current ? {
         ...current,
         devices: current.devices.map((d) => (d.id === device.id ? { ...d, status: 'revoked', online: 0 } : d)),
@@ -58,7 +60,7 @@ export default function AdminDevices() {
     setBusy(device.id);
     setActionError('');
     try {
-      await api.delete(`/api/admin/devices/${device.id}`);
+      await api.delete(API_ENDPOINTS.admin.device(device.id));
       setData((current) => current ? {
         ...current,
         devices: current.devices.filter((d) => d.id !== device.id),

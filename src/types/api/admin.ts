@@ -19,7 +19,7 @@ export type UserPatch = Partial<Pick<AdminUser, 'role' | 'is_pro' | 'is_active'>
 
 export type DbTable = { name: string; rows: number; columns: number };
 export type DbColumn = { name: string; type: string; notnull: boolean; pk: boolean };
-export type DbRow = Record<string, unknown> & { _rowid?: number };
+export type DbRow = Record<string, unknown> & { _rowid?: string };
 
 export type TableResponse = Paginated<unknown> & {
   table: string;
@@ -37,5 +37,23 @@ export type QueryResponse = {
   lastInsertRowid?: string;
 };
 
-export type DbEditor = { rowid: number | null; values: Record<string, string> };
+export type DbEditor = { rowid: string | null; values: Record<string, string> };
 export type DbMessage = { kind: 'ok' | 'error'; text: string };
+
+/** Snapshot previo creado por el servidor antes de una importación SQL. */
+export type Snapshot = {
+  id: string;
+  created_at: string;
+  admin_id: string;
+  filename: string | null;
+  size: number;
+};
+
+export type SnapshotsResponse = { snapshots: Snapshot[] };
+export type ImportResult = {
+  ok: boolean;
+  snapshot_id: string;
+  filename: string;
+  tables: number;
+  rows: number;
+};

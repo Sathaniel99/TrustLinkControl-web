@@ -67,9 +67,14 @@ export const API_ENDPOINTS = {
       query: '/api/admin/db/query',
       backup: '/api/admin/db/backup',
       import: '/api/admin/db/import',
+      snapshots: '/api/admin/db/snapshots',
+      snapshot: (id: string) => `/api/admin/db/snapshots/${encodeURIComponent(id)}`,
     },
   },
 } as const;
+
+/** Atajo para la pantalla de base de datos; usa el catálogo único de rutas. */
+export const adminDbSnapshotUrl = (id: string) => API_ENDPOINTS.admin.db.snapshot(id);
 
 export const WS_ENDPOINTS = {
   signal: '/ws/signal',
