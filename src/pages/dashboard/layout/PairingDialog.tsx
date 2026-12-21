@@ -29,10 +29,10 @@ export function PairingDialog({ open, onOpenChange }: Props) {
             <X size={18} />
           </DialogClose>
           <DialogHeader className="gap-0">
-            <span className="mb-[18px] grid h-11 w-11 place-items-center rounded-[13px] border border-[color-mix(in_srgb,var(--primary)_24%,transparent)] bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-[color:var(--primary)]">
+            <span className="mb-[18px] grid h-11 w-11 place-items-center rounded-[13px] border border-[color-mix(in_srgb,var(--primary)_24%,transparent)] bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-[color:var(--primary-ink)]">
               <Smartphone size={23} strokeWidth={1.7} />
             </span>
-            <p className="mb-[7px] text-sm font-bold uppercase tracking-widest text-muted-foreground">Vinculación transparente</p>
+            <p className="mb-[7px] text-sm font-medium text-muted-foreground">Vinculación transparente</p>
             <DialogTitle className="text-3xl font-semibold tracking-tight text-foreground">Conecta un teléfono</DialogTitle>
             <DialogDescription className="mb-[17px] mt-[9px] text-base leading-relaxed text-muted-foreground">Instala la app compañera en el teléfono y usa tu Parent ID para vincularlo de forma segura.</DialogDescription>
           </DialogHeader>
@@ -43,7 +43,7 @@ export function PairingDialog({ open, onOpenChange }: Props) {
               ['Elige permisos específicos', 'Tiempo, apps, ubicación o medios: cada uno es opcional.'],
             ].map(([title, detail], index) => (
               <li key={title} className="flex items-start gap-[10px]">
-                <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[7px] bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-base font-bold text-[color:var(--primary)]">{index + 1}</span>
+                <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[7px] bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-base font-bold text-[color:var(--primary-ink)]">{index + 1}</span>
                 <span className="flex flex-col gap-1">
                   <strong className="text-base font-semibold text-foreground">{title}</strong>
                   <small className="text-sm leading-[1.45] text-muted-foreground">{detail}</small>
@@ -52,7 +52,7 @@ export function PairingDialog({ open, onOpenChange }: Props) {
             ))}
           </ol>
           <Alert className="my-[17px] flex items-center gap-[7px] rounded-lg border border-border bg-card p-[10px] text-sm text-muted-foreground">
-            <ShieldCheck size={15} className="shrink-0 text-[color:var(--primary)]" />
+            <ShieldCheck size={15} className="shrink-0 text-[color:var(--primary-ink)]" />
             <AlertDescription className="text-sm text-muted-foreground">No hay acceso oculto; los permisos pueden revisarse o revocarse.</AlertDescription>
           </Alert>
           <DialogFooter>

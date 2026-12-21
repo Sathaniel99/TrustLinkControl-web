@@ -1,6 +1,6 @@
 # TrustLinkControl-web — Documentación canónica
 
-> **Última verificación:** 2026-12-15
+> **Última verificación:** 2026-12-21
 > **Fuente de verdad:** el código de `src/` en esta carpeta. Si este documento y el
 > código discrepan, el código gana y hay que corregir el documento en el mismo cambio.
 

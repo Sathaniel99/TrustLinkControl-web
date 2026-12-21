@@ -1,6 +1,6 @@
 # Flujos de negocio del panel web
 
-> **Última verificación:** 2026-12-20
+> **Última verificación:** 2026-12-21
 > Plantilla: estado, objetivo, actores, precondiciones, disparador, pasos, código,
 > datos, mensajes, resultado, errores, límites, evidencia y diagrama.
 > Leyenda de estados en [`doc/README.md`](../README.md#leyenda-de-estados).
@@ -21,9 +21,9 @@
 
 **Pasos:**
 1. La cabecera muestra el logo, anclas `#beneficios`, `#como-funciona`, `#contacto`, el botón de tema y las acciones de sesión.
-2. Sin token se ofrecen «Iniciar sesión» y «Registrarse», que abren `AuthDialogs`; con token se muestra `DashboardUserMenu`.
-3. Las secciones de beneficios, pasos y destacados son contenido estático; los CTA llevan a `/register` o `/login`.
-4. El formulario de contacto valida en el navegador y, al enviar, muestra confirmación y limpia los campos. **No envía nada al servidor.**
+2. Sin token se ofrecen «Iniciar sesión» y «Crear cuenta», que abren `AuthDialogs`; con token se muestra `DashboardUserMenu`.
+3. Las secciones de beneficios, pasos y destacados son contenido estático, no métricas; los CTA abren el registro o la página de login.
+4. El contacto se presenta como vista previa local: valida en el navegador, confirma que **no se envió nada**, y limpia los campos. **No envía nada al servidor.**
 5. El botón de tema alterna claro/oscuro y persiste la preferencia (ver W-B29).
 
 **Interno (código):**
@@ -48,14 +48,14 @@
 | Token ausente | Se muestran login/registro | Nada |
 | Error de tema en `localStorage` | Se ignora | El tema sigue en memoria |
 
-**Límites y casos borde:** el formulario de contacto **no** crea un lead ni envía correo; la landing no ofrece descarga directa de la APK (solo el panel admin, W-B30). Los CTA cambian según `isAuthed()` en el momento del render.
+**Límites y casos borde:** el formulario de contacto **no** crea un lead ni envía correo, y su confirmación lo dice explícitamente; la landing no ofrece descarga directa de la APK (solo el panel admin, W-B30). Los CTA cambian según `isAuthed()` en el momento del render.
 
 **Evidencia / pruebas:** lectura de `LandingPage.tsx` y `AuthDialogs.tsx`; prueba de humo `src/test/smoke.test.ts`.
 
 ```mermaid
 flowchart TD
     A[Visita /] --> B{¿Token en el store?}
-    B -- No --> C[Botones Iniciar sesión / Registrarse]
+    B -- No --> C[Botones Iniciar sesión / Crear cuenta]
     C --> D[AuthDialogs]
     B -- Sí --> E[DashboardUserMenu]
     A --> F[Formulario de contacto]
@@ -215,7 +215,7 @@ sequenceDiagram
 1. `Dashboard` renderiza `OverviewSection` dentro de `DashboardLayout`.
 2. Se toman los dispositivos del `deviceStore` y el seleccionado.
 3. `useDeviceFacts` consulta `storage.stats` (cada 15 s), `usage.stats` (20 s) y `internal.list` sobre rutas multimedia (15 s por ruta), con deduplicación.
-4. Las tarjetas muestran tiempo de hoy, dispositivos online, «reglas activas» y almacenamiento.
+4. Las tarjetas muestran tiempo de hoy (con su «Límite local»), dispositivos online, «Reglas en vista previa» y almacenamiento; el código distingue los datos reales del estado local.
 5. El gráfico semanal usa `usage.daily`; sin datos explica si falta permiso y ofrece `usage.settings`.
 6. Los paneles de dispositivos, rutinas y almacenamiento navegan a sus secciones.
 7. Si no hay datos reales se muestra un estado vacío explícito («Sin datos reales»).
@@ -245,7 +245,7 @@ sequenceDiagram
 | Dispositivo offline | `canSend` falso | No se envían comandos |
 | Sin dispositivos | Lista vacía | Texto «No hay dispositivos vinculados» |
 
-**Límites y casos borde:** «Reglas activas» se calcula con el **estado familiar local**, no con reglas aplicadas por el servidor. Los datos se refrescan solo con la página montada; volver a entrar reinicia el ciclo. La selección de dispositivo se conserva entre sesiones.
+**Límites y casos borde:** «Reglas en vista previa» se calcula con el **estado familiar local**, no con reglas aplicadas por el servidor; el panel de rutinas añade «solo en el panel». El «Límite local» y «Sin datos reales» se muestran como tales, sin presentarlos como valores aplicados al teléfono. Los datos se refrescan solo con la página montada; volver a entrar reinicia el ciclo. La selección de dispositivo se conserva entre sesiones.
 
 **Evidencia / pruebas:** lectura de `OverviewSection.tsx` y `useDeviceFacts.ts`; prueba de humo.
 
@@ -1815,7 +1815,7 @@ sequenceDiagram
 
 **Límites y casos borde:** las preferencias son **por navegador y equipo**, no por cuenta: no se sincronizan entre dispositivos. Limpiar el almacenamiento las restablece. El tema inicial puede parpadear si el script de `index.html` y el store discrepan; el script mitiga el destello. La migración solo ocurre al importar el módulo, no en caliente.
 
-**Evidencia / pruebas:** lectura de `theme.ts`, `storage-migration.ts` y `usePersistentState.ts`; comprobación en navegador.
+**Evidencia / pruebas:** lectura de `theme.ts`, `storage-migration.ts` y `usePersistentState.ts`; comprobación en navegador. `src/index.css` aplica un anillo `:focus-visible` global y `prefers-reduced-motion`; los tokens `--primary-ink` mantienen el texto AA sobre fondos teñidos del panel y la landing. `axe` reporta 0 violaciones en claro y oscuro (2026-12-21).
 
 ```mermaid
 flowchart TD

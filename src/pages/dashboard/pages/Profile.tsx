@@ -274,14 +274,14 @@ export default function Profile() {
           <ul className="flex flex-col gap-1.5">
             {baseBenefits.map((benefit) => (
               <li key={benefit} className="flex items-start gap-2 text-sm text-foreground">
-                <Check size={14} className="mt-[2px] shrink-0 text-[color:var(--primary)]" />
+                <Check size={14} className="mt-[2px] shrink-0 text-[color:var(--primary-ink)]" />
                 <span>{benefit}</span>
               </li>
             ))}
             {proBenefits.map((benefit) => (
               <li key={benefit} className={cn('flex items-start gap-2 text-sm', isPro ? 'text-foreground' : 'text-muted-foreground/75')}>
                 {isPro
-                  ? <Check size={14} className="mt-[2px] shrink-0 text-[color:var(--primary)]" />
+                  ? <Check size={14} className="mt-[2px] shrink-0 text-[color:var(--primary-ink)]" />
                   : <Lock size={13} className="mt-[3px] shrink-0 text-muted-foreground/70" />}
                 <span>{benefit}</span>
                 {!isPro && <Badge variant="outline" className="ml-auto shrink-0">Pro</Badge>}
@@ -312,7 +312,7 @@ export default function Profile() {
         </CardHeader>
         <CardContent className={cardContentClass}>
           <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 p-2">
-            <code className="min-w-0 flex-1 truncate font-mono text-sm font-medium text-[color:var(--primary)]">{user?.parent_id}</code>
+            <code className="min-w-0 flex-1 truncate font-mono text-sm font-medium text-[color:var(--primary-ink)]">{user?.parent_id}</code>
             <Button variant="outline" className={cn(secondaryButtonClass, 'h-7 shrink-0 gap-1 text-xs')} onClick={copy}>
               {copied ? <Check size={13} /> : <Copy size={13} />}
               {copied ? 'Copiado' : 'Copiar'}
@@ -347,7 +347,7 @@ export default function Profile() {
             <div className={cn('grid gap-[7px]', !isPro && 'pointer-events-none select-none opacity-40 saturate-50')}>
               {members.map((member) => (
                 <div key={member.id} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-[9px] rounded-lg border border-border bg-muted/25 px-[9px] py-[7px]">
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-xs font-semibold text-[color:var(--primary)]">
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-xs font-semibold text-[color:var(--primary-ink)]">
                     {member.name.slice(0, 1).toUpperCase()}
                   </span>
                   <span className="min-w-0">
@@ -403,7 +403,7 @@ export default function Profile() {
 
       <Item className="w-full gap-[6px] rounded-none border-0 bg-transparent p-0" size="xs">
         <ItemContent className="flex-row items-center gap-[6px]">
-          <ShieldCheck size={13} className="shrink-0 text-[color:var(--primary)]" />
+          <ShieldCheck size={13} className="shrink-0 text-[color:var(--primary-ink)]" />
           <ItemDescription className="line-clamp-none text-xs leading-relaxed text-muted-foreground">El Parent ID permite vincular teléfonos; revísalo y guárdalo en un lugar seguro.</ItemDescription>
         </ItemContent>
       </Item>
@@ -420,7 +420,7 @@ export default function Profile() {
             </DialogClose>
             <DialogHeader className="gap-0">
               <IconTile tone="violet" className="mb-4 h-10 w-10 rounded-xl"><Sparkles size={20} strokeWidth={1.7} /></IconTile>
-              <p className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">Mejora tu panel</p>
+              <p className="mb-1 text-sm font-medium text-muted-foreground">Mejora tu panel</p>
               <DialogTitle className="text-2xl font-semibold tracking-tight text-foreground">Plan Pro</DialogTitle>
               <DialogDescription className="mb-4 mt-1.5 text-sm leading-relaxed text-muted-foreground">
                 Todas las herramientas para acompañar a tu familia sin límites, con estadísticas y rutinas avanzadas.
@@ -429,7 +429,7 @@ export default function Profile() {
             <ul className="flex flex-col gap-2.5">
               {proBenefits.map((benefit) => (
                 <li key={benefit} className="flex items-start gap-[9px]">
-                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-[6px] bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-[color:var(--primary)]">
+                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-[6px] bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-[color:var(--primary-ink)]">
                     <Check size={12} strokeWidth={2.4} />
                   </span>
                   <span className="text-sm text-foreground">{benefit}</span>
@@ -437,7 +437,7 @@ export default function Profile() {
               ))}
             </ul>
             <Alert className="my-4 flex items-center gap-[7px] rounded-lg border border-border bg-card p-2 text-xs text-muted-foreground">
-              <ShieldCheck size={14} className="shrink-0 text-[color:var(--primary)]" />
+              <ShieldCheck size={14} className="shrink-0 text-[color:var(--primary-ink)]" />
               <AlertDescription className="text-xs text-muted-foreground">La activación del Plan Pro se gestionará de forma segura al continuar.</AlertDescription>
             </Alert>
             <DialogFooter>
@@ -479,7 +479,7 @@ export default function Profile() {
             </DialogClose>
             <DialogHeader className="gap-0">
               <IconTile tone="blue" className="mb-4 h-10 w-10 rounded-xl"><Pencil size={20} strokeWidth={1.7} /></IconTile>
-              <p className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">Cuenta</p>
+              <p className="mb-1 text-sm font-medium text-muted-foreground">Cuenta</p>
               <DialogTitle className="text-2xl font-semibold tracking-tight text-foreground">Editar datos</DialogTitle>
               <DialogDescription className="mb-4 mt-1.5 text-sm leading-relaxed text-muted-foreground">
                 Actualiza la información visible de tu cuenta.
@@ -541,7 +541,7 @@ export default function Profile() {
             </DialogClose>
             <DialogHeader className="gap-0">
               <IconTile tone="blue" className="mb-4 h-10 w-10 rounded-xl"><KeyRound size={20} strokeWidth={1.7} /></IconTile>
-              <p className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">Seguridad</p>
+              <p className="mb-1 text-sm font-medium text-muted-foreground">Seguridad</p>
               <DialogTitle className="text-2xl font-semibold tracking-tight text-foreground">Cambiar contraseña</DialogTitle>
               <DialogDescription className="mb-4 mt-1.5 text-sm leading-relaxed text-muted-foreground">
                 Introduce tu contraseña actual y una nueva. Las demás sesiones se cerrarán.
@@ -653,7 +653,7 @@ export default function Profile() {
             </DialogClose>
             <DialogHeader className="gap-0">
               <IconTile tone="blue" className="mb-4 h-10 w-10 rounded-xl"><Users size={20} strokeWidth={1.7} /></IconTile>
-              <p className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">Plan familiar</p>
+              <p className="mb-1 text-sm font-medium text-muted-foreground">Plan familiar</p>
               <DialogTitle className="text-2xl font-semibold tracking-tight text-foreground">
                 {memberMode === 'create' ? 'Crear miembro' : 'Añadir miembro'}
               </DialogTitle>
@@ -682,7 +682,7 @@ export default function Profile() {
                 </div>
               )}
               <Alert className="flex items-center gap-[7px] rounded-lg border border-border bg-card p-2 text-xs text-muted-foreground">
-                <ShieldCheck size={14} className="shrink-0 text-[color:var(--primary)]" />
+                <ShieldCheck size={14} className="shrink-0 text-[color:var(--primary-ink)]" />
                 <AlertDescription className="text-xs text-muted-foreground">Vista previa: los miembros no se guardan en el servidor todavía.</AlertDescription>
               </Alert>
               <DialogFooter>

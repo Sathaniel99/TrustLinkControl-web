@@ -14,7 +14,6 @@ import type { Device as DeviceData } from '@/store/devices';
 import { useDeviceStore } from '@/store/devices';
 import { useFamilyStore } from '@/store/family';
 import { sectionDetails } from '@/components/dashboard/dashboard-types';
-import { toneStyles } from '@/components/dashboard/dashboard-tokens';
 import { PageHeader } from '@/components/dashboard/ui';
 import { useDashboardUI } from '@/pages/dashboard/layout/DashboardLayout';
 import { cardClass, primaryButtonClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/shared';
@@ -89,7 +88,7 @@ export function DevicesSection() {
         </Empty>
       ) : (
         <div className="grid grid-cols-2 gap-2 max-[760px]:grid-cols-1 min-[1280px]:grid-cols-3">
-          {ordered.map((device: DeviceData, index) => {
+          {ordered.map((device: DeviceData) => {
             const selected = device.id === selectedId;
             const revoked = device.status === 'revoked';
             const settings = settingsByDevice[device.id];
@@ -102,13 +101,13 @@ export function DevicesSection() {
             return (
               <Card key={device.id} className={cn(cardClass, selected && 'border-[color:var(--primary)] ring-2 ring-[color-mix(in_srgb,var(--primary)_28%,transparent)]')}>
                 <div className="flex items-center gap-2.5 px-3 py-2.5">
-                  <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-[9px] border border-transparent', index % 2 ? cn(toneStyles.blue, 'border-[color-mix(in_srgb,var(--chart-2)_20%,transparent)]') : cn(toneStyles.mint, 'border-[color-mix(in_srgb,var(--primary)_20%,transparent)]'))}>
-                    <Smartphone size={18} />
+                  <span className="grid h-9 w-9 shrink-0 place-items-center text-[color:var(--primary)]">
+                    <Smartphone size={19} />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex min-w-0 items-center gap-1.5">
                       <strong className="truncate text-sm font-semibold text-foreground" title={name}>{name}</strong>
-                      {selected && <span className="shrink-0 rounded bg-[color-mix(in_srgb,var(--primary)_16%,transparent)] px-1.5 py-0.5 text-[11px] font-semibold text-[color:var(--primary)]">Activo</span>}
+                      {selected && <span className="shrink-0 rounded bg-[color-mix(in_srgb,var(--primary)_16%,transparent)] px-1.5 py-0.5 text-[11px] font-semibold text-[color:var(--primary-ink)]">Activo</span>}
                     </div>
                     <p className="flex min-w-0 items-center gap-1 truncate text-xs text-muted-foreground" title={`${device.brand || ''} ${device.model || ''} · Android ${device.android_version || '-'}`}>
                       <i className={cn('h-[6px] w-[6px] shrink-0 rounded-full', device.online ? 'bg-[color:var(--primary)]' : 'bg-muted-foreground')} />

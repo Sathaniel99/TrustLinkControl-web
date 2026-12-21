@@ -1,6 +1,6 @@
 # Glosario del panel web
 
-> **Última verificación:** 2026-12-15
+> **Última verificación:** 2026-12-21
 
 Los términos describen lo que el código hace, no lo que sería deseable.
 
@@ -28,7 +28,7 @@ Los términos describen lo que el código hace, no lo que sería deseable.
 | **Range** | Descarga HTTP parcial de archivos grandes por `/api/devices/:id/files/range`, con `?token=`. |
 | **Store familiar** | `useFamilyStore`: ajustes, actividad, solicitudes y sesiones en memoria, persistidos en `trustlink-family-v1`. |
 | **Actividad** | Unión de eventos del servidor y entradas añadidas por el panel, ordenadas por fecha. |
-| **Vista previa** | UI que existe pero no persiste en servidor (miembros, compra Pro, formulario de contacto). |
+| **Vista previa** | UI que existe pero no persiste en servidor (miembros, compra Pro, formulario de contacto y reglas del resumen). |
 | **Preset de calidad** | `low`/`medium`/`high`/`ultra` → 320×240@10, 640×480@15, 1280×720@24, 1920×1080@30. |
 | **Ventana exclusiva** | Cámara, transmisión y micrófono: solo una puede estar abierta en el escritorio. |
 | **`trustlink-*`** | Prefijo de las claves de `localStorage`; la migración copia las antiguas `airdroid-*`. |

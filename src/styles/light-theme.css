@@ -12,12 +12,11 @@
 :root[data-theme='light'] [data-dashboard-header] {
   background-color: color-mix(in srgb, var(--sidebar) 92%, white);
   border-color: var(--sidebar-border);
-  box-shadow: 0 2px 14px rgba(31, 59, 92, 0.06);
-  backdrop-filter: blur(8px);
+  box-shadow: 0 1px 3px rgba(15, 35, 60, 0.06);
 }
 :root[data-theme='light'] [data-slot='card'] {
   border-color: var(--border);
-  box-shadow: 0 1px 2px rgba(31, 59, 92, 0.05), 0 10px 24px -16px rgba(59, 130, 196, 0.25);
+  box-shadow: 0 1px 2px rgba(15, 35, 60, 0.05);
 }
 
 /* Admin: limpio estilo Vercel/Shadcn */

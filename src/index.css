@@ -100,19 +100,22 @@ button, a { cursor: pointer !important; }
   --popover: #ffffff;
   --popover-foreground: #1f3b5c;
 
-  --primary: #3b82c4;
+  /* Mismo hue de marca, subido de contraste: 5.2:1 sobre blanco (AA). */
+  --primary: #2f70ad;
   --primary-foreground: #ffffff;
+  /* Texto azul sobre fondos teñidos de primary (AA sin depender del fondo). */
+  --primary-ink: #1d4f80;
 
   --secondary: #eaf3fb;
   --secondary-foreground: #1f3b5c;
 
   --muted: #eef4f9;
-  --muted-foreground: #6b7c90;
+  --muted-foreground: #56677c;
 
   --accent: #dceefb;
   --accent-foreground: #1f3b5c;
 
-  --destructive: #ef7d7d;
+  --destructive: #c0392b;
   --destructive-foreground: #ffffff;
 
   --border: #d7e2ee;
@@ -121,7 +124,7 @@ button, a { cursor: pointer !important; }
 
   --radius: 0.875rem;
 
-  --chart-1: #3b82c4;
+  --chart-1: #2f70ad;
   --chart-2: #43b89c;
   --chart-3: #f6c86a;
   --chart-4: #7ec0f2;
@@ -129,7 +132,7 @@ button, a { cursor: pointer !important; }
 
   --sidebar: #edf5fc;
   --sidebar-foreground: #1f3b5c;
-  --sidebar-primary: #3b82c4;
+  --sidebar-primary: #2f70ad;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #dceefb;
   --sidebar-accent-foreground: #1f3b5c;
@@ -156,6 +159,7 @@ button, a { cursor: pointer !important; }
 
   --primary: #7ec0f2;
   --primary-foreground: #0f2238;
+  --primary-ink: #7ec0f2;
 
   --secondary: #223e5d;
   --secondary-foreground: #eef6ff;
@@ -197,12 +201,13 @@ button, a { cursor: pointer !important; }
   --card-foreground: #1f3b5c;
   --popover: #ffffff;
   --popover-foreground: #1f3b5c;
-  --primary: #3b82c4;
+  --primary: #2f70ad;
   --primary-foreground: #ffffff;
+  --primary-ink: #1d4f80;
   --secondary: #e9f5ff;
   --secondary-foreground: #1f3b5c;
   --muted: #edf5fb;
-  --muted-foreground: #5f748a;
+  --muted-foreground: #56677c;
   --accent: #dceefb;
   --accent-foreground: #1f3b5c;
   --border: #d4e4f2;
@@ -212,17 +217,17 @@ button, a { cursor: pointer !important; }
 }
 .landing-page :is(input[data-slot='input'], textarea[data-slot='textarea']) {
   border-color: var(--border);
-  background-color: #fbfdff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  background-color: var(--input);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent);
 }
-.landing-page :is(input[data-slot='input'], textarea[data-slot='textarea']):focus-visible { background-color: #ffffff; }
+.landing-page :is(input[data-slot='input'], textarea[data-slot='textarea']):focus-visible { background-color: var(--card); }
 .landing-page [data-slot='card'] {
   border: 1px solid color-mix(in srgb, var(--border) 90%, white);
-  box-shadow: 0 10px 28px rgba(59, 130, 196, 0.08);
+  box-shadow: 0 1px 2px rgba(15, 35, 60, 0.06);
 }
 :root[data-theme='dark'] .landing-page, .dark .landing-page {
   --background: #12243a; --foreground: #eef6ff; --card: #1a3250; --card-foreground: #eef6ff;
-  --popover: #1a3250; --popover-foreground: #eef6ff; --primary: #7ec0f2; --primary-foreground: #0f2238;
+  --popover: #1a3250; --popover-foreground: #eef6ff; --primary: #7ec0f2; --primary-foreground: #0f2238; --primary-ink: #7ec0f2;
   --secondary: #223e5d; --secondary-foreground: #eef6ff; --muted: #203a57; --muted-foreground: #a9bfd6;
   --accent: #244467; --accent-foreground: #eef6ff; --border: #2b4a6a; --input: #223e5d; --ring: #7ec0f2; --panel-glow: #24517a;
 }
@@ -243,13 +248,14 @@ button, a { cursor: pointer !important; }
   --popover-foreground: #111827;
   --primary: #2563eb;
   --primary-foreground: #ffffff;
+  --primary-ink: #1d4ed8;
   --secondary: #f4f4f5;
   --secondary-foreground: #18181b;
   --muted: #f4f4f5;
   --muted-foreground: #71717a;
   --accent: #f4f4f5;
   --accent-foreground: #18181b;
-  --destructive: #dc2626;
+  --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
   --border: #e5e7eb;
   --input: #e5e7eb;
@@ -274,6 +280,7 @@ button, a { cursor: pointer !important; }
   --popover-foreground: #fafafa;
   --primary: #3b82f6;
   --primary-foreground: #ffffff;
+  --primary-ink: #60a5fa;
   --secondary: #1f1f22;
   --secondary-foreground: #fafafa;
   --muted: #1a1a1d;
@@ -301,3 +308,19 @@ button, a { cursor: pointer !important; }
 html, body, #app { min-height: 100%; }
 html { font-family: var(--font-app-sans); }
 body { margin: 0; font-family: var(--font-app-sans); font-size: 1rem; -webkit-font-smoothing: antialiased; background-color: var(--background); color: var(--foreground); }
+
+/* Foco siempre visible, incluso donde un componente Base UI lo había suprimido. */
+:where(a, button, input, select, textarea, summary, [role='button'], [role='tab'], [role='switch'], [tabindex]:not([tabindex='-1'])):focus-visible,
+:where(a, button, input, select, textarea, summary, [role='button'], [role='tab'], [role='switch'], [tabindex]:not([tabindex='-1'])).outline-none:focus-visible {
+  outline: 2px solid var(--ring) !important;
+  outline-offset: 2px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -54,7 +54,7 @@ export function OverviewPanel({
           <div key={infoLabel} className="min-w-0 rounded-[10px] border border-border bg-muted/55 p-4">
             <div className="flex items-center gap-2">
               <IconTile tone={tone} className="h-6 w-6 shrink-0 rounded-md"><Icon size={14} /></IconTile>
-              <p className="truncate text-base font-semibold uppercase tracking-wide text-muted-foreground/80">{infoLabel}</p>
+              <p className="truncate text-sm font-medium text-muted-foreground">{infoLabel}</p>
             </div>
             <p className="mt-2 truncate text-base font-medium text-foreground" title={value}>{value}</p>
           </div>
@@ -62,7 +62,7 @@ export function OverviewPanel({
         <div className="min-w-0 rounded-[10px] border border-border bg-muted/55 p-4">
           <div className="flex flex-wrap items-center gap-2">
             <IconTile tone="amber" className="h-6 w-6 shrink-0 rounded-md"><BatteryMedium size={14} /></IconTile>
-            <p className="truncate text-base font-semibold uppercase tracking-wide text-muted-foreground/80">Batería</p>
+            <p className="truncate text-sm font-medium text-muted-foreground">Batería</p>
             <button
               type="button"
               aria-label="Actualizar batería"

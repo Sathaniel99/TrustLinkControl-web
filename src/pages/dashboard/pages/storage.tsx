@@ -185,7 +185,7 @@ export function StorageSection() {
                 <div className="flex flex-col gap-[11px] py-4">
                   {['Permiso explícito en el teléfono', 'Solo archivos multimedia seleccionados', 'Revocable en cualquier momento'].map((item) => (
                     <div key={item} className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <span className="grid h-[19px] w-[19px] shrink-0 place-items-center rounded-[6px] bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-[color:var(--primary)]"><ShieldCheck size={14} /></span>
+                      <span className="grid h-[19px] w-[19px] shrink-0 place-items-center rounded-[6px] bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-[color:var(--primary-ink)]"><ShieldCheck size={14} /></span>
                       {item}
                     </div>
                   ))}

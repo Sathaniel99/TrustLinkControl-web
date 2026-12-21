@@ -1,9 +1,10 @@
-import { Activity, ArrowLeft, Database, Download, FileClock, LayoutDashboard, LogOut, MonitorSmartphone, ShieldCheck, SlidersHorizontal, Users } from 'lucide-react';
+import { Activity, ArrowLeft, Database, Download, FileClock, LayoutDashboard, LogOut, MonitorSmartphone, Moon, ShieldCheck, SlidersHorizontal, Sun, Users } from 'lucide-react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
+import { useThemeStore } from '@/store/theme';
 import { DASHBOARD_SECTION_PATHS, ROUTES } from '@/app/route-paths';
 
 const tabs = [
@@ -19,16 +20,17 @@ const tabs = [
 export default function AdminLayout() {
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
+  const { theme, toggleTheme } = useThemeStore();
   const initial = (user?.display_name || user?.email || 'A').slice(0, 1).toUpperCase();
 
   return (
     <div className="admin-app min-h-svh bg-background text-foreground">
-      <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+      <header className="sticky top-0 z-30 border-b border-border bg-background">
         <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center rounded-lg border border-border bg-card text-primary">
-              <ShieldCheck className="size-4" />
-            </div>
+            <span className="flex size-9 items-center justify-center text-primary">
+              <ShieldCheck className="size-5" />
+            </span>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <BrandLogo className="h-6 w-auto text-foreground [&_.brand-wordmark]:hidden sm:[&_.brand-wordmark]:inline" />
@@ -39,13 +41,23 @@ export default function AdminLayout() {
           </div>
 
           <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Usar tema claro' : 'Usar tema oscuro'}
+              title={theme === 'dark' ? 'Usar tema claro' : 'Usar tema oscuro'}
+            >
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            </Button>
             <div className="hidden items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 md:flex">
               <div className="grid size-7 place-items-center rounded-full bg-muted text-[11px] font-semibold text-foreground">{initial}</div>
-              <div className="max-w-[220px]">
+              <div className="max-w-55">
                 <p className="truncate text-xs font-medium text-foreground">{user?.display_name || 'Administrador'}</p>
                 <p className="truncate text-[11px] text-muted-foreground">{user?.email || 'Sin correo'}</p>
               </div>
             </div>
+
             <Button variant="outline" size="sm" className="gap-2" onClick={() => navigate(DASHBOARD_SECTION_PATHS.overview)}>
               <ArrowLeft className="size-4" /> <span className="hidden sm:inline">Panel</span>
             </Button>
@@ -83,6 +95,7 @@ export default function AdminLayout() {
       </header>
 
       <main className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 px-4 py-6 sm:px-6">
+        <h1 className="sr-only">Panel de administración</h1>
         <Outlet />
       </main>
 

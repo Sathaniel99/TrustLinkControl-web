@@ -1,9 +1,14 @@
-export type { Tone } from '@/types/dashboard';
 import type { Tone } from '@/types/dashboard';
 
-export const toneStyles: Record<Tone, string> = {
-  mint: 'bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-[color:var(--primary)]',
-  blue: 'bg-[color-mix(in_srgb,var(--chart-2)_17%,var(--background))] text-[color:var(--chart-2)]',
-  violet: 'bg-[color-mix(in_srgb,var(--chart-3)_17%,var(--background))] text-[color:var(--chart-3)]',
-  amber: 'bg-[color-mix(in_srgb,var(--chart-4)_17%,var(--background))] text-[color:var(--chart-4)]',
+export type { Tone };
+
+/**
+ * Iconos del panel: un único tono neutro. El color identifica al producto,
+ * no a una categoría; el fondo teñido es suave y el texto cumple AA sobre él.
+ */
+export const iconTileToneStyles: Record<Tone, string> = {
+  mint: 'bg-[color-mix(in_srgb,var(--primary)_14%,var(--background))] text-[color:var(--primary-ink)]',
+  blue: 'bg-[color-mix(in_srgb,var(--primary)_14%,var(--background))] text-[color:var(--primary-ink)]',
+  violet: 'bg-[color-mix(in_srgb,var(--primary)_14%,var(--background))] text-[color:var(--primary-ink)]',
+  amber: 'bg-[color-mix(in_srgb,var(--primary)_14%,var(--background))] text-[color:var(--primary-ink)]',
 };

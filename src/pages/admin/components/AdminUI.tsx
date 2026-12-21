@@ -52,15 +52,15 @@ export function StatusBadge({ status, online }: { status: string; online?: boole
 
 export function AdminPanel({ title, description, action, children }: { title: string; description: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <Card className="min-w-0 rounded-[11px] border border-border !shadow-none">
-      <CardHeader className="flex min-h-[59px] flex-row items-center justify-between gap-[14px] px-[17px] pb-[5px] pt-[15px]">
+    <Card className="min-w-0 rounded-lg border border-border bg-card shadow-none">
+      <CardHeader className="flex min-h-14 flex-row items-center justify-between gap-4 px-4 pb-2 pt-4">
         <div className="min-w-0">
-          <CardTitle className="text-lg font-semibold tracking-tight text-foreground">{title}</CardTitle>
-          <CardDescription className="mt-1 text-base text-muted-foreground">{description}</CardDescription>
+          <CardTitle className="font-heading text-lg font-semibold tracking-tight text-foreground">{title}</CardTitle>
+          <CardDescription className="mt-1 text-sm text-muted-foreground">{description}</CardDescription>
         </div>
         {action && <CardAction className="self-center justify-self-end">{action}</CardAction>}
       </CardHeader>
-      <CardContent className="px-[17px] pb-[17px] pt-3">{children}</CardContent>
+      <CardContent className="px-4 pb-4 pt-3">{children}</CardContent>
     </Card>
   );
 }

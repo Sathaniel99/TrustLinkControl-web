@@ -1,6 +1,6 @@
 # Visión general del panel web
 
-> **Última verificación:** 2026-12-15
+> **Última verificación:** 2026-12-21
 
 ## Qué es
 

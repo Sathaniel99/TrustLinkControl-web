@@ -126,7 +126,7 @@ export default function DashboardLayout() {
         className="[--app-sidebar-width:250px] max-[1120px]:[--app-sidebar-width:220px]"
       >
         <div className={cn(
-          'flex flex-1 bg-[radial-gradient(ellipse_at_top,color-mix(in_srgb,var(--panel-glow)_70%,white)_0%,var(--background)_48%)] text-foreground',
+          'flex min-w-0 flex-1 bg-background text-foreground',
           isDeviceDesktop ? 'h-svh overflow-hidden' : 'min-h-svh'
         )}>
           <DashboardSidebar deviceCount={devices.length} />
@@ -134,14 +134,14 @@ export default function DashboardLayout() {
           <div className="flex min-w-0 flex-1 flex-col">
             <header
               data-dashboard-header
-              className="sticky top-0 z-20 flex min-h-17.5 items-center justify-between gap-5 border-b border-border bg-sidebar px-9.5 backdrop-blur-xl max-[1120px]:px-[25px] max-[820px]:min-h-[64px] max-[820px]:px-5 max-[560px]:gap-[9px] max-[560px]:px-[13px]"
+              className="sticky top-0 z-20 flex min-h-17.5 items-center justify-between gap-5 border-b border-border bg-sidebar px-9.5 max-[1120px]:px-6.25 max-[820px]:min-h-16 max-[820px]:px-5 max-[560px]:flex-wrap max-[560px]:gap-[9px] max-[560px]:px-[13px] max-[560px]:py-2"
             >
               <SidebarTrigger
                 aria-label={sidebarCollapsed ? 'Expandir menú lateral' : 'Contraer menú lateral'}
                 title={sidebarCollapsed ? 'Expandir menú lateral' : 'Contraer menú lateral'}
-                className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground max-[560px]:shrink-0"
               />
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <div className="flex min-w-0 flex-1 flex-col gap-1 max-[560px]:order-[-1] max-[560px]:w-full">
                 <span className="truncate text-base font-semibold tracking-tight text-foreground">{title}</span>
                 <small className="truncate text-base text-muted-foreground max-[560px]:text-sm">{details.subtitle}</small>
               </div>
@@ -224,6 +224,7 @@ export default function DashboardLayout() {
                   : 'max-w-[1500px] self-center px-[38px] pb-[42px] pt-8 max-[1120px]:px-[25px] max-[820px]:px-5 max-[820px]:pb-[35px] max-[820px]:pt-[25px] max-[560px]:px-[13px] max-[560px]:pb-7 max-[560px]:pt-[22px]'
               )}
             >
+              <h1 className="sr-only">{title}</h1>
               <div className={cn('flex flex-col gap-[19px]', isDeviceDesktop && 'h-full min-h-0 gap-0')}>
                 <Outlet />
               </div>

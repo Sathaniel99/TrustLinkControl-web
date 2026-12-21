@@ -47,7 +47,7 @@ export function DashboardUserMenu() {
                 aria-label="Menú de usuario"
                 className="flex items-center gap-2 rounded border border-transparent hover:border-border hover:bg-muted/70 active:bg-muted/20 visited:bg-mauve-900 px-2 py-1.5 text-sm font-medium text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
             >
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/15 text-sm font-semibold text-primary">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/15 text-sm font-semibold text-foreground">
                     {initials.toUpperCase()}
                 </span>
                 <span className="hidden max-w-35 truncate sm:inline">{user?.display_name || user?.email}</span>

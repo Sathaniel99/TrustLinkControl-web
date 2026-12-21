@@ -94,7 +94,9 @@ export default function AdminUsers() {
                       <td className="py-[10px]"><div className="flex flex-wrap gap-1">
                         <Button variant="outline" size="sm" disabled={disabled} onClick={() => change(user, { is_pro: !user.is_pro }, `¿${user.is_pro ? 'Quitar el plan Pro' : 'Hacer Pro'} a ${user.email}?`)}>{user.is_pro ? 'Quitar Pro' : 'Hacer Pro'}</Button>
                         <Button variant="outline" size="sm" disabled={disabled || self} title={self ? 'No puedes bloquearte a ti mismo' : undefined} onClick={() => change(user, { is_active: !user.is_active }, `¿${user.is_active ? 'Bloquear' : 'Desbloquear'} la cuenta de ${user.email}?`)}>{user.is_active ? 'Bloquear' : 'Desbloquear'}</Button>
-                        <Button variant="ghost" size="sm" disabled={disabled || self} title={self ? 'No puedes cambiar tu propio rol' : undefined} onClick={() => change(user, { role: user.role === 'admin' ? 'usuario' : 'admin' }, `¿Cambiar el rol de ${user.email} a ${user.role === 'admin' ? 'usuario' : 'administrador'}?`)}><UserCog size={14} /> Rol</Button>
+                        <Button variant="ghost" size="sm" disabled={disabled || self} title={self ? 'No puedes cambiar tu propio rol' : undefined} onClick={() => change(user, { role: user.role === 'admin' ? 'usuario' : 'admin' }, `¿Cambiar el rol de ${user.email} a ${user.role === 'admin' ? 'usuario' : 'administrador'}?`)}>
+                          <UserCog size={14} /> Rol
+                        </Button>
                       </div></td>
                     </tr>
                   );

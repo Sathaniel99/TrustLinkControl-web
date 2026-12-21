@@ -1,4 +1,4 @@
-import { ArrowRight, BatteryMedium, Check, Clock3, HardDrive, Image as ImageIcon, Info, MapPin, Music2, ShieldCheck, Smartphone, Video } from 'lucide-react';
+import { ArrowRight, BatteryMedium, HardDrive, Image as ImageIcon, Info, MapPin, Music2, ShieldCheck, Smartphone, Video } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { formatBytes } from '@/services/device/commands';
@@ -15,21 +15,13 @@ import { Item, ItemContent, ItemDescription } from '@/components/ui/item';
 import { Progress } from '@/components/ui/progress';
 import { DeviceSelector } from '@/components/dashboard/DeviceSelector';
 import { sectionDetails } from '@/components/dashboard/dashboard-types';
-import { toneStyles } from '@/components/dashboard/dashboard-tokens';
-import type { Tone } from '@/components/dashboard/dashboard-tokens';
 import { useDashboardUI } from '@/pages/dashboard/layout/DashboardLayout';
-import { IconTile, PageHeader } from '@/components/dashboard/ui';
+import { PageHeader } from '@/components/dashboard/ui';
 import { Separator } from '@/components/ui/separator';
+import { cardClass, cardContentClass, cardHeaderClass, primaryButtonClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/shared';
 
 type WeeklyChart = { day: string; minutes: number }[];
-type Stat = { label: string; value: string; note: string; icon: typeof Clock3; tone: Tone };
-
-// Clases de los antiguos Panel/PanelBody, aplicadas directamente a Card.
-const cardClass = 'min-w-0 rounded-[11px] border border-border bg-card !shadow-none';
-const cardHeaderClass = 'flex min-h-[59px] flex-row items-center justify-between space-y-0 gap-[14px] px-[17px] pb-[5px] pt-[15px]';
-const cardContentClass = 'px-[17px] pb-[17px] pt-3';
-const primaryButtonClass = 'h-[37px] gap-2 rounded-lg px-[13px] text-base font-semibold shadow-none hover:bg-primary hover:brightness-110';
-const secondaryButtonClass = 'h-auto min-h-[33px] gap-2 rounded-lg border-border bg-card px-[13px] font-medium text-foreground shadow-none';
+type Stat = { label: string; value: string; note: string };
 
 function OverviewStats({
   selectedDevice,
@@ -56,38 +48,31 @@ function OverviewStats({
     {
       label: 'Tiempo de pantalla',
       value: selectedDevice ? formatMinutes(todayMinutes ?? settings.usageMinutes) : '-',
-      note: selectedDevice && todayMinutes == null ? 'Esperando datos reales' : `Límite ${formatMinutes(settings.dailyLimitMinutes)}`,
-      icon: Clock3,
-      tone: 'mint',
+      note: selectedDevice && todayMinutes == null ? 'Esperando datos reales' : `Límite local ${formatMinutes(settings.dailyLimitMinutes)}`,
     },
     {
       label: 'Dispositivos conectados',
       value: `${online} de ${devices.length || 0}`,
       note: devices.length ? 'Estado en tiempo real' : 'Sin dispositivos',
-      icon: Smartphone,
-      tone: 'blue',
     },
-    { label: 'Reglas activas', value: String(activeRules), note: 'Filtros y rutinas', icon: ShieldCheck, tone: 'violet' },
+    { label: 'Reglas en vista previa', value: String(activeRules), note: 'Solo en el panel, no en el teléfono' },
     {
       label: 'Almacenamiento usado',
       value: storage?.available && storage.percent != null ? `${storage.percent}%` : '-',
       note: storage?.available && storage.used != null && storage.total != null
         ? `${formatBytes(storage.used)} de ${formatBytes(storage.total)}`
         : 'Sin datos reales',
-      icon: HardDrive,
-      tone: 'amber',
     },
   ];
 
   return (
-    <section aria-label="Resumen de hoy" className="grid grid-cols-4 gap-3.25 max-[1120px]:grid-cols-2 max-[560px]:gap-2.25">
-      {stats.map(({ label, value, note, icon: Icon, tone }) => (
+    <section aria-label="Resumen de hoy" className="grid grid-cols-4 gap-3 max-[1120px]:grid-cols-2 max-[560px]:gap-2">
+      {stats.map(({ label, value, note }) => (
         <Card key={label} className={cn(cardClass, 'gap-0 py-0')}>
-          <CardContent className="p-4 pb-3.5 max-[560px]:p-3">
-            <IconTile tone={tone} className="mb-3 h-7.75 w-7.75 rounded-lg"><Icon size={17} strokeWidth={1.8} /></IconTile>
-            <p className="overflow-hidden text-ellipsis whitespace-nowrap text-base text-muted-foreground">{label}</p>
-            <strong className="mt-1.25 block text-2xl font-semibold tracking-tight text-foreground">{value}</strong>
-            <span className="mt-2 flex items-center gap-1 text-sm text-muted-foreground"><Check size={13} className="text-primary" /> {note}</span>
+          <CardContent className="p-4">
+            <p className="text-sm font-medium text-muted-foreground">{label}</p>
+            <strong className="mt-2 block text-2xl font-semibold tabular-nums tracking-tight text-foreground">{value}</strong>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{note}</p>
           </CardContent>
         </Card>
       ))}
@@ -151,12 +136,10 @@ function WeeklyUsagePanel({ selectedDevice, usage, chart, canOpenSettings, onOpe
 
 function FamilyDeviceButton({
   device,
-  index,
   active,
   onSelect,
 }: {
   device: DeviceData;
-  index: number;
   active: boolean;
   onSelect: () => void;
 }) {
@@ -166,7 +149,7 @@ function FamilyDeviceButton({
       onClick={onSelect}
       className={cn('flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-b border-border py-2.5 text-left last:border-b-0 hover:bg-muted/40', active && 'bg-[color-mix(in_srgb,var(--primary)_10%,transparent)]')}
     >
-      <span className={cn('grid h-9.5 w-9.5 shrink-0 place-items-center rounded-[10px] border border-transparent', index % 2 ? cn(toneStyles.blue, 'border-[color-mix(in_srgb,var(--chart-2)_20%,transparent)]') : cn(toneStyles.mint, 'border-[color-mix(in_srgb,var(--primary)_20%,transparent)]'))}>
+      <span className="grid h-9 w-9 shrink-0 place-items-center text-[color:var(--primary)]">
         <Smartphone size={20} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1.25">
@@ -207,17 +190,16 @@ function FamilyDevicesPanel({
         </CardAction>
       </CardHeader>
       <CardContent className={cn(cardContentClass, 'flex flex-col')}>
-        {devices.slice(0, 3).map((device, index) => (
+        {devices.slice(0, 3).map((device) => (
           <FamilyDeviceButton
             key={device.id}
             device={device}
-            index={index}
             active={device.id === selectedId}
             onSelect={() => onSelect(device.id)}
           />
         ))}
         {!devices.length && <p className="py-3 text-base text-muted-foreground">No hay dispositivos vinculados.</p>}
-        <div className="flex items-center gap-)] pt-3.25 text-sm text-muted-foreground">
+        <div className="flex items-center gap-2 pt-3 text-sm text-muted-foreground">
           <MapPin size={15} className="text-chart-2" />
           <span>Ubicación {locationSharing ? 'compartida' : 'privada'}</span>
           <span className="ml-auto text-primary">{locationSharing ? 'Activa' : 'Configurable'}</span>
@@ -229,7 +211,7 @@ function FamilyDevicesPanel({
 
 function RoutinesPanel({ selectedDevice, settings, onNavigate }: { selectedDevice?: DeviceData; settings: DeviceSettings; onNavigate: () => void }) {
   const description = selectedDevice
-    ? `Horarios de ${selectedDevice.name || selectedDevice.model || 'este dispositivo'}`
+    ? `Horarios de ${selectedDevice.name || selectedDevice.model || 'este dispositivo'} · solo en el panel`
     : 'Selecciona un dispositivo';
 
   return (
@@ -243,13 +225,13 @@ function RoutinesPanel({ selectedDevice, settings, onNavigate }: { selectedDevic
           <span className="text-base tabular-nums text-muted-foreground">07:00</span>
           <span className={cn('h-2 w-2 rounded-[3px]', settings.homeworkMode ? 'bg-primary' : 'bg-muted-foreground')} />
           <span className="flex flex-col gap-1"><strong className="text-base font-semibold">Antes de clases</strong><span className="text-sm text-muted-foreground">Apps educativas disponibles</span></span>
-          <span className={cn('rounded-[5px] px-1.5 py-1 text-sm', settings.homeworkMode ? 'bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-primary' : 'bg-muted text-muted-foreground')}>{settings.homeworkMode ? 'Activo' : 'Pausado'}</span>
+          <span className={cn('rounded-[5px] px-1.5 py-1 text-sm', settings.homeworkMode ? 'bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-[color:var(--primary-ink)]' : 'bg-muted text-muted-foreground')}>{settings.homeworkMode ? 'Activo' : 'Pausado'}</span>
         </div>
         <div className="grid min-h-12.5 grid-cols-[42px_9px_1fr_auto] items-center gap-2.5">
           <span className="text-base tabular-nums text-muted-foreground">21:00</span>
           <span className={cn('h-2 w-2 rounded-[3px]', settings.bedtimeMode ? 'bg-chart-3' : 'bg-muted-foreground')} />
           <span className="flex flex-col gap-1"><strong className="text-base font-semibold">Hora de desconectar</strong><span className="text-sm text-muted-foreground">Descanso hasta las 07:00</span></span>
-          <span className={cn('rounded-[5px] px-1.5 py-1 text-sm', settings.bedtimeMode ? 'bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-primary' : 'bg-muted text-muted-foreground')}>{settings.bedtimeMode ? 'Programado' : 'Pausado'}</span>
+          <span className={cn('rounded-[5px] px-1.5 py-1 text-sm', settings.bedtimeMode ? 'bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-[color:var(--primary-ink)]' : 'bg-muted text-muted-foreground')}>{settings.bedtimeMode ? 'Programado' : 'Pausado'}</span>
         </div>
       </CardContent>
     </Card>
@@ -327,7 +309,7 @@ export function OverviewSection() {
 
       <OverviewStats selectedDevice={selectedDevice} settings={settings} devices={devices} storage={facts.storage} todayMinutes={facts.usage?.today_minutes} />
 
-      <div className="grid grid-cols-[minmax(0,1.43fr)_minmax(310px,0.9fr)] gap-[14px] max-[820px]:grid-cols-1">
+      <div className="grid grid-cols-[minmax(0,1.43fr)_minmax(310px,0.9fr)] gap-3 max-[820px]:grid-cols-1">
         <WeeklyUsagePanel selectedDevice={selectedDevice} usage={facts.usage} chart={chart} canOpenSettings={facts.canSend} onOpenSettings={() => void facts.openUsageSettings()} />
         <FamilyDevicesPanel
           devices={devices}
@@ -338,7 +320,7 @@ export function OverviewSection() {
         />
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1.14fr)_minmax(300px,0.86fr)] gap-[14px] max-[820px]:grid-cols-1">
+      <div className="grid grid-cols-[minmax(0,1.14fr)_minmax(300px,0.86fr)] gap-3 max-[820px]:grid-cols-1">
         <RoutinesPanel selectedDevice={selectedDevice} settings={settings} onNavigate={() => navigate(sectionDetails.time.path)} />
         <OverviewStoragePanel selectedDevice={selectedDevice} storage={facts.storage} onNavigate={() => navigate(sectionDetails.storage.path)} />
       </div>

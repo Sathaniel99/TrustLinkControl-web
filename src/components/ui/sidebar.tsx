@@ -207,6 +207,8 @@ function Sidebar({
 
   return (
     <div
+      role="complementary"
+      aria-label="Navegación del panel"
       className="group peer hidden text-sidebar-foreground md:block"
       data-state={state}
       data-collapsible={state === "collapsed" ? collapsible : ""}

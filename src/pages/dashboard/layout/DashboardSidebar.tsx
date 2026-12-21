@@ -30,8 +30,8 @@ const navigation: { id: DashboardSection; label: string; icon: ElementType }[] =
   { id: 'activity', label: 'Actividad reciente', icon: Activity },
 ];
 
-const sideLinkClass = 'flex min-h-[41px] w-full items-center gap-3 rounded-lg px-[10px] text-left text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground';
-const activeLinkClass = 'relative rounded-s-none !bg-[color-mix(in_srgb,var(--primary)_14%,transparent)] !font-semibold !text-[color:var(--primary)] hover:!bg-[color-mix(in_srgb,var(--primary)_20%,transparent)] hover:!text-[color:var(--primary)] before:absolute before:top-1/2 before:left-0 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-[color:var(--primary)]';
+const sideLinkClass = 'flex min-h-[41px] w-full items-center gap-3 rounded-sm px-[10px] text-left text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground';
+const activeLinkClass = 'relative rounded-s-none !bg-[color-mix(in_srgb,var(--primary)_14%,transparent)] !font-semibold !text-[color:var(--primary-ink)] hover:!bg-[color-mix(in_srgb,var(--primary)_20%,transparent)] hover:!text-[color:var(--primary-ink)] before:absolute before:top-1/2 before:left-0 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-[color:var(--primary)]';
 
 /** Coincidencia exacta para el resumen y por prefijo para el resto de secciones. */
 function isCurrentPath(pathname: string, path: string) {
@@ -107,7 +107,7 @@ export function DashboardSidebar({ deviceCount }: Props) {
           isDevices && activeLinkClass,
         )}
       >
-        <span className="grid h-[28px] w-[28px] shrink-0 place-items-center rounded-[8px] bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-[color:var(--primary)]"><Smartphone size={15} /></span>
+        <span className="grid h-7 w-7 shrink-0 place-items-center text-[color:var(--primary)]"><Smartphone size={16} /></span>
         <span className={cn('flex min-w-0 flex-1 flex-col gap-[3px] overflow-hidden', hideFlex)}>
           <span className="block truncate text-sm font-semibold text-foreground">{selectedDevice ? selectedDevice.name || selectedDevice.model || 'Dispositivo' : 'Sin dispositivo'}</span>
           <span className="flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap text-xs text-muted-foreground">
@@ -125,7 +125,7 @@ export function DashboardSidebar({ deviceCount }: Props) {
 
       <SidebarContent className="gap-0">
         <SidebarGroup className="px-0 pb-0">
-          <SidebarGroupLabel className={cn('mb-[10px] h-auto px-[10px] text-sm font-bold uppercase tracking-widest text-muted-foreground/75', hideText)}>Gestión familiar</SidebarGroupLabel>
+          <SidebarGroupLabel className={cn('mb-2 h-auto px-2 text-sm font-medium text-muted-foreground', hideText)}>Gestión familiar</SidebarGroupLabel>
           <SidebarMenu>
             {navigation.map(({ id, label, icon: Icon }) => {
               const active = isSectionActive(id);
@@ -180,7 +180,7 @@ export function DashboardSidebar({ deviceCount }: Props) {
             <Download size={17} strokeWidth={1.8} className="size-4 shrink-0 text-[color:var(--primary)]" />
           ) : (
             <>
-              <span className="grid h-[25px] w-[25px] shrink-0 place-items-center rounded-[7px] bg-[color-mix(in_srgb,var(--primary)_17%,var(--background))] text-[color:var(--primary)]"><Download size={16} /></span>
+              <span className="grid h-7 w-7 shrink-0 place-items-center text-[color:var(--primary)]"><Download size={17} /></span>
               <span className="flex flex-col gap-1">
                 <strong className="text-base font-semibold text-foreground">Descargar APK</strong>
                 <span className="text-sm leading-[1.45] text-muted-foreground">Instalar TrustLink Control</span>
