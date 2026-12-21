@@ -15,6 +15,19 @@ function isNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
+/** `pg` devuelve BIGSERIAL/COUNT como cadena y los INTEGER de flags como 0/1. */
+function isNumberLike(value: unknown): value is number | string {
+  return isNumber(value) || (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value)));
+}
+
+function isBooleanLike(value: unknown): value is boolean | number | string {
+  return value === true || value === false || value === 0 || value === 1 || value === '0' || value === '1';
+}
+
+function toBoolean(value: unknown): boolean {
+  return value === true || value === 1 || value === '1';
+}
+
 function isNullableString(value: unknown): value is string | null {
   return value === null || typeof value === 'string';
 }
@@ -26,8 +39,8 @@ export function isAdminUser(value: unknown): value is AdminUser {
     && typeof value.parent_id === 'string'
     && isNullableString(value.display_name)
     && (value.role === 'usuario' || value.role === 'admin')
-    && typeof value.is_pro === 'boolean'
-    && typeof value.is_active === 'boolean'
+    && isBooleanLike(value.is_pro)
+    && isBooleanLike(value.is_active)
     && typeof value.created_at === 'string'
     && isNullableString(value.last_login_at);
 }
@@ -54,7 +67,7 @@ export function isAdminSession(value: unknown): value is AdminSession {
 
 export function isAdminAuditEntry(value: unknown): value is AdminAuditEntry {
   if (!isRecord(value)) return false;
-  return isNumber(value.id)
+  return isNumberLike(value.id)
     && typeof value.admin_id === 'string'
     && typeof value.admin_email === 'string'
     && typeof value.action === 'string'
@@ -92,6 +105,17 @@ export const isValidSessionsResponse = (value: unknown): value is { sessions: Ad
 
 export const isAuditResponse = (value: unknown): value is { entries: AdminAuditEntry[] } =>
   isRecord(value) && isArrayOf(value.entries, isAdminAuditEntry);
+
+type UsersPayload = { users: AdminUser[]; total: number; limit: number; offset: number };
+
+/** Convierte los flags numéricos de PostgreSQL a los booleanos que espera la UI. */
+export function normalizeAdminUser(user: AdminUser): AdminUser {
+  return { ...user, is_pro: toBoolean(user.is_pro), is_active: toBoolean(user.is_active) };
+}
+
+export function normalizeUsersResponse(value: UsersPayload): UsersPayload {
+  return { ...value, users: value.users.map(normalizeAdminUser) };
+}
 
 export const isDbTableList = (value: unknown): value is { tables: DbTable[] } => {
   if (!isRecord(value) || !Array.isArray(value.tables)) return false;
@@ -151,5 +175,5 @@ export function isAdminConfig(value: unknown): value is AdminConfig {
 
 export function isAdminOverview(value: unknown): value is AdminOverview {
   if (!isRecord(value) || typeof value.status !== 'string' || !isRecord(value.counts)) return false;
-  return Object.values(value.counts).every(isNumber);
+  return Object.values(value.counts).every(isNumberLike);
 }

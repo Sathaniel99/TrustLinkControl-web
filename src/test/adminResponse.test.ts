@@ -9,6 +9,7 @@ import {
   isValidDevicesResponse,
   isValidSessionsResponse,
   isValidUsersResponse,
+  normalizeUsersResponse,
 } from '@/pages/admin/lib/adminResponse';
 import { shortRowid } from '@/pages/admin/lib/adminDatabase';
 import { ADMIN_ACCESS_REASON_LABELS } from '@/types/admin';
@@ -61,6 +62,36 @@ describe('validadores de respuestas admin', () => {
       limit: 50,
       offset: 0,
     })).toBe(true);
+  });
+
+  it('acepta los tipos que devuelve PostgreSQL (flags 0/1 y BIGSERIAL como texto)', () => {
+    const pgUser = {
+      id: 'u-1',
+      email: 'tutor@example.com',
+      parent_id: 'PRNT-1',
+      display_name: null,
+      role: 'usuario',
+      is_pro: 0,
+      is_active: 1,
+      created_at: '2026-01-01T00:00:00.000Z',
+      last_login_at: null,
+    };
+    const users = { users: [pgUser], total: 1, limit: 25, offset: 0 };
+    expect(isValidUsersResponse(users)).toBe(true);
+    expect(normalizeUsersResponse(users as never).users[0]).toMatchObject({ is_pro: false, is_active: true });
+
+    expect(isAuditResponse({ entries: [{
+      id: '42',
+      admin_id: 'u-2',
+      admin_email: 'admin@example.com',
+      action: 'user.patched',
+      target_type: 'user',
+      target_id: 'u-1',
+      created_at: '2026-01-01T00:00:00.000Z',
+      detail: {},
+    }] })).toBe(true);
+
+    expect(isAdminOverview({ ...overview, counts: { users: '3', admins: '1' } })).toBe(true);
   });
 
   it('muestra el id como cadena legible', () => {

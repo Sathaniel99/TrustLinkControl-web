@@ -9,7 +9,7 @@ import { formatDate } from '@/lib/format';
 import type { AdminUser } from '@/types/admin';
 import { useAuthStore } from '@/store/auth';
 import { API_ENDPOINTS } from '@/lib/endpoints';
-import { isValidUsersResponse } from '@/pages/admin/lib/adminResponse';
+import { isValidUsersResponse, normalizeAdminUser, normalizeUsersResponse } from '@/pages/admin/lib/adminResponse';
 
 type UsersResponse = { users: AdminUser[]; total: number; limit: number; offset: number };
 type Patch = Partial<Pick<AdminUser, 'role' | 'is_pro' | 'is_active'>>;
@@ -25,7 +25,11 @@ export default function AdminUsers() {
 
   const query = new URLSearchParams({ limit: String(LIMIT), offset: String(offset) });
   if (search) query.set('search', search);
-  const { data, setData, error, loading, reload } = useAdminResource<UsersResponse>(`${API_ENDPOINTS.admin.users}?${query}`, isValidUsersResponse);
+  const { data, setData, error, loading, reload } = useAdminResource<UsersResponse>(
+    `${API_ENDPOINTS.admin.users}?${query}`,
+    isValidUsersResponse,
+    normalizeUsersResponse
+  );
 
   const change = async (user: AdminUser, patch: Patch, confirmText: string) => {
     if (!window.confirm(confirmText)) return;
@@ -34,7 +38,7 @@ export default function AdminUsers() {
     try {
       const res = await api.patch<{ user: AdminUser }>(API_ENDPOINTS.admin.user(user.id), patch);
       setData((current) =>
-        current ? { ...current, users: current.users.map((u) => (u.id === user.id ? res.data.user : u)) } : current
+        current ? { ...current, users: current.users.map((u) => (u.id === user.id ? normalizeAdminUser(res.data.user) : u)) } : current
       );
     } catch (err) {
       setActionError(adminError(err));

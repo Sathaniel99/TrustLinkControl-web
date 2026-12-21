@@ -1412,15 +1412,17 @@ flowchart TD
 - `src/pages/admin/pages/AdminUsers.tsx` — `AdminUsers`, `change`.
 - `src/store/auth.ts` — `user.id` para bloquear la autoedición.
 - `src/hooks/useAdminResource.ts`.
+- `src/pages/admin/lib/adminResponse.ts` — `isValidUsersResponse`, `normalizeUsersResponse`, `normalizeAdminUser`.
 
 **Datos y estado:**
 - Filas en memoria; sin persistencia local.
+- PostgreSQL devuelve `is_pro`/`is_active` como `0|1`; `normalizeAdminUser` los convierte a booleanos antes de pintar la tabla.
 
 **Mensajes, endpoints o eventos:**
 - `GET /api/admin/users?limit&offset&search`.
 - `PATCH /api/admin/users/:id` con `{ is_pro }`, `{ is_active }` o `{ role }`.
 
-**Resultado:** cambios aplicados en SQLite y visibles al instante en la tabla.
+**Resultado:** cambios aplicados en PostgreSQL y visibles al instante en la tabla.
 
 **Errores y códigos:**
 | Caso | Respuesta | Efecto |
@@ -1432,7 +1434,7 @@ flowchart TD
 
 **Límites y casos borde:** el bloqueo surte efecto en la siguiente petición del usuario, aunque su token siga vigente. No hay edición de email, Parent ID ni contraseña desde aquí. La tabla no se auto-refresca.
 
-**Evidencia / pruebas:** lectura de `AdminUsers.tsx`; contraste con S-B10.
+**Evidencia / pruebas:** lectura de `AdminUsers.tsx`; `src/test/adminResponse.test.ts` (flags `0|1` de PostgreSQL); contraste con S-B10.
 
 ```mermaid
 sequenceDiagram
@@ -1626,7 +1628,7 @@ sequenceDiagram
 
 **Límites y casos borde:** la pantalla no pagina, filtra ni exporta; solo muestra las últimas 100 entradas. Los detalles dependen de lo que registre cada endpoint del servidor. No se puede borrar ni modificar la auditoría desde la web.
 
-**Evidencia / pruebas:** lectura de `AdminAudit.tsx`; contraste con S-B14 y S-S11.
+**Evidencia / pruebas:** lectura de `AdminAudit.tsx`; `src/test/adminResponse.test.ts` (id BIGSERIAL como texto); contraste con S-B14 y S-S11.
 
 ```mermaid
 flowchart TD
@@ -1747,7 +1749,7 @@ flowchart TD
 
 **Límites y casos borde:** la edición usa la PK `id` como `_rowid`, no `ctid`; manipular tablas del sistema o usuarios puede romper la sesión. La consola SQL es potente y peligrosa: la confirmación es solo una casilla, no un análisis semántico completo. La importación reemplaza todas las tablas expuestas y deja un snapshot descargable; la tabla de snapshots nunca se trunca ni se acepta en el volcado. La búsqueda de tabla es textual y depende del endpoint.
 
-**Evidencia / pruebas:** `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run test` (11 pruebas), `npm.cmd run build`; servidor `npm.cmd run typecheck`, `npm.cmd run build`, `npm.cmd run test:password`.
+**Evidencia / pruebas:** `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run test` (12 pruebas), `npm.cmd run build`; servidor `npm.cmd run typecheck`, `npm.cmd run build`, `npm.cmd run test:password`.
 
 ```mermaid
 sequenceDiagram

@@ -13,7 +13,8 @@ export function adminError(error: unknown): string {
 /** Carga un recurso de /api/admin y expone recarga manual y errores legibles. */
 export function useAdminResource<T>(
   url: string | null,
-  validate?: (data: unknown) => data is T
+  validate?: (data: unknown) => data is T,
+  normalize?: (data: T) => T
 ) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState('');
@@ -38,7 +39,7 @@ export function useAdminResource<T>(
           setError('El servidor devolvió datos con un formato inesperado.');
           return;
         }
-        setData(res.data);
+        setData(normalize ? normalize(res.data) : res.data);
       })
       .catch((err) => {
         if (alive) setError(err.response?.data?.error || err.message || 'No se pudo cargar la información');
@@ -49,7 +50,7 @@ export function useAdminResource<T>(
     return () => {
       alive = false;
     };
-  }, [url, tick, validate]);
+  }, [url, tick, validate, normalize]);
 
   return { data, setData, error, loading, reload };
 }

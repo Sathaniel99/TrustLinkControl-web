@@ -56,6 +56,7 @@
 | GET | `/api/admin/sessions?limit&offset&status` | Sesiones remotas. |
 | POST | `/api/admin/sessions/:id/end` | Cerrar sesión. |
 | GET | `/api/admin/audit?limit=100` | Auditoría. |
+> Nota: en PostgreSQL `is_pro`/`is_active` llegan como `0|1` y `admin_audit.id` (BIGSERIAL) como cadena; el panel valida ambos tipos y normaliza los flags a booleanos.
 | GET | `/api/admin/config` | Config visible. |
 | GET | `/api/admin/db/tables` | Tablas BD. |
 | GET | `/api/admin/db/table/:name?...` | Filas con `_rowid` = PK `id` (cadena). |

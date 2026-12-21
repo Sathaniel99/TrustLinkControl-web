@@ -80,7 +80,8 @@ export type AdminSession = {
 };
 
 export type AdminAuditEntry = {
-  id: number;
+  /** BIGSERIAL: `pg` lo entrega como cadena en algunos rangos. */
+  id: number | string;
   admin_id: string;
   admin_email: string;
   action: string;
