@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Circle, Mic, Play, Radio, Square } from 'lucide-react';
+import { CalendarClock, Circle, Download, Mic, Play, Radio, RefreshCw, Square, Trash2 } from 'lucide-react';
 import { PanelTitle } from '@/components/dashboard/ui';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyDescription } from '@/components/ui/empty';
+import { Input } from '@/components/ui/input';
 import { useGainedStream } from '@/hooks/useGainedStream';
 import { usePersistentState } from '@/hooks/usePersistentState';
 import { useRemoteStream } from '@/hooks/useRemoteStream';
@@ -12,8 +13,43 @@ import { cn } from '@/lib/utils';
 import { GainControl } from '@/pages/dashboard/components/shared/GainControl';
 import { PanelIntro } from '@/pages/dashboard/components/shared/PanelIntro';
 import { RecordingList } from '@/pages/dashboard/components/shared/RecordingList';
-import { padTime } from '@/pages/dashboard/lib/device-utils';
+import { downloadUrl, formatRecordDuration, padTime, recordFileName } from '@/pages/dashboard/lib/device-utils';
 import type { LocalRecording } from '@/pages/dashboard/types';
+import {
+  deviceCommands,
+  formatBytes,
+  formatTimestamp,
+  rangeUrl,
+  type DeviceAudioSchedule,
+  type DeviceRecording,
+} from '@/services/device/commands';
+import { deviceSocket } from '@/services/realtime/deviceSocket';
+import { useAuthStore } from '@/store/auth';
+
+const RECORDS_ROOT = '/storage/emulated/0/Android/media/com.androidaccessgame/records';
+const RECORD_NAME_RE = /^record-\d{2}_\d{2}_\d{4}_-_\d{2}_\d{2}_-_\d+h\d{2}m(_\d+)?\.m4a$/;
+const SCHEDULE_EVENTS = new Set([
+  'audio.schedule.started',
+  'audio.schedule.completed',
+  'audio.schedule.failed',
+]);
+const SCHEDULE_STATE_LABELS: Record<string, string> = {
+  scheduled: 'Programada',
+  recording: 'Grabando',
+  completed: 'Completada',
+  failed: 'Falló',
+  cancelled: 'Cancelada',
+};
+
+function localDateInput(date: Date) {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function localTimeInput(date: Date) {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 export function MicPanel({ deviceId, online }: { deviceId: string; online: boolean }) {
   const [liveOn, setLiveOn] = useState(false);
@@ -33,6 +69,24 @@ export function MicPanel({ deviceId, online }: { deviceId: string; online: boole
   const recordingsRef = useRef<LocalRecording[]>([]);
   const startRef = useRef(0);
   const liveStartRef = useRef(0);
+  const onlineRef = useRef(online);
+  onlineRef.current = online;
+  const token = useAuthStore((state) => state.token);
+  const [scheduleDate, setScheduleDate] = useState(() => localDateInput(new Date()));
+  const [scheduleStart, setScheduleStart] = useState(() => {
+    const d = new Date(Date.now() + 60_000);
+    return localTimeInput(d);
+  });
+  const [scheduleEnd, setScheduleEnd] = useState(() => {
+    const d = new Date(Date.now() + 2 * 3600_000);
+    return localTimeInput(d);
+  });
+  const [schedule, setSchedule] = useState<DeviceAudioSchedule | null>(null);
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
+  const [scheduleBusy, setScheduleBusy] = useState(false);
+  const [remoteRecordings, setRemoteRecordings] = useState<DeviceRecording[]>([]);
+  const [remoteError, setRemoteError] = useState<string | null>(null);
+  const [remoteLoading, setRemoteLoading] = useState(false);
 
   useEffect(() => {
     if (liveOn && online) void startLive();
@@ -102,6 +156,128 @@ export function MicPanel({ deviceId, online }: { deviceId: string; online: boole
     for (const item of recordingsRef.current) URL.revokeObjectURL(item.url);
   }, []);
 
+  const refreshSchedule = useCallback(async () => {
+    if (!onlineRef.current) return;
+    try {
+      const res = await deviceCommands.audioScheduleStatus(deviceId);
+      if (!onlineRef.current) return;
+      setSchedule(res.schedule ?? null);
+    } catch (err) {
+      if (onlineRef.current) setScheduleError(err instanceof Error ? err.message : String(err));
+    }
+  }, [deviceId]);
+
+  const refreshRemote = useCallback(async () => {
+    if (!onlineRef.current) return;
+    setRemoteLoading(true);
+    try {
+      let items: DeviceRecording[] = [];
+      try {
+        const res = await deviceCommands.audioRecordingsList(deviceId);
+        items = (res.recordings ?? []).filter((entry) => RECORD_NAME_RE.test(entry.name));
+      } catch {
+        // Variantes con almacenamiento interno concedido: listar la carpeta directamente.
+        const status = await deviceCommands.internalStatus(deviceId);
+        if (!status.access) throw new Error('Sin acceso a la carpeta de grabaciones del teléfono');
+        const listed = await deviceCommands.internalList(deviceId, RECORDS_ROOT);
+        items = (listed.files ?? [])
+          .filter((entry) => !entry.is_directory && RECORD_NAME_RE.test(entry.name))
+          .map((entry) => ({
+            name: entry.name,
+            path: entry.path || `${RECORDS_ROOT}/${entry.name}`,
+            size: entry.size,
+            modified_at: entry.modified,
+            created_at: entry.modified,
+          }));
+      }
+      if (!onlineRef.current) return;
+      setRemoteRecordings(items.sort((a, b) => (b.created_at ?? b.modified_at ?? 0) - (a.created_at ?? a.modified_at ?? 0)));
+      setRemoteError(null);
+    } catch (err) {
+      if (onlineRef.current) setRemoteError(err instanceof Error ? err.message : String(err));
+    } finally {
+      if (onlineRef.current) setRemoteLoading(false);
+    }
+  }, [deviceId]);
+
+  useEffect(() => {
+    if (!online) {
+      setSchedule(null);
+      setRemoteRecordings([]);
+      return;
+    }
+    void refreshSchedule();
+    void refreshRemote();
+  }, [online, refreshSchedule, refreshRemote]);
+
+  useEffect(() => deviceSocket.onConnection((connected) => {
+    if (connected) {
+      void refreshSchedule();
+      void refreshRemote();
+    }
+  }), [refreshSchedule, refreshRemote]);
+
+  useEffect(() => deviceSocket.on((msg) => {
+    if (msg.device_id !== deviceId || !SCHEDULE_EVENTS.has(msg.event || '')) return;
+    void refreshSchedule();
+    void refreshRemote();
+  }), [deviceId, refreshSchedule, refreshRemote]);
+
+  const saveSchedule = async () => {
+    if (!scheduleDate || !scheduleStart || !scheduleEnd) {
+      setScheduleError('Completa la fecha, la hora de inicio y la hora de fin');
+      return;
+    }
+    if (scheduleEnd <= scheduleStart) {
+      setScheduleError('El fin debe ser posterior al inicio, dentro del mismo día (máx. 12 h)');
+      return;
+    }
+    setScheduleBusy(true);
+    try {
+      const res = await deviceCommands.audioScheduleSet(deviceId, {
+        date: scheduleDate,
+        start_hhmm: scheduleStart,
+        end_hhmm: scheduleEnd,
+      });
+      setSchedule(res.schedule ?? null);
+      setScheduleError(null);
+    } catch (err) {
+      setScheduleError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setScheduleBusy(false);
+    }
+  };
+
+  const clearSchedule = async () => {
+    setScheduleBusy(true);
+    try {
+      const res = await deviceCommands.audioScheduleClear(deviceId);
+      setSchedule(res.schedule ?? null);
+      setScheduleError(null);
+    } catch (err) {
+      setScheduleError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setScheduleBusy(false);
+    }
+  };
+
+  const downloadRemote = (item: DeviceRecording) => {
+    const href = rangeUrl(deviceId, token, item.path
+      ? { path: item.path, name: item.name, size: item.size }
+      : { source: 'recordings', name: item.name, size: item.size });
+    downloadUrl(href, item.name, true);
+  };
+
+  const deleteRemote = async (item: DeviceRecording) => {
+    try {
+      await deviceCommands.audioRecordingsDelete(deviceId, item.name);
+      setRemoteRecordings((current) => current.filter((entry) => entry.name !== item.name));
+      setRemoteError(null);
+    } catch (err) {
+      setRemoteError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   const deleteRecording = useCallback((id: string) => {
     setRecordings((current) => {
       const item = current.find((entry) => entry.id === id);
@@ -132,14 +308,18 @@ export function MicPanel({ deviceId, online }: { deviceId: string; online: boole
       recorder.onstop = () => {
         const blob = new Blob(chunks, { type: mime });
         if (!blob.size) return;
-        setRecordings((current) => [...current, {
-          id: `${startedAt}-${Math.random().toString(36).slice(2, 8)}`,
-          url: URL.createObjectURL(blob),
-          name: `microfono-${new Date(startedAt).toISOString().replace(/[:.]/g, '-')}.mp3`,
-          size: blob.size,
-          seconds: (Date.now() - startedAt) / 1000,
-          at: startedAt,
-        }]);
+        const seconds = (Date.now() - startedAt) / 1000;
+        setRecordings((current) => {
+          const name = recordFileName(startedAt, seconds, recorder.mimeType, current.map((item) => item.name));
+          return [...current, {
+            id: `${startedAt}-${Math.random().toString(36).slice(2, 8)}`,
+            url: URL.createObjectURL(blob),
+            name,
+            size: blob.size,
+            seconds,
+            at: startedAt,
+          }];
+        });
       };
       recorder.start();
       recorderRef.current = recorder;
@@ -154,7 +334,47 @@ export function MicPanel({ deviceId, online }: { deviceId: string; online: boole
 
   return (
     <div className="flex flex-col gap-4">
-      <PanelIntro title="Micrófono remoto" description="Audio continuo del teléfono por WebRTC. Cada grabación se guarda por separado en una lista local: puedes descargarla o borrarla; al recargar la página desaparece." />
+      <PanelIntro title="Micrófono remoto" description="Audio continuo del teléfono por WebRTC, grabaciones locales del navegador y grabación programada one-shot en el teléfono (funciona sin conexión)." />
+      <div className="rounded-[10px] border border-border bg-muted/20 p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <CalendarClock size={16} className="text-[color:var(--primary)]" />
+          <PanelTitle>Grabación programada (una sola vez)</PanelTitle>
+          {schedule?.state && schedule.state !== 'idle' && (
+            <Badge variant={schedule.state === 'recording' ? 'destructive' : schedule.state === 'failed' ? 'destructive' : 'outline'}>
+              {SCHEDULE_STATE_LABELS[schedule.state] || schedule.state}
+            </Badge>
+          )}
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Se ejecuta una sola vez en la fecha y franja indicadas; sigue funcionando sin conexión y no se repite.
+          Calidad: AAC 192 kbps, 44,1 kHz, estéreo. Notificación FGS e indicador de privacidad obligatorios.
+        </p>
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            Fecha
+            <Input type="date" value={scheduleDate} onChange={(e) => setScheduleDate(e.target.value)} disabled={!online || scheduleBusy} className="h-9 w-[148px] text-sm" />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            Inicio
+            <Input type="time" value={scheduleStart} onChange={(e) => setScheduleStart(e.target.value)} disabled={!online || scheduleBusy} className="h-9 w-[104px] text-sm" />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            Fin
+            <Input type="time" value={scheduleEnd} onChange={(e) => setScheduleEnd(e.target.value)} disabled={!online || scheduleBusy} className="h-9 w-[104px] text-sm" />
+          </label>
+          <Button size="sm" onClick={() => void saveSchedule()} disabled={!online || scheduleBusy}><CalendarClock size={15} /> Guardar</Button>
+          {(schedule?.state === 'scheduled' || schedule?.state === 'recording') && (
+            <Button variant="outline" size="sm" onClick={() => void clearSchedule()} disabled={!online || scheduleBusy}><Square size={15} /> Cancelar</Button>
+          )}
+        </div>
+        {schedule?.date && schedule?.start_hhmm && schedule?.end_hhmm && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Programada: {schedule.date} de {schedule.start_hhmm} a {schedule.end_hhmm}
+            {schedule.last_file_name ? ` · Último archivo: ${schedule.last_file_name}` : ''}
+          </p>
+        )}
+        {scheduleError && <p className="mt-2 text-sm text-destructive">{scheduleError}</p>}
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         {liveOn
           ? <Button variant="outline" size="sm" onClick={() => { setLiveOn(false); setLiveSeconds(0); stopRecording(); }}><Square size={15} /> Detener micrófono</Button>
@@ -189,6 +409,32 @@ export function MicPanel({ deviceId, online }: { deviceId: string; online: boole
         <Empty className="min-h-[150px] rounded-none border-0 p-6 text-base"><EmptyDescription>{online ? 'Pulsa «Iniciar micrófono» para escuchar el teléfono' : 'Sin conexión con el dispositivo'}</EmptyDescription></Empty>
       )}
       <RecordingList items={recordings} onDelete={deleteRecording} icon={Mic} label="Grabaciones locales" />
+      <div className="rounded-[10px] border border-border bg-muted/20 p-2">
+        <div className="mb-2 flex flex-wrap items-center gap-2 px-1 text-sm font-semibold text-foreground">
+          <Mic size={15} className="text-[color:var(--primary)]" /> Grabaciones en el teléfono ({remoteRecordings.length})
+          <span className="ml-auto text-xs font-normal text-muted-foreground">Se borran a los 30 días o al desvincular</span>
+          <Button variant="ghost" size="sm" onClick={() => void refreshRemote()} disabled={!online || remoteLoading} aria-label="Actualizar grabaciones del teléfono"><RefreshCw size={14} /></Button>
+        </div>
+        {remoteError && <p className="px-1 pb-2 text-sm text-destructive">{remoteError}</p>}
+        {!remoteRecordings.length && !remoteLoading && !remoteError && (
+          <p className="px-1 text-sm text-muted-foreground">Sin grabaciones en {RECORDS_ROOT}</p>
+        )}
+        {!!remoteRecordings.length && (
+          <ul className="flex max-h-[260px] flex-col gap-1 overflow-y-auto">
+            {remoteRecordings.map((item) => (
+              <li key={item.name} className="flex items-center gap-2 rounded-md border border-border bg-card px-2 py-1.5 text-sm">
+                <Mic size={15} className="shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate" title={`${item.path} · ${formatTimestamp(item.created_at ?? item.modified_at ?? 0)}`}>{item.name}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {formatBytes(item.size)} · {item.duration_label || formatRecordDuration(item.size / (192_000 / 8))}
+                </span>
+                <button type="button" aria-label={`Descargar ${item.name}`} title="Descargar" onClick={() => downloadRemote(item)} className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"><Download size={14} /></button>
+                <button type="button" aria-label={`Eliminar ${item.name}`} title="Eliminar" onClick={() => void deleteRemote(item)} className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 size={14} /></button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

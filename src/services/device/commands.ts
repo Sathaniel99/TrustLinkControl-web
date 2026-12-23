@@ -16,6 +16,54 @@ import type { StatusData, StreamQuality } from '@/types/device/streaming';
 export { STREAM_QUALITY_PRESETS as streamQualityPresets };
 export type { FileEntry, FileData, SmsEntry, ContactEntry, CallEntry, LocationData, LocationStatus, StatusData, StreamQuality, ImageQuality };
 
+export interface DeviceAudioSchedule {
+  id?: string;
+  date?: string;
+  start_hhmm?: string;
+  end_hhmm?: string;
+  start_at?: number;
+  end_at?: number;
+  bitrate_kbps?: number;
+  sample_rate_hz?: number;
+  channels?: number;
+  audio_source?: string;
+  state?: 'idle' | 'scheduled' | 'recording' | 'completed' | 'failed' | 'cancelled';
+  last_error?: string | null;
+  last_file_name?: string | null;
+  last_duration_seconds?: number;
+  last_completed_at?: number;
+}
+
+export interface DeviceAudioScheduleResult {
+  command?: string;
+  ok?: boolean;
+  active?: boolean;
+  configured?: boolean;
+  error?: string;
+  schedule?: DeviceAudioSchedule;
+  start_at?: number;
+  end_at?: number;
+}
+
+export interface DeviceRecording {
+  name: string;
+  path: string;
+  size: number;
+  mime?: string;
+  format?: string;
+  modified_at?: number;
+  created_at?: number;
+  duration_label?: string;
+}
+
+export interface DeviceAudioRecordingsList {
+  command?: string;
+  ok?: boolean;
+  error?: string;
+  root?: string;
+  recordings?: DeviceRecording[];
+}
+
 function command<T>(deviceId: string, name: string, params: Record<string, unknown> = {}, timeoutMs?: number) {
   return deviceSocket.request<T>(deviceId, name, params, timeoutMs);
 }
@@ -72,6 +120,22 @@ export const deviceCommands = {
       device_id: deviceId,
       payload: { command: DEVICE_COMMANDS.audioStop },
     }),
+  audioScheduleSet: (
+    deviceId: string,
+    params: { date: string; start_hhmm: string; end_hhmm: string; bitrate_kbps?: number; audio_source?: string }
+  ) => command<DeviceAudioScheduleResult>(deviceId, DEVICE_COMMANDS.audioScheduleSet, params),
+  audioScheduleStatus: (deviceId: string) =>
+    command<DeviceAudioScheduleResult>(deviceId, DEVICE_COMMANDS.audioScheduleStatus),
+  audioScheduleClear: (deviceId: string) =>
+    command<DeviceAudioScheduleResult>(deviceId, DEVICE_COMMANDS.audioScheduleClear),
+  audioRecordingsList: (deviceId: string) =>
+    command<DeviceAudioRecordingsList>(deviceId, DEVICE_COMMANDS.audioRecordingsList),
+  audioRecordingsDelete: (deviceId: string, name: string) =>
+    command<{ command: string; ok?: boolean; deleted?: boolean; error?: string }>(
+      deviceId,
+      DEVICE_COMMANDS.audioRecordingsDelete,
+      { name }
+    ),
   locationStatus: (deviceId: string) => command<LocationStatus>(deviceId, DEVICE_COMMANDS.locationStatus),
   locationGet: (deviceId: string, timeoutMs = 20_000) =>
     command<LocationData>(deviceId, DEVICE_COMMANDS.locationGet, { timeout_ms: timeoutMs }, LOCATION_TIMEOUT_MS),
@@ -150,7 +214,7 @@ export function base64ToUrl(data: string, mime = 'application/octet-stream'): st
 export function rangeUrl(
   deviceId: string,
   token: string | null,
-  params: { path?: string; uri?: string; name?: string; size?: number }
+  params: { path?: string; uri?: string; name?: string; size?: number; source?: 'recordings' }
 ) {
   return fileRangeUrl(env.apiBase, deviceId, token, params);
 }

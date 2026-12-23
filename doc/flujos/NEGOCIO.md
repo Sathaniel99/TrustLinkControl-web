@@ -1,6 +1,6 @@
 # Flujos de negocio del panel web
 
-> **Última verificación:** 2026-12-21
+> **Última verificación:** 2026-12-23
 > Plantilla: estado, objetivo, actores, precondiciones, disparador, pasos, código,
 > datos, mensajes, resultado, errores, límites, evidencia y diagrama.
 > Leyenda de estados en [`doc/README.md`](../README.md#leyenda-de-estados).
@@ -30,7 +30,8 @@
 - `src/pages/landing/LandingPage.tsx` — `LandingPage`, `handleSubmit`, `benefits`, `steps`.
 - `src/pages/landing/components/AuthDialogs.tsx` — diálogos de login/registro embebidos.
 - `src/components/dashboard/dahsboard-usermenu.tsx` — `DashboardUserMenu` cuando `isAuthed()`.
-- `src/store/theme.ts` — `useThemeStore`, `toggleTheme`.
+- `src/components/theme-toggle.tsx` — `ThemeToggle` (alternador compartido, variante `pill` en landing).
+- `src/store/theme.ts` — `useThemeStore`, `toggleTheme`, `setTheme`.
 
 **Datos y estado:**
 - `localStorage.trustlink-theme` (tema).
@@ -50,7 +51,7 @@
 
 **Límites y casos borde:** el formulario de contacto **no** crea un lead ni envía correo, y su confirmación lo dice explícitamente; la landing no ofrece descarga directa de la APK (solo el panel admin, W-B30). Los CTA cambian según `isAuthed()` en el momento del render.
 
-**Evidencia / pruebas:** lectura de `LandingPage.tsx` y `AuthDialogs.tsx`; prueba de humo `src/test/smoke.test.ts`.
+**Evidencia / pruebas:** lectura de `LandingPage.tsx` y `AuthDialogs.tsx`; prueba de humo `src/test/smoke.test.ts`. El alternador de tema usa `ThemeToggle` (`variant="pill"`, con `TextMorph` en la etiqueta) controlado por `useThemeStore`; la tarjeta del hero es un esquema ilustrativo marcado como ejemplo, sin datos ni métricas inventadas. La paleta light de `.landing-page` y `src/styles/light-theme.css` separa fondo, cards y borde (2026-12-22).
 
 ```mermaid
 flowchart TD
@@ -737,9 +738,9 @@ sequenceDiagram
 ## W-B12 — Micrófono: escucha y grabación local
 
 **Estado:** Implementado
-**Objetivo:** escuchar el micrófono del teléfono en vivo y grabar audio en el navegador.
+**Objetivo:** escuchar el micrófono del teléfono en vivo, grabar audio en el navegador y programar/listar/descargar grabaciones locales one-shot en el teléfono.
 **Actores:** tutor o administrador con acceso.
-**Precondiciones:** dispositivo online; permiso de micrófono en la APK.
+**Precondiciones:** dispositivo online para configurar y descargar; `RECORD_AUDIO` en la APK (y `SCHEDULE_EXACT_ALARM`/exclusión de batería para alarmas exactas).
 
 **Disparador:** ventana `mic` del escritorio.
 
@@ -747,22 +748,28 @@ sequenceDiagram
 1. Activar «Escucha en vivo» inicia `useRemoteStream(deviceId, { source:'mic' })`.
 2. El track de audio se reproduce en un `<audio>` y alimenta un medidor de nivel con `AnalyserNode`.
 3. La ganancia se ajusta con `useGainedStream` (Web Audio) y se persiste en `trustlink.ui.mic.gain`.
-4. «Grabar» usa `MediaRecorder` sobre el track recibido; el resultado queda como `blob:` local con duración y tamaño.
-5. Las grabaciones se pueden descargar o eliminar de la lista; no se envían al servidor.
+4. «Grabar» usa `MediaRecorder` sobre el track recibido; el resultado queda como `blob:` local con duración y tamaño y nombre `record-DD_MM_YYYY_-_HH_MM_-_XhYm.<ext>` (extensión derivada del MIME, colisiones `_2`).
+5. Las grabaciones del navegador se pueden descargar o eliminar de la lista; no se envían al servidor.
 6. Desactivar la escucha o desconectar el dispositivo detiene el stream.
+7. El bloque «Grabación programada (una sola vez)» envía `audio.schedule.set` con `date`, `start_hhmm`, `end_hhmm`; muestra el estado (`scheduled`/`recording`/`completed`/`failed`/`cancelled`), cancela con `audio.schedule.clear` y avisa de que la captura funciona offline, no se repite y usa AAC 192 kbps / 44,1 kHz estéreo con notificación FGS obligatoria.
+8. El bloque «Grabaciones en el teléfono» carga `audio.recordings.list` (con respaldo `internal.status` + `internal.list` sobre `Android/media/com.androidaccessgame/records`), filtra `record-*.m4a`, descarga por `rangeUrl` (`/api/devices/:id/files/range`, o `source=recordings` sin ruta) y elimina con `audio.recordings.delete`. Se refresca al abrir, al reconectar y al recibir `audio.schedule.started/completed/failed`. Indica retención de 30 días o borrado al desvincular.
 
 **Interno (código):**
-- `src/pages/dashboard/components/device/mic/MicPanel.tsx` — `MicPanel`, `startLive`, `stopLive`, `stopRecording`.
+- `src/pages/dashboard/components/device/mic/MicPanel.tsx` — `MicPanel`, `startLive`, `stopLive`, `stopRecording`, `saveSchedule`, `clearSchedule`, `refreshSchedule`, `refreshRemote`, `downloadRemote`, `deleteRemote`.
+- `src/pages/dashboard/lib/device-utils.ts` — `recordFileName`, `formatRecordDuration`, `recordFileExtension`, `downloadUrl`.
+- `src/services/device/commands.ts`, `src/lib/endpoints.ts` — `DEVICE_COMMANDS` y wrappers `audioSchedule*`/`audioRecordings*`.
 - `src/hooks/useRemoteStream.ts` — `source:'mic'`.
 - `src/pages/dashboard/hooks/useGainedStream.ts` — ganancia y desbloqueo de audio.
 
 **Datos y estado:**
 - `trustlink.ui.mic.gain`.
 - Grabaciones en memoria (`LocalRecording[]`); `blob:` revocados al desmontar.
+- Estado de programación y lista de grabaciones del teléfono en memoria del panel; se recargan al abrir/reconectar/evento.
 
 **Mensajes, endpoints o eventos:**
-- Comandos: `stream.start` (`source:'mic'`), `stream.stop`, `stream.candidate`.
-- WS: `webrtc`, `webrtc-ice`, `stream.failed`.
+- Comandos: `stream.start` (`source:'mic'`), `stream.stop`, `stream.candidate`, `audio.schedule.set/status/clear`, `audio.recordings.list/delete` (y `internal.status/list` como respaldo).
+- HTTP: `GET /api/devices/:id/files/range?path=...` o `?source=recordings&name=...`.
+- WS: `webrtc`, `webrtc-ice`, `stream.failed`, `audio.schedule.started/completed/failed`.
 
 **Resultado:** audio en vivo y grabaciones locales descargables.
 
@@ -774,9 +781,9 @@ sequenceDiagram
 | Permiso denegado | `stream.failed` | Mensaje; se detiene |
 | Autoplay bloqueado | `play()` rechazado | El usuario pulsa para desbloquear |
 
-**Límites y casos borde:** no se envía `audio.record` desde este panel; la grabación es del flujo WebRTC en el navegador, no del almacenamiento del teléfono. Si el stream se corta, la grabación termina. El medidor y la ganancia son locales.
+**Límites y casos borde:** no se envía `audio.record` desde este panel; la escucha en vivo y su grabación son del flujo WebRTC en el navegador. Si el stream se corta, esa grabación termina. El medidor y la ganancia son locales. La grabación programada se ejecuta en el teléfono (A-B25/A-S20), por lo que la configuración y la descarga requieren conexión, pero la captura no. Doze/OEM puede retrasar alarmas (F-16).
 
-**Evidencia / pruebas:** lectura de `MicPanel.tsx` y `useRemoteStream.ts`; contraste con A-B11/A-B13.
+**Evidencia / pruebas:** lectura de `MicPanel.tsx`, `useRemoteStream.ts` y `src/test/recordFileName.test.ts`; contraste con A-B11/A-B13/A-B25 y S-S20.
 
 ```mermaid
 flowchart TD
@@ -1784,13 +1791,16 @@ sequenceDiagram
 **Pasos:**
 1. Al cargar, `storage-migration.ts` copia claves `airdroid*` a `trustlink*` si la nueva no existe.
 2. `index.html` aplica un tema inicial desde el script en línea y `initTheme()` sincroniza el DOM antes del primer render.
-3. `useThemeStore` lee `trustlink-theme` (o `airdroid-theme`) y por defecto usa `dark`; `toggleTheme` alterna y persiste.
+3. `useThemeStore` lee `trustlink-theme` (o `airdroid-theme`) y por defecto usa `dark`; `setTheme`/`toggleTheme` alternan y persisten. `ThemeToggle` se usa **controlado** (`value={theme}`, `onValueChange` → `setTheme` solo para `light`/`dark`), de modo que el store sigue siendo la única fuente de verdad y el componente no escribe `localStorage` ni manipula la clase de `<html>` por su cuenta.
 4. `usePersistentState` guarda los selects de los paneles en claves `trustlink.ui.*` y lee el equivalente `airdroid.*` si aún no migró.
 5. La geometría y los favoritos del escritorio se guardan por dispositivo (`trustlink-desktop-{id}`, `trustlink-desktop-favorites-{id}`); el menú lateral usa `trustlink-sidebar-collapsed`.
 6. Si `localStorage` falla, la app sigue funcionando en memoria.
 
 **Interno (código):**
 - `src/store/theme.ts` — `useThemeStore`, `applyTheme`, `initTheme`.
+- `src/components/theme-toggle.tsx` — `ThemeToggle` (variantes `icon`, `pill`, `segmented`; controlado por `useThemeStore`).
+- `src/components/text-morph.tsx` — `TextMorph` (etiqueta animada del `pill`, respeta `prefers-reduced-motion`).
+- `src/components/ui/panel-styles.ts` — escala compartida de tarjetas y `adminCardGradientClass`.
 - `src/lib/storage-migration.ts` — `migrateLegacyStorage`.
 - `src/hooks/usePersistentState.ts` — lectura con clave heredada y escritura.
 - `src/pages/dashboard/components/device/DeviceDesktop.tsx` — geometría/favoritos.
@@ -1815,7 +1825,7 @@ sequenceDiagram
 
 **Límites y casos borde:** las preferencias son **por navegador y equipo**, no por cuenta: no se sincronizan entre dispositivos. Limpiar el almacenamiento las restablece. El tema inicial puede parpadear si el script de `index.html` y el store discrepan; el script mitiga el destello. La migración solo ocurre al importar el módulo, no en caliente.
 
-**Evidencia / pruebas:** lectura de `theme.ts`, `storage-migration.ts` y `usePersistentState.ts`; comprobación en navegador. `src/index.css` aplica un anillo `:focus-visible` global y `prefers-reduced-motion`; los tokens `--primary-ink` mantienen el texto AA sobre fondos teñidos del panel y la landing. `axe` reporta 0 violaciones en claro y oscuro (2026-12-21).
+**Evidencia / pruebas:** lectura de `theme.ts`, `storage-migration.ts` y `usePersistentState.ts`; comprobación en navegador. `src/index.css` aplica un anillo `:focus-visible` global y `prefers-reduced-motion`; los tokens `--primary-ink` mantienen el texto AA sobre fondos teñidos del panel y la landing. La paleta light separa capas (`--background`, `--card`, `--border`, `--sidebar` y sombra de `[data-slot='card']` en `src/styles/light-theme.css`) y `panel-styles.ts` unifica la escala de dashboard/admin con gradiente sutil en las cards de admin. `axe` reporta 0 violaciones en claro y oscuro (2026-12-21); `ThemeToggle` + `TextMorph` integrados y verificados con typecheck/lint/test/build (2026-12-22).
 
 ```mermaid
 flowchart TD

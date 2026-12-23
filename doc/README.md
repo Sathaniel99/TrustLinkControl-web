@@ -1,6 +1,6 @@
 # TrustLinkControl-web — Documentación canónica
 
-> **Última verificación:** 2026-12-21
+> **Última verificación:** 2026-12-23
 > **Fuente de verdad:** el código de `src/` en esta carpeta. Si este documento y el
 > código discrepan, el código gana y hay que corregir el documento en el mismo cambio.
 
@@ -58,7 +58,7 @@ Apps hermanas:
 | Comando remoto | S-B06, S-S06, S-S07 | A-S07 | W-S06, W-S07 |
 | Archivos y Range | S-S10 | A-B07, A-B08, A-S08, A-S09 | W-B09, W-S10 |
 | Cámara | S-S07 | A-B09, A-B10, A-S11 | W-B10, W-S09 |
-| Micrófono | S-S07 | A-B11, A-B13 | W-B12 |
+| Micrófono | S-S07, S-S20 | A-B11, A-B13, A-B25, A-S20 | W-B12 |
 | Pantalla | S-S07 | A-B12 | W-B11 |
 | SMS | S-S07 | A-B14 | W-B13 |
 | Llamadas/contactos | S-S07 | A-B15 | W-B14 |

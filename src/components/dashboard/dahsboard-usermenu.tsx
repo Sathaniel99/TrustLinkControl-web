@@ -50,7 +50,7 @@ export function DashboardUserMenu() {
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/15 text-sm font-semibold text-foreground">
                     {initials.toUpperCase()}
                 </span>
-                <span className="hidden max-w-35 truncate sm:inline">{user?.display_name || user?.email}</span>
+                <span className="hidden max-w-35 truncate min-[1121px]:inline">{user?.display_name || user?.email}</span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" sideOffset={8} className="min-w-52">
                 <DropdownMenuGroup>

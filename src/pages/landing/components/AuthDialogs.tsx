@@ -13,7 +13,7 @@ export function AuthDialogs({ loginOpen, registerOpen, onLoginOpenChange, onRegi
   return (
     <>
       <Dialog open={loginOpen} onOpenChange={onLoginOpenChange}>
-        <DialogContent className="max-w-[440px] rounded-2xl border-border bg-card p-6 text-foreground">
+        <DialogContent className="max-w-110 rounded-2xl border-border bg-card p-6 text-foreground">
           <DialogHeader>
             <DialogTitle className="text-2xl font-semibold tracking-tight">Iniciar sesión</DialogTitle>
             <DialogDescription>Accede a tu cuenta maestra para gestionar tu familia digital.</DialogDescription>
@@ -29,7 +29,7 @@ export function AuthDialogs({ loginOpen, registerOpen, onLoginOpenChange, onRegi
       </Dialog>
 
       <Dialog open={registerOpen} onOpenChange={onRegisterOpenChange}>
-        <DialogContent className="max-w-[440px] rounded-2xl border-border bg-card p-6 text-foreground">
+        <DialogContent className="max-w-110 rounded-2xl border-border bg-card p-6 text-foreground">
           <DialogHeader>
             <DialogTitle className="text-2xl font-semibold tracking-tight">Crear cuenta</DialogTitle>
             <DialogDescription>Genera tu cuenta maestra y empieza a cuidar tu entorno digital.</DialogDescription>

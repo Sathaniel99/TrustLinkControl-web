@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Bell, Moon, Sun, X } from 'lucide-react';
+import { Bell, X } from 'lucide-react';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import api from '@/services/http/client';
 import { API_ENDPOINTS, getAdminAccessSessionIdFromLocation } from '@/lib/endpoints';
@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { deviceSocket } from '@/services/realtime/deviceSocket';
 import { useDeviceStore, type Device } from '@/store/devices';
 import { useFamilyStore } from '@/store/family';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { useThemeStore } from '@/store/theme';
 import { DeviceSelector } from '@/components/dashboard/DeviceSelector';
 import { routeToSection, sectionDetails } from '@/components/dashboard/dashboard-types';
@@ -35,11 +36,12 @@ export default function DashboardLayout() {
   const [pairingOpen, setPairingOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const { devices, setDevices } = useDeviceStore();
+  const theme = useThemeStore((state) => state.theme);
+  const setTheme = useThemeStore((state) => state.setTheme);
   const ensureDeviceData = useFamilyStore((state) => state.ensureDeviceData);
   const requestsByDevice = useFamilyStore((state) => state.requestsByDevice);
   const resolveRequest = useFamilyStore((state) => state.resolveRequest);
-  const theme = useThemeStore((state) => state.theme);
-  const toggleTheme = useThemeStore((state) => state.toggleTheme);
+
   const location = useLocation();
   const navigate = useNavigate();
   const params = useParams<{ id?: string }>();
@@ -146,18 +148,17 @@ export default function DashboardLayout() {
                 <small className="truncate text-base text-muted-foreground max-[560px]:text-sm">{details.subtitle}</small>
               </div>
 
-              <div className="flex shrink-0 items-center gap-[14px] max-[560px]:gap-[5px]">
+              <div className="flex shrink-0 items-center gap-[14px] max-[1120px]:gap-2 max-[560px]:gap-[5px]">
                 <DeviceSelector className="max-[560px]:max-w-[140px]" navigateOnChange />
 
-                <button
-                  type="button"
-                  aria-label={theme === 'dark' ? 'Usar tema claro' : 'Usar tema oscuro'}
-                  title={theme === 'dark' ? 'Usar tema claro' : 'Usar tema oscuro'}
-                  onClick={toggleTheme}
-                  className="grid h-[34px] w-[34px] place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                >
-                  {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-                </button>
+                <ThemeToggle
+                  variant="icon"
+                  iconSize={18}
+                  value={theme}
+                  onValueChange={(next) => {
+                    if (next !== 'system') setTheme(next);
+                  }}
+                />
 
                 <div className="relative">
                   <button

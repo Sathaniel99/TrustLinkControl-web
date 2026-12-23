@@ -1,6 +1,7 @@
-import { Activity, ArrowLeft, Database, Download, FileClock, LayoutDashboard, LogOut, MonitorSmartphone, Moon, ShieldCheck, SlidersHorizontal, Sun, Users } from 'lucide-react';
+import { Activity, ArrowLeft, Database, Download, FileClock, LayoutDashboard, LogOut, MonitorSmartphone, ShieldCheck, SlidersHorizontal, Users } from 'lucide-react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
@@ -20,7 +21,8 @@ const tabs = [
 export default function AdminLayout() {
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
-  const { theme, toggleTheme } = useThemeStore();
+  const theme = useThemeStore((state) => state.theme);
+  const setTheme = useThemeStore((state) => state.setTheme);
   const initial = (user?.display_name || user?.email || 'A').slice(0, 1).toUpperCase();
 
   return (
@@ -41,15 +43,13 @@ export default function AdminLayout() {
           </div>
 
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Usar tema claro' : 'Usar tema oscuro'}
-              title={theme === 'dark' ? 'Usar tema claro' : 'Usar tema oscuro'}
-            >
-              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-            </Button>
+            <ThemeToggle
+              variant="icon"
+              value={theme}
+              onValueChange={(next) => {
+                if (next !== 'system') setTheme(next);
+              }}
+            />
             <div className="hidden items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 md:flex">
               <div className="grid size-7 place-items-center rounded-full bg-muted text-[11px] font-semibold text-foreground">{initial}</div>
               <div className="max-w-55">

@@ -1,291 +1,848 @@
 {
   "version": 1,
   "targets": [
-    "src/pages/landing/LandingPage.tsx",
-    "src/pages/auth/components/AuthShell.tsx",
-    "src/pages/dashboard/layout/DashboardLayout.tsx",
-    "src/pages/dashboard/components/sections/shared.tsx",
-    "src/pages/dashboard/pages/activity.tsx",
-    "src/pages/admin/layout/AdminLayout.tsx",
-    "src/pages/admin/components/AdminUI.tsx",
-    "src/pages/admin/components/AdminDatabaseSqlConsole.tsx",
-    "src/pages/admin/pages/AdminDatabase.tsx",
-    "src/pages/admin/pages/AdminDevices.tsx",
-    "src/index.css",
-    "src/styles/light-theme.css",
-    "../TrustLinkControl-server/src/index.ts",
-    "../TrustLinkControl-server/src/middleware/security.ts"
+    "."
   ],
   "items": [
     {
       "kind": "file",
-      "value": "src/pages/landing/LandingPage.tsx",
-      "file": "src/pages/landing/LandingPage.tsx",
-      "line": 1
-    },
-    {
-      "kind": "link",
-      "value": "/",
-      "line": 89,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "link",
-      "value": "#beneficios",
-      "line": 94,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "link",
-      "value": "#como-funciona",
-      "line": 95,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "link",
-      "value": "#contacto",
-      "line": 96,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "link",
-      "value": "/dashboard",
-      "line": 140,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "link",
-      "value": "#como-funciona",
-      "line": 148,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "link",
-      "value": "/dashboard",
-      "line": 299,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "handler",
-      "value": "onClick toggleTheme",
-      "line": 103,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "handler",
-      "value": "onClick setLoginOpen",
-      "line": 114,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "handler",
-      "value": "onClick setRegisterOpen",
-      "line": 117,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "handler",
-      "value": "onClick setRegisterOpen",
-      "line": 144,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "handler",
-      "value": "onSubmit handleSubmit",
-      "line": 261,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "handler",
-      "value": "onChange setName",
-      "line": 264,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "handler",
-      "value": "onChange setEmail",
-      "line": 268,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "handler",
-      "value": "onChange setMessage",
-      "line": 272,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "handler",
-      "value": "onClick setLoginOpen",
-      "line": 302,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "handler",
-      "value": "onClick setRegisterOpen",
-      "line": 303,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "handler",
-      "value": "onLoginOpenChange setLoginOpen",
-      "line": 313,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "handler",
-      "value": "onRegisterOpenChange setRegisterOpen",
-      "line": 314,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "id",
-      "value": "beneficios",
-      "line": 194,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "id",
-      "value": "como-funciona",
-      "line": 217,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "id",
-      "value": "contacto",
-      "line": 235,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "id",
-      "value": "landing-name",
-      "line": 264,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "id",
-      "value": "landing-email",
-      "line": 268,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "id",
-      "value": "landing-message",
-      "line": 272,
-      "file": "src/pages/landing/LandingPage.tsx"
-    },
-    {
-      "kind": "file",
-      "value": "src/pages/auth/components/AuthShell.tsx",
-      "file": "src/pages/auth/components/AuthShell.tsx",
+      "value": "eslint.config.js",
+      "file": "eslint.config.js",
       "line": 1
     },
     {
       "kind": "file",
-      "value": "src/pages/dashboard/layout/DashboardLayout.tsx",
-      "file": "src/pages/dashboard/layout/DashboardLayout.tsx",
+      "value": "index.html",
+      "file": "index.html",
       "line": 1
     },
     {
-      "kind": "handler",
-      "value": "onOpenChange setSidebarCollapsed",
-      "line": 124,
-      "file": "src/pages/dashboard/layout/DashboardLayout.tsx"
+      "kind": "link",
+      "value": "%BASE_URL%brand/favicon.svg",
+      "line": 8,
+      "file": "index.html"
     },
     {
-      "kind": "handler",
-      "value": "onClick toggleTheme",
-      "line": 156,
-      "file": "src/pages/dashboard/layout/DashboardLayout.tsx"
+      "kind": "link",
+      "value": "%BASE_URL%brand/favicon.ico",
+      "line": 9,
+      "file": "index.html"
     },
     {
-      "kind": "handler",
-      "value": "onClick setNotificationsOpen",
-      "line": 167,
-      "file": "src/pages/dashboard/layout/DashboardLayout.tsx"
-    },
-    {
-      "kind": "handler",
-      "value": "onClick setNotificationsOpen",
-      "line": 179,
-      "file": "src/pages/dashboard/layout/DashboardLayout.tsx"
-    },
-    {
-      "kind": "handler",
-      "value": "onClick resolveRequest",
-      "line": 190,
-      "file": "src/pages/dashboard/layout/DashboardLayout.tsx"
-    },
-    {
-      "kind": "handler",
-      "value": "onClick resolveRequest",
-      "line": 197,
-      "file": "src/pages/dashboard/layout/DashboardLayout.tsx"
-    },
-    {
-      "kind": "handler",
-      "value": "onOpenChange setPairingOpen",
-      "line": 233,
-      "file": "src/pages/dashboard/layout/DashboardLayout.tsx"
+      "kind": "link",
+      "value": "%BASE_URL%brand/apple-touch-icon.png",
+      "line": 10,
+      "file": "index.html"
     },
     {
       "kind": "id",
-      "value": "contenido-principal",
-      "line": 219,
-      "file": "src/pages/dashboard/layout/DashboardLayout.tsx"
-    },
-    {
-      "kind": "file",
-      "value": "src/pages/dashboard/components/sections/shared.tsx",
-      "file": "src/pages/dashboard/components/sections/shared.tsx",
-      "line": 1
-    },
-    {
-      "kind": "file",
-      "value": "src/pages/dashboard/pages/activity.tsx",
-      "file": "src/pages/dashboard/pages/activity.tsx",
-      "line": 1
-    },
-    {
-      "kind": "handler",
-      "value": "onClick navigate",
-      "line": 91,
-      "file": "src/pages/dashboard/pages/activity.tsx"
-    },
-    {
-      "kind": "file",
-      "value": "src/pages/admin/layout/AdminLayout.tsx",
-      "file": "src/pages/admin/layout/AdminLayout.tsx",
-      "line": 1
-    },
-    {
-      "kind": "handler",
-      "value": "onClick navigate",
+      "value": "app",
       "line": 49,
-      "file": "src/pages/admin/layout/AdminLayout.tsx"
+      "file": "index.html"
+    },
+    {
+      "kind": "file",
+      "value": "public/404.html",
+      "file": "public/404.html",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/app/App.tsx",
+      "file": "src/app/App.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/app/AppRoutes.tsx",
+      "file": "src/app/AppRoutes.tsx",
+      "line": 1
+    },
+    {
+      "kind": "route",
+      "value": "/",
+      "line": 42,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "/login",
+      "line": 43,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "/register",
+      "line": 44,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "/dashboard",
+      "line": 46,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "devices",
+      "line": 48,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "time",
+      "line": 49,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "web",
+      "line": 50,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "storage",
+      "line": 51,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "activity",
+      "line": 52,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "profile",
+      "line": 53,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "device/:id",
+      "line": 54,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "/profile",
+      "line": 56,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "/device/:id",
+      "line": 57,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "/admin",
+      "line": 58,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "users",
+      "line": 61,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "devices",
+      "line": 62,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "sessions",
+      "line": 63,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "audit",
+      "line": 64,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "config",
+      "line": 65,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "database",
+      "line": 66,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "route",
+      "value": "*",
+      "line": 70,
+      "file": "src/app/AppRoutes.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/app/ErrorBoundary.tsx",
+      "file": "src/app/ErrorBoundary.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick location.reload",
+      "line": 29,
+      "file": "src/app/ErrorBoundary.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/app/guards/AdminGuard.tsx",
+      "file": "src/app/guards/AdminGuard.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/app/guards/LegacyDeviceRedirect.tsx",
+      "file": "src/app/guards/LegacyDeviceRedirect.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/app/guards/ProtectedRoute.tsx",
+      "file": "src/app/guards/ProtectedRoute.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/app/providers.tsx",
+      "file": "src/app/providers.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/app/route-paths.ts",
+      "file": "src/app/route-paths.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/brand/BrandLogo.tsx",
+      "file": "src/components/brand/BrandLogo.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/dashboard/dahsboard-usermenu.tsx",
+      "file": "src/components/dashboard/dahsboard-usermenu.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "trustlink://open",
+      "line": 24,
+      "file": "src/components/dashboard/dahsboard-usermenu.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick navigate",
+      "line": 93,
+      "file": "src/components/dashboard/dahsboard-usermenu.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick openApkInBrowser",
+      "line": 98,
+      "file": "src/components/dashboard/dahsboard-usermenu.tsx"
     },
     {
       "kind": "handler",
       "value": "onClick logout",
-      "line": 52,
-      "file": "src/pages/admin/layout/AdminLayout.tsx"
+      "line": 103,
+      "file": "src/components/dashboard/dahsboard-usermenu.tsx"
     },
     {
       "kind": "file",
-      "value": "src/pages/admin/components/AdminUI.tsx",
-      "file": "src/pages/admin/components/AdminUI.tsx",
+      "value": "src/components/dashboard/dashboard-tokens.ts",
+      "file": "src/components/dashboard/dashboard-tokens.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/dashboard/dashboard-types.ts",
+      "file": "src/components/dashboard/dashboard-types.ts",
+      "line": 1
+    },
+    {
+      "kind": "route",
+      "value": "/dashboard/device/:id",
+      "line": 69,
+      "file": "src/components/dashboard/dashboard-types.ts"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/dashboard/DeviceSelector.tsx",
+      "file": "src/components/dashboard/DeviceSelector.tsx",
       "line": 1
     },
     {
       "kind": "handler",
-      "value": "onClick hasPrev",
-      "line": 81,
-      "file": "src/pages/admin/components/AdminUI.tsx"
+      "value": "onValueChange selectDevice",
+      "line": 32,
+      "file": "src/components/dashboard/DeviceSelector.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/dashboard/ui.tsx",
+      "file": "src/components/dashboard/ui.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/text-morph.tsx",
+      "file": "src/components/text-morph.tsx",
+      "line": 1
     },
     {
       "kind": "handler",
-      "value": "onClick hasNext",
-      "line": 89,
-      "file": "src/pages/admin/components/AdminUI.tsx"
+      "value": "onDone done",
+      "line": 200,
+      "file": "src/components/text-morph.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/theme-toggle.tsx",
+      "file": "src/components/theme-toggle.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onKeyDown const",
+      "line": 242,
+      "file": "src/components/theme-toggle.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick choose",
+      "line": 276,
+      "file": "src/components/theme-toggle.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick choose",
+      "line": 294,
+      "file": "src/components/theme-toggle.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/alert.tsx",
+      "file": "src/components/ui/alert.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/aurora.tsx",
+      "file": "src/components/ui/aurora.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/avatar.tsx",
+      "file": "src/components/ui/avatar.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/background-canvas.tsx",
+      "file": "src/components/ui/background-canvas.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/badge.tsx",
+      "file": "src/components/ui/badge.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/breadcrumb.tsx",
+      "file": "src/components/ui/breadcrumb.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/button.tsx",
+      "file": "src/components/ui/button.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/card.tsx",
+      "file": "src/components/ui/card.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/date-time-picker.tsx",
+      "file": "src/components/ui/date-time-picker.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenChange handleOpenChange",
+      "line": 108,
+      "file": "src/components/ui/date-time-picker.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setView",
+      "line": 136,
+      "file": "src/components/ui/date-time-picker.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setView",
+      "line": 146,
+      "file": "src/components/ui/date-time-picker.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick chooseDay",
+      "line": 167,
+      "file": "src/components/ui/date-time-picker.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange chooseTime",
+      "line": 187,
+      "file": "src/components/ui/date-time-picker.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onChange",
+      "line": 198,
+      "file": "src/components/ui/date-time-picker.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onChange",
+      "line": 208,
+      "file": "src/components/ui/date-time-picker.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setOpen",
+      "line": 216,
+      "file": "src/components/ui/date-time-picker.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/dialog.tsx",
+      "file": "src/components/ui/dialog.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/dropdown-menu.tsx",
+      "file": "src/components/ui/dropdown-menu.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/empty.tsx",
+      "file": "src/components/ui/empty.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/input.tsx",
+      "file": "src/components/ui/input.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/item.tsx",
+      "file": "src/components/ui/item.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/label.tsx",
+      "file": "src/components/ui/label.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/map.tsx",
+      "file": "src/components/ui/map.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onViewportChangeRef useRef",
+      "line": 306,
+      "file": "src/components/ui/map.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onClick",
+      "line": 682,
+      "file": "src/components/ui/map.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleClose",
+      "line": 754,
+      "file": "src/components/ui/map.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onClick",
+      "line": 915,
+      "file": "src/components/ui/map.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleZoomIn",
+      "line": 1012,
+      "file": "src/components/ui/map.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleZoomOut",
+      "line": 1015,
+      "file": "src/components/ui/map.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleResetBearing",
+      "line": 1022,
+      "file": "src/components/ui/map.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleLocate",
+      "line": 1028,
+      "file": "src/components/ui/map.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleFullscreen",
+      "line": 1042,
+      "file": "src/components/ui/map.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onClick",
+      "line": 1077,
+      "file": "src/components/ui/map.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCloseRef useRef",
+      "line": 1119,
+      "file": "src/components/ui/map.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleClose",
+      "line": 1180,
+      "file": "src/components/ui/map.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/pagination.tsx",
+      "file": "src/components/ui/pagination.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/panel-styles.ts",
+      "file": "src/components/ui/panel-styles.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/popover.tsx",
+      "file": "src/components/ui/popover.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/progress.tsx",
+      "file": "src/components/ui/progress.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/select.tsx",
+      "file": "src/components/ui/select.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onValueChange onValueChange",
+      "line": 36,
+      "file": "src/components/ui/select.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/separator.tsx",
+      "file": "src/components/ui/separator.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/sheet.tsx",
+      "file": "src/components/ui/sheet.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/sidebar.tsx",
+      "file": "src/components/ui/sidebar.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenChange setOpenMobile",
+      "line": 184,
+      "file": "src/components/ui/sidebar.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onClick",
+      "line": 270,
+      "file": "src/components/ui/sidebar.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick toggleSidebar",
+      "line": 291,
+      "file": "src/components/ui/sidebar.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/skeleton.tsx",
+      "file": "src/components/ui/skeleton.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/slider.tsx",
+      "file": "src/components/ui/slider.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/spinner.tsx",
+      "file": "src/components/ui/spinner.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/switch.tsx",
+      "file": "src/components/ui/switch.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/table.tsx",
+      "file": "src/components/ui/table.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/tabs.tsx",
+      "file": "src/components/ui/tabs.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/textarea.tsx",
+      "file": "src/components/ui/textarea.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/toast.tsx",
+      "file": "src/components/ui/toast.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/components/ui/tooltip.tsx",
+      "file": "src/components/ui/tooltip.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/config/constants.ts",
+      "file": "src/config/constants.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/config/env.ts",
+      "file": "src/config/env.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/config/index.ts",
+      "file": "src/config/index.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/hooks/use-mobile.ts",
+      "file": "src/hooks/use-mobile.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/hooks/useAdminResource.ts",
+      "file": "src/hooks/useAdminResource.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/hooks/useDeviceCommand.ts",
+      "file": "src/hooks/useDeviceCommand.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/hooks/useDeviceData.ts",
+      "file": "src/hooks/useDeviceData.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/hooks/useDeviceFacts.ts",
+      "file": "src/hooks/useDeviceFacts.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/hooks/useGainedStream.ts",
+      "file": "src/hooks/useGainedStream.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/hooks/usePersistentState.ts",
+      "file": "src/hooks/usePersistentState.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/hooks/useRemoteStream.ts",
+      "file": "src/hooks/useRemoteStream.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/index.css",
+      "file": "src/index.css",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/lib/background-runtime.ts",
+      "file": "src/lib/background-runtime.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/lib/endpoints.ts",
+      "file": "src/lib/endpoints.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/lib/format.ts",
+      "file": "src/lib/format.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/lib/storage-migration.ts",
+      "file": "src/lib/storage-migration.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/lib/utils.ts",
+      "file": "src/lib/utils.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/main.tsx",
+      "file": "src/main.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/admin/components/AdminDatabaseRowEditor.tsx",
+      "file": "src/pages/admin/components/AdminDatabaseRowEditor.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenChange if",
+      "line": 57,
+      "file": "src/pages/admin/components/AdminDatabaseRowEditor.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSubmit event.preventDefault",
+      "line": 73,
+      "file": "src/pages/admin/components/AdminDatabaseRowEditor.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick update",
+      "line": 113,
+      "file": "src/pages/admin/components/AdminDatabaseRowEditor.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange update",
+      "line": 122,
+      "file": "src/pages/admin/components/AdminDatabaseRowEditor.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange update",
+      "line": 142,
+      "file": "src/pages/admin/components/AdminDatabaseRowEditor.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onValueChange update",
+      "line": 163,
+      "file": "src/pages/admin/components/AdminDatabaseRowEditor.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange update",
+      "line": 185,
+      "file": "src/pages/admin/components/AdminDatabaseRowEditor.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange update",
+      "line": 196,
+      "file": "src/pages/admin/components/AdminDatabaseRowEditor.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setEditor",
+      "line": 206,
+      "file": "src/pages/admin/components/AdminDatabaseRowEditor.tsx"
     },
     {
       "kind": "file",
@@ -310,6 +867,90 @@
       "value": "onChange setConfirmSql",
       "line": 39,
       "file": "src/pages/admin/components/AdminDatabaseSqlConsole.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/admin/components/AdminUI.tsx",
+      "file": "src/pages/admin/components/AdminUI.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick hasPrev",
+      "line": 82,
+      "file": "src/pages/admin/components/AdminUI.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick hasNext",
+      "line": 90,
+      "file": "src/pages/admin/components/AdminUI.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/admin/index.ts",
+      "file": "src/pages/admin/index.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/admin/layout/AdminGuard.tsx",
+      "file": "src/pages/admin/layout/AdminGuard.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/admin/layout/AdminLayout.tsx",
+      "file": "src/pages/admin/layout/AdminLayout.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onValueChange if",
+      "line": 49,
+      "file": "src/pages/admin/layout/AdminLayout.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick navigate",
+      "line": 61,
+      "file": "src/pages/admin/layout/AdminLayout.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick logout",
+      "line": 64,
+      "file": "src/pages/admin/layout/AdminLayout.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/admin/lib/adminDatabase.ts",
+      "file": "src/pages/admin/lib/adminDatabase.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/admin/lib/adminResponse.ts",
+      "file": "src/pages/admin/lib/adminResponse.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/admin/pages/AdminAudit.tsx",
+      "file": "src/pages/admin/pages/AdminAudit.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/admin/pages/AdminConfig.tsx",
+      "file": "src/pages/admin/pages/AdminConfig.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick reload",
+      "line": 26,
+      "file": "src/pages/admin/pages/AdminConfig.tsx"
     },
     {
       "kind": "file",
@@ -529,8 +1170,2306 @@
     },
     {
       "kind": "file",
-      "value": "src/index.css",
-      "file": "src/index.css",
+      "value": "src/pages/admin/pages/AdminOverview.tsx",
+      "file": "src/pages/admin/pages/AdminOverview.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick reload",
+      "line": 57,
+      "file": "src/pages/admin/pages/AdminOverview.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/admin/pages/AdminSessions.tsx",
+      "file": "src/pages/admin/pages/AdminSessions.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setActiveOnly",
+      "line": 55,
+      "file": "src/pages/admin/pages/AdminSessions.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick end",
+      "line": 75,
+      "file": "src/pages/admin/pages/AdminSessions.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onPrev setOffset",
+      "line": 82,
+      "file": "src/pages/admin/pages/AdminSessions.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onNext setOffset",
+      "line": 82,
+      "file": "src/pages/admin/pages/AdminSessions.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/admin/pages/AdminUsers.tsx",
+      "file": "src/pages/admin/pages/AdminUsers.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setInput",
+      "line": 66,
+      "file": "src/pages/admin/pages/AdminUsers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onKeyDown if",
+      "line": 67,
+      "file": "src/pages/admin/pages/AdminUsers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick applySearch",
+      "line": 71,
+      "file": "src/pages/admin/pages/AdminUsers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick change",
+      "line": 95,
+      "file": "src/pages/admin/pages/AdminUsers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick change",
+      "line": 96,
+      "file": "src/pages/admin/pages/AdminUsers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick change",
+      "line": 97,
+      "file": "src/pages/admin/pages/AdminUsers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onPrev setOffset",
+      "line": 108,
+      "file": "src/pages/admin/pages/AdminUsers.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onNext setOffset",
+      "line": 108,
+      "file": "src/pages/admin/pages/AdminUsers.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/auth/components/AuthShell.tsx",
+      "file": "src/pages/auth/components/AuthShell.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/auth/components/LoginForm.tsx",
+      "file": "src/pages/auth/components/LoginForm.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "/register",
+      "line": 78,
+      "file": "src/pages/auth/components/LoginForm.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSubmit submit",
+      "line": 45,
+      "file": "src/pages/auth/components/LoginForm.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setEmail",
+      "line": 55,
+      "file": "src/pages/auth/components/LoginForm.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setPassword",
+      "line": 61,
+      "file": "src/pages/auth/components/LoginForm.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setShowPassword",
+      "line": 62,
+      "file": "src/pages/auth/components/LoginForm.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onSwitchRegister",
+      "line": 76,
+      "file": "src/pages/auth/components/LoginForm.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "login-email",
+      "line": 55,
+      "file": "src/pages/auth/components/LoginForm.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "login-password",
+      "line": 61,
+      "file": "src/pages/auth/components/LoginForm.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/auth/components/RegisterForm.tsx",
+      "file": "src/pages/auth/components/RegisterForm.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "/login",
+      "line": 61,
+      "file": "src/pages/auth/components/RegisterForm.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/login",
+      "line": 103,
+      "file": "src/pages/auth/components/RegisterForm.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick copy",
+      "line": 51,
+      "file": "src/pages/auth/components/RegisterForm.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onSwitchLogin",
+      "line": 57,
+      "file": "src/pages/auth/components/RegisterForm.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSubmit submit",
+      "line": 70,
+      "file": "src/pages/auth/components/RegisterForm.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setDisplayName",
+      "line": 79,
+      "file": "src/pages/auth/components/RegisterForm.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setEmail",
+      "line": 83,
+      "file": "src/pages/auth/components/RegisterForm.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setPassword",
+      "line": 88,
+      "file": "src/pages/auth/components/RegisterForm.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setShowPassword",
+      "line": 89,
+      "file": "src/pages/auth/components/RegisterForm.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onSwitchLogin",
+      "line": 101,
+      "file": "src/pages/auth/components/RegisterForm.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "register-name",
+      "line": 79,
+      "file": "src/pages/auth/components/RegisterForm.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "register-email",
+      "line": 83,
+      "file": "src/pages/auth/components/RegisterForm.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "register-password",
+      "line": 88,
+      "file": "src/pages/auth/components/RegisterForm.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/auth/index.ts",
+      "file": "src/pages/auth/index.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/auth/Login.tsx",
+      "file": "src/pages/auth/Login.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/auth/Register.tsx",
+      "file": "src/pages/auth/Register.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/device/calls/CallsPanel.tsx",
+      "file": "src/pages/dashboard/components/device/calls/CallsPanel.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick load",
+      "line": 54,
+      "file": "src/pages/dashboard/components/device/calls/CallsPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setSelectedNumber",
+      "line": 62,
+      "file": "src/pages/dashboard/components/device/calls/CallsPanel.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/device/camera/CameraPanel.tsx",
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onValueChange setFacing",
+      "line": 198,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onValueChange setStreamQuality",
+      "line": 199,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick takePhoto",
+      "line": 200,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setWatching",
+      "line": 204,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick unlockAudio",
+      "line": 205,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick toggleMuted",
+      "line": 206,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setCameraGain",
+      "line": 207,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setShowOverlay",
+      "line": 208,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setShowMini",
+      "line": 209,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick stopRecording",
+      "line": 211,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick startRecording",
+      "line": 212,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick live.start",
+      "line": 216,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick downloadUrl",
+      "line": 218,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick downloadUrl",
+      "line": 219,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick takePhoto",
+      "line": 240,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick captureImage",
+      "line": 242,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick recording",
+      "line": 244,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick toggleMuted",
+      "line": 248,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setFacing",
+      "line": 250,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick live.stream",
+      "line": 277,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onDelete deleteRecording",
+      "line": 287,
+      "file": "src/pages/dashboard/components/device/camera/CameraPanel.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/device/DeviceTabContent.tsx",
+      "file": "src/pages/dashboard/components/device/DeviceTabContent.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onBack onBack",
+      "line": 35,
+      "file": "src/pages/dashboard/components/device/DeviceTabContent.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onRefresh onRefresh",
+      "line": 35,
+      "file": "src/pages/dashboard/components/device/DeviceTabContent.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCommand onCommand",
+      "line": 37,
+      "file": "src/pages/dashboard/components/device/DeviceTabContent.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/device/files/FileBrowser.tsx",
+      "file": "src/pages/dashboard/components/device/files/FileBrowser.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onValueChange setView",
+      "line": 302,
+      "file": "src/pages/dashboard/components/device/files/FileBrowser.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onValueChange setSortBy",
+      "line": 303,
+      "file": "src/pages/dashboard/components/device/files/FileBrowser.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setSortDir",
+      "line": 304,
+      "file": "src/pages/dashboard/components/device/files/FileBrowser.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onValueChange setQuality",
+      "line": 305,
+      "file": "src/pages/dashboard/components/device/files/FileBrowser.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setQuery",
+      "line": 308,
+      "file": "src/pages/dashboard/components/device/files/FileBrowser.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick load",
+      "line": 310,
+      "file": "src/pages/dashboard/components/device/files/FileBrowser.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick bulkDelete",
+      "line": 311,
+      "file": "src/pages/dashboard/components/device/files/FileBrowser.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick load",
+      "line": 325,
+      "file": "src/pages/dashboard/components/device/files/FileBrowser.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick downloadUrl",
+      "line": 348,
+      "file": "src/pages/dashboard/components/device/files/FileBrowser.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick downloadUrl",
+      "line": 349,
+      "file": "src/pages/dashboard/components/device/files/FileBrowser.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick downloadUrl",
+      "line": 366,
+      "file": "src/pages/dashboard/components/device/files/FileBrowser.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange toggleSelected",
+      "line": 378,
+      "file": "src/pages/dashboard/components/device/files/FileBrowser.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick open",
+      "line": 379,
+      "file": "src/pages/dashboard/components/device/files/FileBrowser.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange toggleSelected",
+      "line": 400,
+      "file": "src/pages/dashboard/components/device/files/FileBrowser.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick open",
+      "line": 401,
+      "file": "src/pages/dashboard/components/device/files/FileBrowser.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/device/location/LocationMap.tsx",
+      "file": "src/pages/dashboard/components/device/location/LocationMap.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onViewportChange setViewport",
+      "line": 95,
+      "file": "src/pages/dashboard/components/device/location/LocationMap.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onLocate onLocate",
+      "line": 103,
+      "file": "src/pages/dashboard/components/device/location/LocationMap.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onHover onFenceHover",
+      "line": 119,
+      "file": "src/pages/dashboard/components/device/location/LocationMap.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onHover onFenceHover",
+      "line": 130,
+      "file": "src/pages/dashboard/components/device/location/LocationMap.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "location-accuracy",
+      "line": 107,
+      "file": "src/pages/dashboard/components/device/location/LocationMap.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "location-geofences-inside",
+      "line": 115,
+      "file": "src/pages/dashboard/components/device/location/LocationMap.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "location-geofences-outside",
+      "line": 126,
+      "file": "src/pages/dashboard/components/device/location/LocationMap.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/device/location/LocationPanel.tsx",
+      "file": "src/pages/dashboard/components/device/location/LocationPanel.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick load",
+      "line": 154,
+      "file": "src/pages/dashboard/components/device/location/LocationPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick getLocation",
+      "line": 155,
+      "file": "src/pages/dashboard/components/device/location/LocationPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick enable",
+      "line": 156,
+      "file": "src/pages/dashboard/components/device/location/LocationPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setTracking",
+      "line": 157,
+      "file": "src/pages/dashboard/components/device/location/LocationPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onValueChange setIntervalSec",
+      "line": 158,
+      "file": "src/pages/dashboard/components/device/location/LocationPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onValueChange setLayer",
+      "line": 159,
+      "file": "src/pages/dashboard/components/device/location/LocationPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setFenceRadius",
+      "line": 162,
+      "file": "src/pages/dashboard/components/device/location/LocationPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick addGeofence",
+      "line": 165,
+      "file": "src/pages/dashboard/components/device/location/LocationPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onLocate getLocation",
+      "line": 187,
+      "file": "src/pages/dashboard/components/device/location/LocationPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setGeofences",
+      "line": 201,
+      "file": "src/pages/dashboard/components/device/location/LocationPanel.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/device/mic/MicPanel.tsx",
+      "file": "src/pages/dashboard/components/device/mic/MicPanel.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setLiveOn",
+      "line": 160,
+      "file": "src/pages/dashboard/components/device/mic/MicPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick unlockAudio",
+      "line": 161,
+      "file": "src/pages/dashboard/components/device/mic/MicPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick stopRecording",
+      "line": 163,
+      "file": "src/pages/dashboard/components/device/mic/MicPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick startRecording",
+      "line": 164,
+      "file": "src/pages/dashboard/components/device/mic/MicPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setMicGain",
+      "line": 167,
+      "file": "src/pages/dashboard/components/device/mic/MicPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick audioRef.current.play",
+      "line": 186,
+      "file": "src/pages/dashboard/components/device/mic/MicPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onDelete deleteRecording",
+      "line": 191,
+      "file": "src/pages/dashboard/components/device/mic/MicPanel.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/device/notifications/NotificationsPanel.tsx",
+      "file": "src/pages/dashboard/components/device/notifications/NotificationsPanel.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onValueChange setFilter",
+      "line": 82,
+      "file": "src/pages/dashboard/components/device/notifications/NotificationsPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setQuery",
+      "line": 90,
+      "file": "src/pages/dashboard/components/device/notifications/NotificationsPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setReadIds",
+      "line": 92,
+      "file": "src/pages/dashboard/components/device/notifications/NotificationsPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setEvents",
+      "line": 93,
+      "file": "src/pages/dashboard/components/device/notifications/NotificationsPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick toggleExpanded",
+      "line": 102,
+      "file": "src/pages/dashboard/components/device/notifications/NotificationsPanel.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/device/overview/OverviewPanel.tsx",
+      "file": "src/pages/dashboard/components/device/overview/OverviewPanel.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick refreshBattery",
+      "line": 70,
+      "file": "src/pages/dashboard/components/device/overview/OverviewPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange updateSettings",
+      "line": 107,
+      "file": "src/pages/dashboard/components/device/overview/OverviewPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange updateSettings",
+      "line": 119,
+      "file": "src/pages/dashboard/components/device/overview/OverviewPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange updateSettings",
+      "line": 131,
+      "file": "src/pages/dashboard/components/device/overview/OverviewPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange updateSettings",
+      "line": 143,
+      "file": "src/pages/dashboard/components/device/overview/OverviewPanel.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "permission-camera",
+      "line": 105,
+      "file": "src/pages/dashboard/components/device/overview/OverviewPanel.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "permission-microphone",
+      "line": 117,
+      "file": "src/pages/dashboard/components/device/overview/OverviewPanel.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "permission-notifications",
+      "line": 129,
+      "file": "src/pages/dashboard/components/device/overview/OverviewPanel.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "permission-messages",
+      "line": 141,
+      "file": "src/pages/dashboard/components/device/overview/OverviewPanel.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/device/sms/SmsPanel.tsx",
+      "file": "src/pages/dashboard/components/device/sms/SmsPanel.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick load",
+      "line": 63,
+      "file": "src/pages/dashboard/components/device/sms/SmsPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setSelectedThread",
+      "line": 71,
+      "file": "src/pages/dashboard/components/device/sms/SmsPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setPhone",
+      "line": 97,
+      "file": "src/pages/dashboard/components/device/sms/SmsPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setBody",
+      "line": 98,
+      "file": "src/pages/dashboard/components/device/sms/SmsPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick send",
+      "line": 99,
+      "file": "src/pages/dashboard/components/device/sms/SmsPanel.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/device/streaming/StreamingPanel.tsx",
+      "file": "src/pages/dashboard/components/device/streaming/StreamingPanel.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick stream.stop",
+      "line": 19,
+      "file": "src/pages/dashboard/components/device/streaming/StreamingPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick stream.start",
+      "line": 20,
+      "file": "src/pages/dashboard/components/device/streaming/StreamingPanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setMuted",
+      "line": 21,
+      "file": "src/pages/dashboard/components/device/streaming/StreamingPanel.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/sections/shared.tsx",
+      "file": "src/pages/dashboard/components/sections/shared.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/shared/AdminAccessBanner.tsx",
+      "file": "src/pages/dashboard/components/shared/AdminAccessBanner.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onEnd",
+      "line": 65,
+      "file": "src/pages/dashboard/components/shared/AdminAccessBanner.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/shared/DesktopStatusIndicators.tsx",
+      "file": "src/pages/dashboard/components/shared/DesktopStatusIndicators.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/shared/DesktopWindow.tsx",
+      "file": "src/pages/dashboard/components/shared/DesktopWindow.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onPointerDown onFocus",
+      "line": 89,
+      "file": "src/pages/dashboard/components/shared/DesktopWindow.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onPointerDown startDrag",
+      "line": 98,
+      "file": "src/pages/dashboard/components/shared/DesktopWindow.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onDoubleClick onToggleMaximize",
+      "line": 99,
+      "file": "src/pages/dashboard/components/shared/DesktopWindow.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onPointerDown event.stopPropagation",
+      "line": 112,
+      "file": "src/pages/dashboard/components/shared/DesktopWindow.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onMinimize",
+      "line": 113,
+      "file": "src/pages/dashboard/components/shared/DesktopWindow.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onPointerDown event.stopPropagation",
+      "line": 122,
+      "file": "src/pages/dashboard/components/shared/DesktopWindow.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onToggleMaximize",
+      "line": 123,
+      "file": "src/pages/dashboard/components/shared/DesktopWindow.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onPointerDown event.stopPropagation",
+      "line": 131,
+      "file": "src/pages/dashboard/components/shared/DesktopWindow.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onClose",
+      "line": 132,
+      "file": "src/pages/dashboard/components/shared/DesktopWindow.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onPointerDown startResize",
+      "line": 144,
+      "file": "src/pages/dashboard/components/shared/DesktopWindow.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onPointerDown startResize",
+      "line": 149,
+      "file": "src/pages/dashboard/components/shared/DesktopWindow.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onPointerDown startResize",
+      "line": 154,
+      "file": "src/pages/dashboard/components/shared/DesktopWindow.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/shared/DeviceDesktop.tsx",
+      "file": "src/pages/dashboard/components/shared/DeviceDesktop.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onBack",
+      "line": 193,
+      "file": "src/pages/dashboard/components/shared/DeviceDesktop.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setSidebarCollapsed",
+      "line": 215,
+      "file": "src/pages/dashboard/components/shared/DeviceDesktop.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setSidebarQuery",
+      "line": 225,
+      "file": "src/pages/dashboard/components/shared/DeviceDesktop.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick openApp",
+      "line": 248,
+      "file": "src/pages/dashboard/components/shared/DeviceDesktop.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick toggleFavorite",
+      "line": 260,
+      "file": "src/pages/dashboard/components/shared/DeviceDesktop.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onBack onBack",
+      "line": 294,
+      "file": "src/pages/dashboard/components/shared/DeviceDesktop.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onRefresh onRefreshPresence",
+      "line": 294,
+      "file": "src/pages/dashboard/components/shared/DeviceDesktop.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onFocus focus",
+      "line": 306,
+      "file": "src/pages/dashboard/components/shared/DeviceDesktop.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onMinimize setWindows",
+      "line": 307,
+      "file": "src/pages/dashboard/components/shared/DeviceDesktop.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClose setWindows",
+      "line": 308,
+      "file": "src/pages/dashboard/components/shared/DeviceDesktop.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onToggleMaximize toggleMaximize",
+      "line": 309,
+      "file": "src/pages/dashboard/components/shared/DeviceDesktop.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onGeometry setGeometry",
+      "line": 310,
+      "file": "src/pages/dashboard/components/shared/DeviceDesktop.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSnapPreview setSnapPreview",
+      "line": 311,
+      "file": "src/pages/dashboard/components/shared/DeviceDesktop.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCommand onCommand",
+      "line": 319,
+      "file": "src/pages/dashboard/components/shared/DeviceDesktop.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onBack onBack",
+      "line": 322,
+      "file": "src/pages/dashboard/components/shared/DeviceDesktop.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onRefresh onRefreshPresence",
+      "line": 323,
+      "file": "src/pages/dashboard/components/shared/DeviceDesktop.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick openApp",
+      "line": 338,
+      "file": "src/pages/dashboard/components/shared/DeviceDesktop.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleTaskbar",
+      "line": 357,
+      "file": "src/pages/dashboard/components/shared/DeviceDesktop.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/shared/DeviceHeader.tsx",
+      "file": "src/pages/dashboard/components/shared/DeviceHeader.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange onToggleMinor",
+      "line": 73,
+      "file": "src/pages/dashboard/components/shared/DeviceHeader.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setDraftName",
+      "line": 84,
+      "file": "src/pages/dashboard/components/shared/DeviceHeader.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onKeyDown if",
+      "line": 85,
+      "file": "src/pages/dashboard/components/shared/DeviceHeader.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick saveName",
+      "line": 88,
+      "file": "src/pages/dashboard/components/shared/DeviceHeader.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setRenaming",
+      "line": 89,
+      "file": "src/pages/dashboard/components/shared/DeviceHeader.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setDraftName",
+      "line": 94,
+      "file": "src/pages/dashboard/components/shared/DeviceHeader.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onEnd",
+      "line": 96,
+      "file": "src/pages/dashboard/components/shared/DeviceHeader.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onStart",
+      "line": 98,
+      "file": "src/pages/dashboard/components/shared/DeviceHeader.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/shared/GainControl.tsx",
+      "file": "src/pages/dashboard/components/shared/GainControl.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onValueChange onChange",
+      "line": 24,
+      "file": "src/pages/dashboard/components/shared/GainControl.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/shared/OfflinePanel.tsx",
+      "file": "src/pages/dashboard/components/shared/OfflinePanel.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick check",
+      "line": 52,
+      "file": "src/pages/dashboard/components/shared/OfflinePanel.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onBack",
+      "line": 55,
+      "file": "src/pages/dashboard/components/shared/OfflinePanel.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/shared/PanelIntro.tsx",
+      "file": "src/pages/dashboard/components/shared/PanelIntro.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/components/shared/RecordingList.tsx",
+      "file": "src/pages/dashboard/components/shared/RecordingList.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick downloadUrl",
+      "line": 26,
+      "file": "src/pages/dashboard/components/shared/RecordingList.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onDelete",
+      "line": 27,
+      "file": "src/pages/dashboard/components/shared/RecordingList.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/Device.tsx",
+      "file": "src/pages/dashboard/Device.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onEnd endAccess",
+      "line": 115,
+      "file": "src/pages/dashboard/Device.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onStart start",
+      "line": 126,
+      "file": "src/pages/dashboard/Device.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onEnd end",
+      "line": 127,
+      "file": "src/pages/dashboard/Device.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onToggleMinor toggleMinor",
+      "line": 130,
+      "file": "src/pages/dashboard/Device.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onBack goBack",
+      "line": 133,
+      "file": "src/pages/dashboard/Device.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCommand runCommand",
+      "line": 140,
+      "file": "src/pages/dashboard/Device.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onRefreshPresence refreshPresence",
+      "line": 143,
+      "file": "src/pages/dashboard/Device.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/hooks/useCameraFrames.ts",
+      "file": "src/pages/dashboard/hooks/useCameraFrames.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/hooks/useDeviceMessages.ts",
+      "file": "src/pages/dashboard/hooks/useDeviceMessages.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/hooks/useDevicePresence.ts",
+      "file": "src/pages/dashboard/hooks/useDevicePresence.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/hooks/useIceIndicator.ts",
+      "file": "src/pages/dashboard/hooks/useIceIndicator.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/hooks/useRemoteSession.ts",
+      "file": "src/pages/dashboard/hooks/useRemoteSession.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/hooks/useStaleDevice.ts",
+      "file": "src/pages/dashboard/hooks/useStaleDevice.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/index.ts",
+      "file": "src/pages/dashboard/index.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/layout/DashboardLayout.tsx",
+      "file": "src/pages/dashboard/layout/DashboardLayout.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenChange setSidebarCollapsed",
+      "line": 126,
+      "file": "src/pages/dashboard/layout/DashboardLayout.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onValueChange if",
+      "line": 158,
+      "file": "src/pages/dashboard/layout/DashboardLayout.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setNotificationsOpen",
+      "line": 168,
+      "file": "src/pages/dashboard/layout/DashboardLayout.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setNotificationsOpen",
+      "line": 180,
+      "file": "src/pages/dashboard/layout/DashboardLayout.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick resolveRequest",
+      "line": 191,
+      "file": "src/pages/dashboard/layout/DashboardLayout.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick resolveRequest",
+      "line": 198,
+      "file": "src/pages/dashboard/layout/DashboardLayout.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenChange setPairingOpen",
+      "line": 235,
+      "file": "src/pages/dashboard/layout/DashboardLayout.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "contenido-principal",
+      "line": 220,
+      "file": "src/pages/dashboard/layout/DashboardLayout.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/layout/DashboardSidebar.tsx",
+      "file": "src/pages/dashboard/layout/DashboardSidebar.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "/admin",
+      "line": 152,
+      "file": "src/pages/dashboard/layout/DashboardSidebar.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/api/download/apk",
+      "line": 170,
+      "file": "src/pages/dashboard/layout/DashboardSidebar.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick closeMobile",
+      "line": 75,
+      "file": "src/pages/dashboard/layout/DashboardSidebar.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setOpenMobile",
+      "line": 81,
+      "file": "src/pages/dashboard/layout/DashboardSidebar.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick go",
+      "line": 88,
+      "file": "src/pages/dashboard/layout/DashboardSidebar.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick go",
+      "line": 102,
+      "file": "src/pages/dashboard/layout/DashboardSidebar.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick closeMobile",
+      "line": 135,
+      "file": "src/pages/dashboard/layout/DashboardSidebar.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick closeMobile",
+      "line": 152,
+      "file": "src/pages/dashboard/layout/DashboardSidebar.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/layout/PairingDialog.tsx",
+      "file": "src/pages/dashboard/layout/PairingDialog.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenChange onOpenChange",
+      "line": 22,
+      "file": "src/pages/dashboard/layout/PairingDialog.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onOpenChange",
+      "line": 59,
+      "file": "src/pages/dashboard/layout/PairingDialog.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/lib/device-desktop.ts",
+      "file": "src/pages/dashboard/lib/device-desktop.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/lib/device-map.ts",
+      "file": "src/pages/dashboard/lib/device-map.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/lib/device-tabs.ts",
+      "file": "src/pages/dashboard/lib/device-tabs.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/lib/device-utils.ts",
+      "file": "src/pages/dashboard/lib/device-utils.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/pages/activity.tsx",
+      "file": "src/pages/dashboard/pages/activity.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick navigate",
+      "line": 91,
+      "file": "src/pages/dashboard/pages/activity.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/pages/Dashboard.tsx",
+      "file": "src/pages/dashboard/pages/Dashboard.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/pages/devices.tsx",
+      "file": "src/pages/dashboard/pages/devices.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick openPairing",
+      "line": 78,
+      "file": "src/pages/dashboard/pages/devices.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick selectDevice",
+      "line": 118,
+      "file": "src/pages/dashboard/pages/devices.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick selectDevice",
+      "line": 121,
+      "file": "src/pages/dashboard/pages/devices.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSelect updateSettings",
+      "line": 132,
+      "file": "src/pages/dashboard/pages/devices.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSelect setDraftName",
+      "line": 135,
+      "file": "src/pages/dashboard/pages/devices.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSelect updateSettings",
+      "line": 138,
+      "file": "src/pages/dashboard/pages/devices.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSelect revoke",
+      "line": 144,
+      "file": "src/pages/dashboard/pages/devices.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setDraftName",
+      "line": 160,
+      "file": "src/pages/dashboard/pages/devices.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onKeyDown if",
+      "line": 161,
+      "file": "src/pages/dashboard/pages/devices.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick saveName",
+      "line": 164,
+      "file": "src/pages/dashboard/pages/devices.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setEditingId",
+      "line": 165,
+      "file": "src/pages/dashboard/pages/devices.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/pages/OverviewSection.tsx",
+      "file": "src/pages/dashboard/pages/OverviewSection.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onOpenSettings",
+      "line": 128,
+      "file": "src/pages/dashboard/pages/OverviewSection.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onSelect",
+      "line": 149,
+      "file": "src/pages/dashboard/pages/OverviewSection.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onNavigate",
+      "line": 189,
+      "file": "src/pages/dashboard/pages/OverviewSection.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSelect onSelect",
+      "line": 198,
+      "file": "src/pages/dashboard/pages/OverviewSection.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onNavigate",
+      "line": 221,
+      "file": "src/pages/dashboard/pages/OverviewSection.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onNavigate",
+      "line": 256,
+      "file": "src/pages/dashboard/pages/OverviewSection.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick openPairing",
+      "line": 306,
+      "file": "src/pages/dashboard/pages/OverviewSection.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenSettings facts.openUsageSettings",
+      "line": 313,
+      "file": "src/pages/dashboard/pages/OverviewSection.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSelect selectDevice",
+      "line": 318,
+      "file": "src/pages/dashboard/pages/OverviewSection.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onNavigate navigate",
+      "line": 319,
+      "file": "src/pages/dashboard/pages/OverviewSection.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onNavigate navigate",
+      "line": 324,
+      "file": "src/pages/dashboard/pages/OverviewSection.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onNavigate navigate",
+      "line": 325,
+      "file": "src/pages/dashboard/pages/OverviewSection.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/pages/Profile.tsx",
+      "file": "src/pages/dashboard/pages/Profile.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick openEditDialog",
+      "line": 226,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick openPasswordDialog",
+      "line": 229,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setPlanOpen",
+      "line": 296,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick copy",
+      "line": 316,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setMembers",
+      "line": 362,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick openMemberDialog",
+      "line": 383,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick openMemberDialog",
+      "line": 386,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setPlanOpen",
+      "line": 391,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenChange setPlanOpen",
+      "line": 411,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setPlanOpen",
+      "line": 447,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenChange setEditOpen",
+      "line": 466,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSubmit event.preventDefault",
+      "line": 489,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setEditName",
+      "line": 500,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenChange setPasswordOpen",
+      "line": 528,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSubmit event.preventDefault",
+      "line": 551,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setCurrentPassword",
+      "line": 564,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setShowCurrentPassword",
+      "line": 573,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setNewPassword",
+      "line": 587,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setShowNewPassword",
+      "line": 597,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setConfirmPassword",
+      "line": 611,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setShowConfirmPassword",
+      "line": 621,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenChange setMemberOpen",
+      "line": 644,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSubmit event.preventDefault",
+      "line": 666,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setMemberName",
+      "line": 671,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onValueChange setMemberRole",
+      "line": 675,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setMemberDetail",
+      "line": 681,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "profile-name",
+      "line": 498,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "profile-email",
+      "line": 508,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "current-password",
+      "line": 561,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "new-password",
+      "line": 584,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "confirm-password",
+      "line": 608,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "member-name",
+      "line": 671,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "member-role",
+      "line": 675,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "member-invite",
+      "line": 681,
+      "file": "src/pages/dashboard/pages/Profile.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/pages/storage.tsx",
+      "file": "src/pages/dashboard/pages/storage.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick openPairing",
+      "line": 117,
+      "file": "src/pages/dashboard/pages/storage.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick facts.refresh",
+      "line": 134,
+      "file": "src/pages/dashboard/pages/storage.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange updateSettings",
+      "line": 183,
+      "file": "src/pages/dashboard/pages/storage.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setQuery",
+      "line": 202,
+      "file": "src/pages/dashboard/pages/storage.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setFilter",
+      "line": 208,
+      "file": "src/pages/dashboard/pages/storage.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick toggleFavorite",
+      "line": 230,
+      "file": "src/pages/dashboard/pages/storage.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "storage-access",
+      "line": 183,
+      "file": "src/pages/dashboard/pages/storage.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/pages/time.tsx",
+      "file": "src/pages/dashboard/pages/time.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onChange updateSettings",
+      "line": 72,
+      "file": "src/pages/dashboard/pages/time.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onPointerUp logLimit",
+      "line": 73,
+      "file": "src/pages/dashboard/pages/time.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onKeyUp logLimit",
+      "line": 74,
+      "file": "src/pages/dashboard/pages/time.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick facts.refresh",
+      "line": 81,
+      "file": "src/pages/dashboard/pages/time.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick facts.openUsageSettings",
+      "line": 86,
+      "file": "src/pages/dashboard/pages/time.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange updateSettings",
+      "line": 102,
+      "file": "src/pages/dashboard/pages/time.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange updateSettings",
+      "line": 109,
+      "file": "src/pages/dashboard/pages/time.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange updateSettings",
+      "line": 116,
+      "file": "src/pages/dashboard/pages/time.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "time-homework",
+      "line": 102,
+      "file": "src/pages/dashboard/pages/time.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "time-bedtime",
+      "line": 109,
+      "file": "src/pages/dashboard/pages/time.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "time-paused",
+      "line": 116,
+      "file": "src/pages/dashboard/pages/time.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/pages/web.tsx",
+      "file": "src/pages/dashboard/pages/web.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange updateSettings",
+      "line": 77,
+      "file": "src/pages/dashboard/pages/web.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange updateSettings",
+      "line": 84,
+      "file": "src/pages/dashboard/pages/web.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange updateSettings",
+      "line": 91,
+      "file": "src/pages/dashboard/pages/web.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange updateSettings",
+      "line": 106,
+      "file": "src/pages/dashboard/pages/web.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange updateSettings",
+      "line": 113,
+      "file": "src/pages/dashboard/pages/web.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCheckedChange updateSettings",
+      "line": 120,
+      "file": "src/pages/dashboard/pages/web.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick resolveRequest",
+      "line": 144,
+      "file": "src/pages/dashboard/pages/web.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick resolveRequest",
+      "line": 145,
+      "file": "src/pages/dashboard/pages/web.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "web-safe-search",
+      "line": 77,
+      "file": "src/pages/dashboard/pages/web.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "web-new-apps",
+      "line": 84,
+      "file": "src/pages/dashboard/pages/web.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "web-requests",
+      "line": 91,
+      "file": "src/pages/dashboard/pages/web.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "web-social",
+      "line": 106,
+      "file": "src/pages/dashboard/pages/web.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "web-games",
+      "line": 113,
+      "file": "src/pages/dashboard/pages/web.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "web-education",
+      "line": 120,
+      "file": "src/pages/dashboard/pages/web.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/dashboard/types.ts",
+      "file": "src/pages/dashboard/types.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/landing/components/AuthDialogs.tsx",
+      "file": "src/pages/landing/components/AuthDialogs.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenChange onLoginOpenChange",
+      "line": 15,
+      "file": "src/pages/landing/components/AuthDialogs.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSuccess onLoginOpenChange",
+      "line": 22,
+      "file": "src/pages/landing/components/AuthDialogs.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSwitchRegister onLoginOpenChange",
+      "line": 23,
+      "file": "src/pages/landing/components/AuthDialogs.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenChange onRegisterOpenChange",
+      "line": 31,
+      "file": "src/pages/landing/components/AuthDialogs.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSwitchLogin onRegisterOpenChange",
+      "line": 38,
+      "file": "src/pages/landing/components/AuthDialogs.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/landing/components/LandingUserMenu.tsx",
+      "file": "src/pages/landing/components/LandingUserMenu.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "/dashboard",
+      "line": 49,
+      "file": "src/pages/landing/components/LandingUserMenu.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/dashboard/profile",
+      "line": 53,
+      "file": "src/pages/landing/components/LandingUserMenu.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleLogout",
+      "line": 59,
+      "file": "src/pages/landing/components/LandingUserMenu.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/pages/landing/LandingPage.tsx",
+      "file": "src/pages/landing/LandingPage.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "/",
+      "line": 72,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "#beneficios",
+      "line": 77,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "#como-funciona",
+      "line": 78,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "#contacto",
+      "line": 79,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/dashboard",
+      "line": 118,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "#como-funciona",
+      "line": 126,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/dashboard",
+      "line": 258,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onValueChange if",
+      "line": 86,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setLoginOpen",
+      "line": 95,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setRegisterOpen",
+      "line": 98,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setRegisterOpen",
+      "line": 122,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSubmit handleSubmit",
+      "line": 224,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setName",
+      "line": 227,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setEmail",
+      "line": 231,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setMessage",
+      "line": 235,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setLoginOpen",
+      "line": 261,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setRegisterOpen",
+      "line": 262,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onLoginOpenChange setLoginOpen",
+      "line": 272,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onRegisterOpenChange setRegisterOpen",
+      "line": 273,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "beneficios",
+      "line": 175,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "como-funciona",
+      "line": 195,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "contacto",
+      "line": 210,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "landing-name",
+      "line": 227,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "landing-email",
+      "line": 231,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "landing-message",
+      "line": 235,
+      "file": "src/pages/landing/LandingPage.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "src/services/admin/adminService.ts",
+      "file": "src/services/admin/adminService.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/services/auth/authService.ts",
+      "file": "src/services/auth/authService.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/services/device/commands.ts",
+      "file": "src/services/device/commands.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/services/devices/devicesService.ts",
+      "file": "src/services/devices/devicesService.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/services/devices/filesService.ts",
+      "file": "src/services/devices/filesService.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/services/devices/remoteService.ts",
+      "file": "src/services/devices/remoteService.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/services/http/client.ts",
+      "file": "src/services/http/client.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/services/http/errors.ts",
+      "file": "src/services/http/errors.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/services/realtime/deviceSocket.ts",
+      "file": "src/services/realtime/deviceSocket.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/services/webrtc/webrtcService.ts",
+      "file": "src/services/webrtc/webrtcService.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/store/auth.ts",
+      "file": "src/store/auth.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/store/devices.ts",
+      "file": "src/store/devices.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/store/family.ts",
+      "file": "src/store/family.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/store/theme.ts",
+      "file": "src/store/theme.ts",
       "line": 1
     },
     {
@@ -541,14 +3480,128 @@
     },
     {
       "kind": "file",
-      "value": "../TrustLinkControl-server/src/index.ts",
-      "file": "../TrustLinkControl-server/src/index.ts",
+      "value": "src/types/admin.ts",
+      "file": "src/types/admin.ts",
       "line": 1
     },
     {
       "kind": "file",
-      "value": "../TrustLinkControl-server/src/middleware/security.ts",
-      "file": "../TrustLinkControl-server/src/middleware/security.ts",
+      "value": "src/types/api/admin.ts",
+      "file": "src/types/api/admin.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/types/api/auth.ts",
+      "file": "src/types/api/auth.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/types/api/common.ts",
+      "file": "src/types/api/common.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/types/api/device.ts",
+      "file": "src/types/api/device.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/types/auth.ts",
+      "file": "src/types/auth.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/types/dashboard.ts",
+      "file": "src/types/dashboard.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/types/device/camera.ts",
+      "file": "src/types/device/camera.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/types/device/desktop.ts",
+      "file": "src/types/device/desktop.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/types/device/files.ts",
+      "file": "src/types/device/files.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/types/device/location.ts",
+      "file": "src/types/device/location.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/types/device/media.ts",
+      "file": "src/types/device/media.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/types/device/messaging.ts",
+      "file": "src/types/device/messaging.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/types/device/notifications.ts",
+      "file": "src/types/device/notifications.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/types/device/streaming.ts",
+      "file": "src/types/device/streaming.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/types/devices.ts",
+      "file": "src/types/devices.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/types/family.ts",
+      "file": "src/types/family.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/types/index.ts",
+      "file": "src/types/index.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/types/websocket.ts",
+      "file": "src/types/websocket.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "vite.config.ts",
+      "file": "vite.config.ts",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "vitest.config.ts",
+      "file": "vitest.config.ts",
       "line": 1
     }
   ]

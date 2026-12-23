@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { adminCardGradientClass, panelCardClass, panelCardContentClass, panelCardHeaderClass } from '@/components/ui/panel-styles';
 import { Empty, EmptyDescription } from '@/components/ui/empty';
 import {
   Pagination as ShadcnPagination,
@@ -52,15 +53,15 @@ export function StatusBadge({ status, online }: { status: string; online?: boole
 
 export function AdminPanel({ title, description, action, children }: { title: string; description: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <Card className="min-w-0 rounded-lg border border-border bg-card shadow-none">
-      <CardHeader className="flex min-h-14 flex-row items-center justify-between gap-4 px-4 pb-2 pt-4">
+    <Card className={cn(panelCardClass, adminCardGradientClass)}>
+      <CardHeader className={panelCardHeaderClass}>
         <div className="min-w-0">
           <CardTitle className="font-heading text-lg font-semibold tracking-tight text-foreground">{title}</CardTitle>
           <CardDescription className="mt-1 text-sm text-muted-foreground">{description}</CardDescription>
         </div>
         {action && <CardAction className="self-center justify-self-end">{action}</CardAction>}
       </CardHeader>
-      <CardContent className="px-4 pb-4 pt-3">{children}</CardContent>
+      <CardContent className={panelCardContentClass}>{children}</CardContent>
     </Card>
   );
 }

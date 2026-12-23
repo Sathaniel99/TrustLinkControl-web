@@ -1,6 +1,6 @@
 ﻿# Pruebas y verificación del panel web
 
-> **Última verificación:** 2026-12-21 (typecheck/lint/test/build ejecutados localmente; axe y sondas de layout en navegador)
+> **Última verificación:** 2026-12-22 (typecheck/lint/test/build ejecutados localmente; axe y sondas de layout en navegador)
 
 ## 1. Scripts reales (`package.json`)
 
@@ -45,8 +45,11 @@ Cobertura real: **baja** (utilidades y validadores puntuales). No hay pruebas de
 - `npm.cmd run build`: OK (`tsc && vite build`, 11.81 s; warnings de chunk size preexistentes de `index/maps`).
 - `pnpm.cmd` falló inicialmente por `ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY` al intentar reinstalar; se usó `npm.cmd` porque `node_modules` ya existía.
 - Pasada de UI 2026-12-21: `axe` (vía `agent-browser a11y`) devuelve **0 violaciones** en landing, `/login`, `/dashboard` y `/admin`, en tema claro y oscuro; `src/index.css` expone `--primary-ink` para texto sobre fondos teñidos y un `:focus-visible` global.
-- Sin desbordamiento horizontal (`document.documentElement.scrollWidth === innerWidth`) en 320, 375, 560, 640, 768, 800, 1024, 1280 y 1920 px; 640 px se usa como equivalente de zoom 200 % sobre 1280 px (`style.zoom` no respeta media queries y se descartó como prueba).
-- `node <skill>/detect.js src --platform web`: 104 hallazgos (135 antes de la pasada), residuales en primitivas `components/ui/*` y reglas de estilo; `record.js --check`: wiring conservado (7 enlaces, 0 campos, 61 handlers, 0 test ids, 7 ids, 0 rutas, 14 archivos).
+- Pasada de UI 2026-12-22 (`ThemeToggle` + `TextMorph`, superficies light, landing y dashboard): `axe` **0 violaciones** en landing (claro/oscuro), `/login` y `/dashboard` (claro/oscuro); en dashboard quedan 2 `incomplete` preexistentes (`aria-label` en `div` del contenedor sidebar y chevron `aria-hidden` no textual).
+- Separación light verificada por estilos computados en navegador: fondo `#edf3f9` (landing `#eef5fb`), card `#ffffff` con borde `#cfdce9` y sombra de `src/styles/light-theme.css`, sidebar `#f7fbff` con borde `#cfdae8`, cabecera diferenciada.
+- Sin desbordamiento horizontal (`document.documentElement.scrollWidth === innerWidth`) en 320, 375, 560, 640, 768, 800, 1024, 1280 y 1920 px; en esta pasada se corrigió un desbordamiento de 30 px en 768 px (`DashboardUserMenu` contrae su etiqueta a ≤1120 px y se reduce el hueco del grupo derecho en `DashboardLayout`); 640 px se usa como equivalente de zoom 200 % sobre 1280 px (`style.zoom` no respeta media queries y se descartó como prueba).
+- `node <skill>/detect.js src --platform web`: 105 hallazgos (104 antes de esta mini-ronda; el nuevo es un `status-dot` con texto «En línea» en el esquema ilustrativo de la landing, aceptado en `chart.md`), residuales en primitivas `components/ui/*` y reglas de estilo; `record.js --check`: wiring conservado (18 enlaces, 0 campos, 347 handlers, 0 test ids, 38 ids, 22 rutas, 175 archivos).
+- Para la inspección visual del dashboard se usó una sesión local con datos ficticios y llamadas `/api/**` simuladas (sin credenciales ni datos reales); la mirada fresca con modelo de visión no pudo realizarse porque el modelo no admite entrada de imágenes.
 
 ## 5. Riesgos no cubiertos
 

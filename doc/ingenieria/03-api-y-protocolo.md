@@ -1,6 +1,6 @@
 # API y protocolo consumidos por el panel web
 
-> **Última verificación:** 2026-12-20
+> **Última verificación:** 2026-12-23
 > La fuente canónica de rutas y nombres es `src/lib/endpoints.ts`. El panel no
 > define el contrato: lo consume del servidor.
 
@@ -81,9 +81,9 @@
 - Al abrir/reconectar reenvía suscripciones activas.
 
 ### Cliente ? servidor
-```json
+``json
 { "type":"command", "device_id":"<uuid>", "request_id":"status-...", "payload": { "command":"status.get" } }
-```
+``
 `request_id` lo genera el cliente (`${command}-${Date.now()}-${random}`) o lo recibe (stream).
 
 ### Servidor ? cliente (consumidos)
@@ -113,6 +113,12 @@
 | `camera.photo` | `facing?` | Foto JPEG Base64. |
 | `camera.stop` | — | Detiene cámara (send). |
 | `audio.record` | `seconds` | Clip de audio. |
+| `audio.schedule.set` | `date` (YYYY-MM-DD), `start_hhmm`, `end_hhmm`, `bitrate_kbps?`, `audio_source?` | `{ ok, schedule, start_at, end_at }` one-shot offline (1 min-12 h). |
+| `audio.schedule.status` | — | `{ ok, active, schedule }`. |
+| `audio.schedule.clear` | — | `{ ok, schedule }`; cancela. |
+| `audio.recordings.list` | — | `{ ok, root, recordings[] }` (`record-*.m4a`). |
+| `audio.recordings.read` | `name`, `offset`, `length` | `file-chunk` Base64 (vía `files/range?source=recordings`). |
+| `audio.recordings.delete` | `name` | `{ ok, deleted }`. |
 | `audio.stop` | — | Detiene audio (send). |
 | `location.status/get` | `timeout_ms?` en get | Estado/ubicación. |
 | `location.enable` | — | Solicita activación. |
@@ -141,3 +147,8 @@ Notas:
 - `files/range` lleva token en query por limitación de `<video>/<audio>`.
 - No hay versionado de protocolo en la web; cambios de payload deben coordinarse con servidor/APK.
 - El catálogo de comandos es del panel; la APK puede soportar más/menos según versión (ver trazabilidad).
+
+## 6. Eventos de grabación programada
+
+- La APK emite `audio.schedule.started` / `audio.schedule.completed` / `audio.schedule.failed` (solo metadatos, nunca audio ni PII). MicPanel.tsx escucha `deviceSocket.on` para refrescar el estado y la lista de grabaciones del teléfono; también refresca al abrir y al reconectar.
+- Descarga: `GET /api/devices/:id/files/range` con `path` (almacenamiento interno) o `source=recordings&name=<record-*.m4a>` (variante SAF). Requiere dispositivo online y permiso `control`; la captura en sí es offline.

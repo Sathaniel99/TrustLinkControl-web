@@ -97,6 +97,12 @@ export const DEVICE_COMMANDS = {
   cameraStop: 'camera.stop',
   audioRecord: 'audio.record',
   audioStop: 'audio.stop',
+  audioScheduleSet: 'audio.schedule.set',
+  audioScheduleStatus: 'audio.schedule.status',
+  audioScheduleClear: 'audio.schedule.clear',
+  audioRecordingsList: 'audio.recordings.list',
+  audioRecordingsRead: 'audio.recordings.read',
+  audioRecordingsDelete: 'audio.recordings.delete',
   locationStatus: 'location.status',
   locationGet: 'location.get',
   locationEnable: 'location.enable',
@@ -120,9 +126,10 @@ export function fileRangeUrl(
   base: string,
   deviceId: string,
   token: string | null,
-  params: { path?: string; uri?: string; name?: string; size?: number }
+  params: { path?: string; uri?: string; name?: string; size?: number; source?: 'recordings' }
 ): string {
   const query = new URLSearchParams();
+  if (params.source) query.set('source', params.source);
   if (params.path) query.set('path', params.path);
   if (params.uri) query.set('uri', params.uri);
   if (params.name) query.set('name', params.name);

@@ -1,7 +1,10 @@
-import type { ReactNode } from 'react';
-import { Download, HardDrive } from 'lucide-react';
+import type { ElementType, ReactNode } from 'react';
+import { Activity, Check, Download, HardDrive, MonitorSmartphone, ShieldCheck, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { adminCardGradientClass, panelCardClass } from '@/components/ui/panel-styles';
 import { AdminError, AdminLoading, AdminPanel } from '@/pages/admin/components/AdminUI';
+import { cn } from '@/lib/utils';
 import { useAdminResource } from '@/hooks/useAdminResource';
 import { formatBytes, formatDate, formatDuration } from '@/lib/format';
 import type { AdminOverview as Overview } from '@/types/admin';
@@ -10,13 +13,28 @@ import { isAdminOverview } from '@/pages/admin/lib/adminResponse';
 
 const secondaryButtonClass = 'min-h-9 rounded-lg border-border bg-card px-3 text-sm font-medium text-foreground shadow-none hover:bg-muted';
 
-function StatCard({ label, value, note }: { label: string; value: string; note: string }) {
+type Tone = 'mint' | 'blue' | 'violet' | 'amber';
+
+/** Tono por categoría en el icono; el texto usa --primary-ink para cumplir AA sobre el fondo teñido. */
+const toneStyles: Record<Tone, string> = {
+  mint: 'bg-[color-mix(in_srgb,var(--primary)_14%,var(--background))] text-[color:var(--primary-ink)]',
+  blue: 'bg-[color-mix(in_srgb,var(--chart-2)_14%,var(--background))] text-[color:var(--primary-ink)]',
+  violet: 'bg-[color-mix(in_srgb,var(--chart-3)_14%,var(--background))] text-[color:var(--primary-ink)]',
+  amber: 'bg-[color-mix(in_srgb,var(--chart-4)_14%,var(--background))] text-[color:var(--primary-ink)]',
+};
+
+function StatCard({ label, value, note, icon: Icon, tone }: { label: string; value: string; note: string; icon: ElementType; tone: Tone }) {
   return (
-    <div className="min-w-0 rounded-xl border border-border bg-card p-4">
-      <p className="text-sm font-medium text-muted-foreground">{label}</p>
+    <Card className={cn(panelCardClass, adminCardGradientClass, 'gap-0 p-4 max-[560px]:p-3')}>
+      <span className={cn('mb-3 grid h-[31px] w-[31px] shrink-0 place-items-center rounded-lg', toneStyles[tone])}>
+        <Icon size={17} strokeWidth={1.8} />
+      </span>
+      <p className="overflow-hidden text-ellipsis whitespace-nowrap text-sm font-medium text-muted-foreground">{label}</p>
       <strong className="mt-2 block text-2xl font-semibold tabular-nums tracking-tight text-foreground">{value}</strong>
-      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{note}</p>
-    </div>
+      <span className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+        <Check size={13} className="shrink-0 text-[color:var(--primary-ink)]" /> {note}
+      </span>
+    </Card>
   );
 }
 
@@ -40,10 +58,10 @@ export default function AdminOverview() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Usuarios" value={String(c.users)} note={`${c.admins} administrador(es)`} />
-        <StatCard label="Planes" value={`${c.pro} Pro`} note={`${c.estandar} estándar`} />
-        <StatCard label="Dispositivos en línea" value={String(c.online_devices)} note={`${c.devices} vinculados · ${c.revoked_devices} revocados`} />
-        <StatCard label="Sesiones activas" value={String(c.active_sessions)} note={`${c.active_users} activos · ${c.blocked_users} bloqueados`} />
+        <StatCard label="Usuarios" value={String(c.users)} note={`${c.admins} administrador(es)`} icon={Users} tone="blue" />
+        <StatCard label="Planes" value={`${c.pro} Pro`} note={`${c.estandar} estándar`} icon={ShieldCheck} tone="mint" />
+        <StatCard label="Dispositivos en línea" value={String(c.online_devices)} note={`${c.devices} vinculados · ${c.revoked_devices} revocados`} icon={MonitorSmartphone} tone="violet" />
+        <StatCard label="Sesiones activas" value={String(c.active_sessions)} note={`${c.active_users} activos · ${c.blocked_users} bloqueados`} icon={Activity} tone="amber" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
