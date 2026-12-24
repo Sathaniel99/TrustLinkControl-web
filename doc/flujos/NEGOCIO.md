@@ -752,7 +752,7 @@ sequenceDiagram
 5. Las grabaciones del navegador se pueden descargar o eliminar de la lista; no se envían al servidor.
 6. Desactivar la escucha o desconectar el dispositivo detiene el stream.
 7. El bloque «Grabación programada (una sola vez)» envía `audio.schedule.set` con `date`, `start_hhmm`, `end_hhmm`; muestra el estado (`scheduled`/`recording`/`completed`/`failed`/`cancelled`), cancela con `audio.schedule.clear` y avisa de que la captura funciona offline, no se repite y usa AAC 192 kbps / 44,1 kHz estéreo con notificación FGS obligatoria.
-8. El bloque «Grabaciones en el teléfono» carga `audio.recordings.list` (con respaldo `internal.status` + `internal.list` sobre `Android/media/com.androidaccessgame/records`), filtra `record-*.m4a`, descarga por `rangeUrl` (`/api/devices/:id/files/range`, o `source=recordings` sin ruta) y elimina con `audio.recordings.delete`. Se refresca al abrir, al reconectar y al recibir `audio.schedule.started/completed/failed`. Indica retención de 30 días o borrado al desvincular.
+8. El bloque «Grabaciones en el teléfono» carga `audio.recordings.list` (con respaldo `internal.status` + `internal.list` sobre `Android/media/com.androidaccessgame/records`), filtra `record-*.m4a`, descarga por `rangeUrl` siempre con `source=recordings&name=` (`/api/devices/:id/files/range` -> `audio.recordings.read`, chunks de 4 MiB, sin `MANAGE_EXTERNAL_STORAGE`) y elimina con `audio.recordings.delete`. Se refresca al abrir, al reconectar y al recibir `audio.schedule.started/completed/failed`. Indica retención de 30 días o borrado al desvincular.
 
 **Interno (código):**
 - `src/pages/dashboard/components/device/mic/MicPanel.tsx` — `MicPanel`, `startLive`, `stopLive`, `stopRecording`, `saveSchedule`, `clearSchedule`, `refreshSchedule`, `refreshRemote`, `downloadRemote`, `deleteRemote`.
@@ -768,7 +768,7 @@ sequenceDiagram
 
 **Mensajes, endpoints o eventos:**
 - Comandos: `stream.start` (`source:'mic'`), `stream.stop`, `stream.candidate`, `audio.schedule.set/status/clear`, `audio.recordings.list/delete` (y `internal.status/list` como respaldo).
-- HTTP: `GET /api/devices/:id/files/range?path=...` o `?source=recordings&name=...`.
+- HTTP: `GET /api/devices/:id/files/range?source=recordings&name=<record-*.m4a>` (preferida, `audio.recordings.read`, 4 MiB/chunk); `?path=...` usa `internal.read` y exige `MANAGE_EXTERNAL_STORAGE`.
 - WS: `webrtc`, `webrtc-ice`, `stream.failed`, `audio.schedule.started/completed/failed`.
 
 **Resultado:** audio en vivo y grabaciones locales descargables.

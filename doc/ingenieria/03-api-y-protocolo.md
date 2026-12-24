@@ -117,7 +117,7 @@
 | `audio.schedule.status` | — | `{ ok, active, schedule }`. |
 | `audio.schedule.clear` | — | `{ ok, schedule }`; cancela. |
 | `audio.recordings.list` | — | `{ ok, root, recordings[] }` (`record-*.m4a`). |
-| `audio.recordings.read` | `name`, `offset`, `length` | `file-chunk` Base64 (vía `files/range?source=recordings`). |
+| `audio.recordings.read` | `name`, `offset`, `length` | `file-chunk` Base64 (vía `files/range?source=recordings`, max. 4 MiB por chunk). |
 | `audio.recordings.delete` | `name` | `{ ok, deleted }`. |
 | `audio.stop` | — | Detiene audio (send). |
 | `location.status/get` | `timeout_ms?` en get | Estado/ubicación. |
@@ -151,4 +151,4 @@ Notas:
 ## 6. Eventos de grabación programada
 
 - La APK emite `audio.schedule.started` / `audio.schedule.completed` / `audio.schedule.failed` (solo metadatos, nunca audio ni PII). MicPanel.tsx escucha `deviceSocket.on` para refrescar el estado y la lista de grabaciones del teléfono; también refresca al abrir y al reconectar.
-- Descarga: `GET /api/devices/:id/files/range` con `path` (almacenamiento interno) o `source=recordings&name=<record-*.m4a>` (variante SAF). Requiere dispositivo online y permiso `control`; la captura en sí es offline.
+- Descarga preferida: `GET /api/devices/:id/files/range?source=recordings&name=<record-*.m4a>` -> `audio.recordings.read` (4 MiB por chunk, sin `MANAGE_EXTERNAL_STORAGE`); `path` (almacenamiento interno) usa `internal.read` y exige `MANAGE_EXTERNAL_STORAGE`. Requiere dispositivo online y permiso `control`; la captura en sí es offline.

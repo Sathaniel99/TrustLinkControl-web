@@ -262,9 +262,14 @@ export function MicPanel({ deviceId, online }: { deviceId: string; online: boole
   };
 
   const downloadRemote = (item: DeviceRecording) => {
-    const href = rangeUrl(deviceId, token, item.path
-      ? { path: item.path, name: item.name, size: item.size }
-      : { source: 'recordings', name: item.name, size: item.size });
+    // Siempre por source=recordings (audio.recordings.read): la carpeta es
+    // propiedad de la app y no exige MANAGE_EXTERNAL_STORAGE, a diferencia de
+    // internal.read (ruta absoluta).
+    const href = rangeUrl(deviceId, token, {
+      source: 'recordings',
+      name: item.name,
+      size: item.size,
+    });
     downloadUrl(href, item.name, true);
   };
 
