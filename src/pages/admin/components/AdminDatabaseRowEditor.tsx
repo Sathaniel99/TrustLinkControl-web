@@ -1,3 +1,4 @@
+import { Label } from '@/components/ui/label';
 import type { Dispatch, SetStateAction } from 'react';
 import { Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -151,7 +152,7 @@ export function AdminDatabaseRowEditor({
                     ? [{ value, label: value }, ...ROLE_OPTIONS]
                     : ROLE_OPTIONS;
                 return (
-                  <label key={key} className="flex flex-col gap-1 text-sm">
+                  <Label key={key} className="flex flex-col items-stretch gap-1 text-sm leading-normal font-normal">
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="truncate font-mono text-xs text-foreground">{key}</span>
                       <span className="shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground">
@@ -165,12 +166,12 @@ export function AdminDatabaseRowEditor({
                       disabled={busy}
                       className="w-full"
                     />
-                  </label>
+                  </Label>
                 );
               }
 
               return (
-                <label key={key} className="flex flex-col gap-1 text-sm">
+                <Label key={key} className="flex flex-col items-stretch gap-1 text-sm leading-normal font-normal">
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="truncate font-mono text-xs text-foreground">{key}</span>
                     <span className="shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground">
@@ -197,7 +198,7 @@ export function AdminDatabaseRowEditor({
                       className="h-9"
                     />
                   )}
-                </label>
+                </Label>
               );
             })}
           </div>

@@ -40,7 +40,11 @@ export default function AdminConfig() {
           <Row label="APK disponible" value={data.apk.available ? 'Sí' : 'No'} />
           <Row label="Tamaño de la APK" value={formatBytes(data.apk.size)} />
           <Row label="Modificada" value={formatDate(data.apk.modified_at)} />
-          <Row label="Descarga" value={<a href={data.apk.url} download="androidaccessgame.apk" className="inline-flex items-center gap-1 text-[color:var(--primary)] hover:underline"><Download size={14} /> /api/download/apk</a>} />
+          <Row label="Descarga" value={
+            <Button variant="link" size="xs" nativeButton={false} render={<a href={data.apk.url} download="androidaccessgame.apk" />} className="h-auto p-0 gap-1 text-sm">
+              <Download size={14} /> {API_ENDPOINTS.download.apk}
+            </Button>
+          } />
         </AdminPanel>
       </div>
 

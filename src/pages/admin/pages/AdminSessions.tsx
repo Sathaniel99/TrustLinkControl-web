@@ -2,8 +2,20 @@ import { useState } from 'react';
 import { PhoneOff } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { AdminError, AdminLoading, AdminPanel, EmptyAdmin, Pagination } from '@/pages/admin/components/AdminUI';
-import { useAdminResource, adminError } from '@/hooks/useAdminResource';
+import {
+  AdminError,
+  AdminLoading,
+  AdminPanel,
+  CellTooltip,
+  EmptyAdmin,
+  IconActionButton,
+  Pagination,
+} from '@/pages/admin/components/AdminUI';
+import { AdminColumnHeader, AdminDataTable } from '@/pages/admin/components/AdminDataTable';
+import { createAdminColumnHelper, type AdminColumnDef } from '@/pages/admin/components/AdminTableConfig';
+import { useAdminResource } from '@/hooks/useAdminResource';
+import { notify, notifyFromError } from '@/lib/notifications';
+import { confirmAction } from '@/store/confirm';
 import api from '@/services/http/client';
 import { formatDate, formatDuration } from '@/lib/format';
 import { API_ENDPOINTS } from '@/lib/endpoints';
@@ -12,6 +24,7 @@ import { isValidSessionsResponse } from '@/pages/admin/lib/adminResponse';
 
 type SessionsResponse = { sessions: AdminSession[]; total: number; limit: number; offset: number };
 const LIMIT = 25;
+const columnHelper = createAdminColumnHelper<AdminSession>();
 
 export default function AdminSessions() {
   const [activeOnly, setActiveOnly] = useState(true);
@@ -24,7 +37,13 @@ export default function AdminSessions() {
   const { data, setData, error, loading, reload } = useAdminResource<SessionsResponse>(`${API_ENDPOINTS.admin.sessions}?${query}`, isValidSessionsResponse);
 
   const end = async (session: AdminSession) => {
-    if (!window.confirm(`¿Finalizar la sesión de ${session.user_email} en ${session.device_name || session.device_id}?`)) return;
+    const label = `${session.user_email} en ${session.device_name || session.device_id}`;
+    if (!(await confirmAction({
+      title: 'Finalizar sesión',
+      description: `¿Finalizar la sesión de ${label}?`,
+      confirmLabel: 'Finalizar',
+      destructive: true,
+    }))) return;
     setBusy(session.id);
     setActionError('');
     try {
@@ -37,13 +56,72 @@ export default function AdminSessions() {
           sessions: current.sessions.map((s) => (s.id === session.id ? { ...s, ended_at: new Date().toISOString(), duration_sec: res.data.duration_sec } : s)),
         } : current);
       }
+      notify.success('Sesión finalizada', label);
     } catch (err) {
-      setActionError(adminError(err));
+      setActionError(notifyFromError(err, 'No se pudo finalizar la sesión'));
       reload();
     } finally {
       setBusy('');
     }
   };
+
+  const columns: AdminColumnDef<AdminSession>[] = [
+    columnHelper.accessor('user_email', {
+      header: ({ column }) => <AdminColumnHeader column={column} title="Usuario" />,
+      meta: { label: 'Usuario' },
+      cell: ({ getValue }) => <CellTooltip label={getValue()}>{getValue()}</CellTooltip>,
+    }),
+    columnHelper.accessor((session) => session.device_name || 'Sin nombre', {
+      id: 'device',
+      header: ({ column }) => <AdminColumnHeader column={column} title="Dispositivo" />,
+      meta: { label: 'Dispositivo' },
+      cell: ({ row }) => (
+        <div className="flex flex-col">
+          <CellTooltip label={row.original.device_name || 'Sin nombre'}>{row.original.device_name || 'Sin nombre'}</CellTooltip>
+          <CellTooltip label={row.original.hardware_id} className="font-mono text-xs text-muted-foreground">{row.original.hardware_id}</CellTooltip>
+        </div>
+      ),
+    }),
+    columnHelper.accessor((session) => session.client_type || '—', {
+      id: 'client_type',
+      header: ({ column }) => <AdminColumnHeader column={column} title="Cliente" />,
+      meta: { label: 'Cliente' },
+      cell: ({ getValue }) => <span className="text-muted-foreground">{getValue()}</span>,
+    }),
+    columnHelper.accessor('started_at', {
+      header: ({ column }) => <AdminColumnHeader column={column} title="Inicio" />,
+      meta: { label: 'Inicio' },
+      cell: ({ row }) => <span className="text-muted-foreground">{formatDate(row.original.started_at)}</span>,
+    }),
+    columnHelper.accessor('duration_sec', {
+      header: ({ column }) => <AdminColumnHeader column={column} title="Duración" />,
+      meta: { label: 'Duración' },
+      cell: ({ row }) => <span className="text-muted-foreground">{row.original.duration_sec != null ? formatDuration(row.original.duration_sec) : '—'}</span>,
+    }),
+    columnHelper.accessor((session) => (session.ended_at ? 'Finalizada' : 'Activa'), {
+      id: 'status',
+      header: ({ column }) => <AdminColumnHeader column={column} title="Estado" />,
+      meta: { label: 'Estado' },
+      cell: ({ row }) => <Badge variant={row.original.ended_at ? 'secondary' : 'success'}>{row.original.ended_at ? 'Finalizada' : 'Activa'}</Badge>,
+    }),
+    columnHelper.display({
+      id: 'actions',
+      header: 'Acción',
+      meta: { label: 'Acción' },
+      enableSorting: false,
+      enableHiding: false,
+      cell: ({ row }) => (
+        <IconActionButton
+          variant="outline"
+          label="Finalizar"
+          disabled={!!row.original.ended_at || busy === row.original.id}
+          onClick={() => end(row.original)}
+        >
+          <PhoneOff size={14} />
+        </IconActionButton>
+      ),
+    }),
+  ];
 
   return (
     <div className="flex flex-col gap-4">
@@ -58,26 +136,13 @@ export default function AdminSessions() {
         }
       >
         {loading && !data ? <AdminLoading /> : error && !data ? <AdminError message={error} /> : !data || data.sessions.length === 0 ? <EmptyAdmin>No hay sesiones para mostrar.</EmptyAdmin> : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-left text-sm">
-              <thead className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
-                <tr><th className="py-2 pr-3">Usuario</th><th className="py-2 pr-3">Dispositivo</th><th className="py-2 pr-3">Cliente</th><th className="py-2 pr-3">Inicio</th><th className="py-2 pr-3">Duración</th><th className="py-2 pr-3">Estado</th><th className="py-2">Acción</th></tr>
-              </thead>
-              <tbody>
-                {data.sessions.map((session) => (
-                  <tr key={session.id} className="border-b border-border/70 last:border-b-0">
-                    <td className="py-[10px] pr-3">{session.user_email}</td>
-                    <td className="py-[10px] pr-3"><div className="flex flex-col"><span className="text-foreground">{session.device_name || 'Sin nombre'}</span><span className="font-mono text-xs text-muted-foreground">{session.hardware_id}</span></div></td>
-                    <td className="py-[10px] pr-3 text-muted-foreground">{session.client_type || '—'}</td>
-                    <td className="py-[10px] pr-3 text-muted-foreground">{formatDate(session.started_at)}</td>
-                    <td className="py-[10px] pr-3 text-muted-foreground">{session.duration_sec != null ? formatDuration(session.duration_sec) : '—'}</td>
-                    <td className="py-[10px] pr-3"><Badge variant={session.ended_at ? 'secondary' : 'success'}>{session.ended_at ? 'Finalizada' : 'Activa'}</Badge></td>
-                    <td className="py-[10px]"><Button variant="outline" size="sm" disabled={!!session.ended_at || busy === session.id} onClick={() => end(session)}><PhoneOff size={14} /> Finalizar</Button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <AdminDataTable
+            columns={columns}
+            data={data.sessions}
+            getRowId={(session) => session.id}
+            filterColumn="user_email"
+            filterPlaceholder="Filtrar sesiones…"
+          />
         )}
         {data && <Pagination offset={data.offset} limit={data.limit} total={data.total} onPrev={() => setOffset(Math.max(0, offset - LIMIT))} onNext={() => setOffset(offset + LIMIT)} />}
       </AdminPanel>

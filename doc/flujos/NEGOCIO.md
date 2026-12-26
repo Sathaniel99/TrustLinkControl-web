@@ -1,6 +1,6 @@
 # Flujos de negocio del panel web
 
-> **Última verificación:** 2026-12-23
+> **Última verificación:** 2026-12-26
 > Plantilla: estado, objetivo, actores, precondiciones, disparador, pasos, código,
 > datos, mensajes, resultado, errores, límites, evidencia y diagrama.
 > Leyenda de estados en [`doc/README.md`](../README.md#leyenda-de-estados).
@@ -23,35 +23,46 @@
 1. La cabecera muestra el logo, anclas `#beneficios`, `#como-funciona`, `#contacto`, el botón de tema y las acciones de sesión.
 2. Sin token se ofrecen «Iniciar sesión» y «Crear cuenta», que abren `AuthDialogs`; con token se muestra `DashboardUserMenu`.
 3. Las secciones de beneficios, pasos y destacados son contenido estático, no métricas; los CTA abren el registro o la página de login.
-4. El contacto se presenta como vista previa local: valida en el navegador, confirma que **no se envió nada**, y limpia los campos. **No envía nada al servidor.**
+4. El formulario de contacto valida con `contactSchema` en el navegador y envía `name`, `email` y `message` a `POST /api/landing/comments` con `api.post` (sin `Authorization`). En éxito muestra `Alert` en línea + `notify.success` y limpia los campos; en error emite `notifyFromError` y conserva los valores.
 5. El botón de tema alterna claro/oscuro y persiste la preferencia (ver W-B29).
 
 **Interno (código):**
 - `src/pages/landing/LandingPage.tsx` — `LandingPage`, `handleSubmit`, `benefits`, `steps`.
 - `src/pages/landing/components/AuthDialogs.tsx` — diálogos de login/registro embebidos.
-- `src/components/dashboard/dahsboard-usermenu.tsx` — `DashboardUserMenu` cuando `isAuthed()`.
-- `src/components/theme-toggle.tsx` — `ThemeToggle` (alternador compartido, variante `pill` en landing).
+- `src/pages/landing/components/ComoFunciona.tsx` — sección de pasos con `ScrollStory`; `Step.visual` es obligatorio para los 7 pasos y ya no hay fallback numérico (`StepVisual` eliminado).
+- `src/pages/landing/components/steps/StepPanel.tsx` — `StepPanel`, `StaticToggle` y `StaticCheck`: marco y controles decorativos compartidos (`aria-hidden`, `pointer-events-none select-none`, ancho `w-64 sm:w-72`), sin elementos enfocables.
+- `src/pages/landing/components/steps/CreateAccountStep.tsx`, `RulesStep.tsx`, `ScreenTimeStep.tsx`, `WebFilterStep.tsx`, `ActivityStep.tsx` — esquemas estáticos sobre `StepPanel` (formulario, reglas/horarios, anillo de tiempo y rutina, categorías y dominio bloqueado, minigráfico y recuento de actividad); solo tokens del tema, `lucide-react`, `Badge` y `Progress`.
+- `src/pages/landing/components/steps/VincularDeviceStep.tsx` — `VincularDeviceStep`/`ProgressBar`: dos `Android` (`w-20 shrink-0`, marco y pantalla con tokens) sobre `StepPanel` (cabecera «Vincular dispositivo · Android»), con `StatusBar`/`BottomNav` minimalistas y tres fases (`loading` → `linking` → `linked`): móvil 1 «Instalando»/`Spinner` → «Instalado»/`Check` con `ProgressBar` en `bg-primary` (`onComplete={handleInstallComplete}`, respeta `prefers-reduced-motion`); móvil 2 «Esperando…» → «Código de vinculación» (código enmascarado con `Skeleton`, píldora estática «Vincular»/«Vinculando» y `Badge variant="success"` «Vinculado correctamente»). Sin colores fijos ni elementos enfocables bajo `aria-hidden`.
+- `src/pages/landing/components/steps/AlertsStep.tsx` — `AlertsStep`/`StepPanel`: feed estático de 3 avisos sobre `StepPanel` (cabecera `BellRing` · «Alertas» · «En tiempo real»), con tiles `bg-primary/10 text-primary`, hora y `Badge` por severidad («Bloqueado», «21:00», «Registrado», con clases de contraste AA en claro y oscuro) y fila inferior «Notificaciones activas» + `StaticToggle`. Sin `NotificationBell`, `inert`, `animate-pulse` ni contador inventado; `NotificationBell.tsx` se conserva intacto para la cabecera real.
+- `src/components/dashboard/DashboardUserMenu.tsx` — `DashboardUserMenu` cuando `isAuthed()`.
+- `src/components/ThemeToggle.tsx` — `ThemeToggle` (alternador compartido, variante `pill` en landing).
+- `src/pages/landing/components/Contact.tsx` — `Contact`, `onSubmit`: valida con `zodResolver(contactSchema)`, envía con `api.post(API_ENDPOINTS.landing.comments, values)`, gestiona `isSubmitting`, `sent` (`Alert` en línea) y `notify`/`notifyFromError`; sin `console.log` de PII.
+- `src/schemas/landing/contact.ts` — `contactSchema`, `ContactFormValues`: `name` 2–80, `email` ≤160 válido, `message` 10–1000.
+- `src/lib/endpoints.ts` — `API_ENDPOINTS.landing.comments` (`/api/landing/comments`).
+- `src/services/http/client.ts` — `PUBLIC_ENDPOINTS` / `isPublicEndpoint`: exime esta ruta de refresh, bloqueo de cuenta y cierre de sesión por `502/503/504`.
 - `src/store/theme.ts` — `useThemeStore`, `toggleTheme`, `setTheme`.
 
 **Datos y estado:**
 - `localStorage.trustlink-theme` (tema).
-- Estado React local del formulario de contacto; no se persiste.
+- Estado React local del formulario (`isSubmitting`, `sent`, valores de `react-hook-form`); los comentarios se persisten en el servidor (`landing_comments`, S-B18), no en `localStorage`.
 
 **Mensajes, endpoints o eventos:**
-- Ninguno. El formulario de contacto es una vista previa local.
+- `POST /api/landing/comments` → `201 { message, id, created_at }` (público, sin token; 5 envíos/10 min por IP en servidor).
 
-**Resultado:** el visitante conoce el producto y accede al registro o al login; el tutor autenticado ve el menú de cuenta.
+**Resultado:** el visitante conoce el producto, accede al registro o al login y puede enviar una recomendación que queda guardada para revisión del equipo; el tutor autenticado ve el menú de cuenta.
 
 **Errores y códigos:**
 | Caso | Respuesta | Efecto |
 |---|---|---|
-| Campos de contacto vacíos | Validación HTML `required` | No se envía |
+| Campos inválidos | `contactSchema` (cliente); `400 { error, details }` (servidor) | No se envía / valores conservados + `notifyFromError` |
+| `429` rate limit | `{ statusCode:429, error }` | `notifyFromError` con el mensaje del servidor; valores conservados |
+| Servidor inalcanzable / `502/503/504` | Sin respuesta | `notifyFromError`; **no** cierra sesión ni pide refresh (ruta pública) |
 | Token ausente | Se muestran login/registro | Nada |
 | Error de tema en `localStorage` | Se ignora | El tema sigue en memoria |
 
-**Límites y casos borde:** el formulario de contacto **no** crea un lead ni envía correo, y su confirmación lo dice explícitamente; la landing no ofrece descarga directa de la APK (solo el panel admin, W-B30). Los CTA cambian según `isAuthed()` en el momento del render.
+**Límites y casos borde:** el formulario guarda `name`, `email` y `message` para revisión del equipo (lo dice explícitamente), **no** se publica en la landing ni envía correos; los comentarios son visibles solo para el administrador del servidor. La landing no ofrece descarga directa de la APK (solo el panel admin, W-B30). Los CTA cambian según `isAuthed()` en el momento del render.
 
-**Evidencia / pruebas:** lectura de `LandingPage.tsx` y `AuthDialogs.tsx`; prueba de humo `src/test/smoke.test.ts`. El alternador de tema usa `ThemeToggle` (`variant="pill"`, con `TextMorph` en la etiqueta) controlado por `useThemeStore`; la tarjeta del hero es un esquema ilustrativo marcado como ejemplo, sin datos ni métricas inventadas. La paleta light de `.landing-page` y `src/styles/light-theme.css` separa fondo, cards y borde (2026-12-22).
+**Evidencia / pruebas:** lectura de `LandingPage.tsx` y `AuthDialogs.tsx`; prueba de humo `src/test/smoke.test.ts`. El alternador de tema usa `ThemeToggle` (`variant="pill"`, con `TextMorph` en la etiqueta) controlado por `useThemeStore`; la tarjeta del hero es un esquema ilustrativo marcado como ejemplo, sin datos ni métricas inventadas. La paleta light de `.landing-page` y `src/styles/light-theme.css` separa fondo, cards y borde (2026-12-22). Responsividad del segundo teléfono de `VincularDeviceStep` verificada en navegador a 320, 375, 640, 768 y 1280 px (0 elementos recortados en `android-screen`, `scrollWidth === clientWidth`, `axe` 0 violaciones) el 2026-12-25. Los 7 visuales de `ComoFunciona` verificados en navegador en los mismos anchos y en tema claro/oscuro: `overflow === 0` en cada panel, sin recortes de contenido en los 7 pasos (solo el `marquee` decorativo de `AlertsStep` se desplaza intencionadamente dentro de su contenedor), `axe-core` 0 violaciones (44 passes, 1 `incomplete` preexistente) y `detect.js` 111 hallazgos (por debajo de la línea base de 112). Rediseño de `VincularDeviceStep` con dos `Android` sobre `StepPanel` verificado el 2026-12-26 en los mismos anchos y temas: `overflow === 0`, 0 elementos recortados respecto al panel y a `[data-slot="android-screen"]`, 0 enfocables bajo `aria-hidden`, las tres fases (`loading`, `linking`, `linked` con «Vinculado correctamente») sin recortes, `axe-core` 0 violaciones y `detect.js` 107 hallazgos (4 menos que los 111 anteriores al retirar los puntos de `StatusBar`); wiring conservado en 362/363. Rediseño de `AlertsStep` como feed de avisos sobre `StepPanel` verificado el 2026-12-26 en los mismos anchos y temas: `overflow === 0`, 0 recortes y 0 enfocables, `axe-core` 0 violaciones en claro y oscuro tras ajustar el contraste de los `Badge`, `detect.js` 106 hallazgos (1 menos, 0 en `AlertsStep.tsx`) y wiring 362/363 sin cambios. Guardado de comentarios verificado el 2026-12-26 en navegador (Edge vía `agent-browser`, `XMLHttpRequest` simulado para `201`/`400`/`429`/`503`): `201` muestra `Alert` «Comentario guardado» + toast y limpia los campos; `400`/`429`/`503` conservan los valores y muestran `notifyFromError` sin cerrar sesión; consola vacía (sin PII) y `axe-core` 0 violaciones en `#contacto` (15 passes); `typecheck`, `lint` (0 errores, 13 warnings), `test` 27/27 y `build` en verde.
 
 ```mermaid
 flowchart TD
@@ -60,8 +71,9 @@ flowchart TD
     C --> D[AuthDialogs]
     B -- Sí --> E[DashboardUserMenu]
     A --> F[Formulario de contacto]
-    F --> G[setSent true + limpiar campos]
-    G --> H[Sin envío al servidor]
+    F --> G[POST /api/landing/comments]
+    G -- 201 --> H[setSent true + limpiar campos + notify.success]
+    G -- 400/429/503 --> K[notifyFromError + conservar valores]
     A --> I[Botón de tema]
     I --> J[trustlink-theme]
 ```
@@ -1400,48 +1412,57 @@ flowchart TD
 ## W-B23 — Admin: usuarios
 
 **Estado:** Implementado
-**Objetivo:** buscar usuarios y cambiar plan, bloqueo o rol con confirmación.
+**Objetivo:** crear usuarios, buscarlos y cambiar plan, bloqueo o rol con confirmación.
 **Actores:** administrador.
 **Precondiciones:** sesión admin.
 
 **Disparador:** `/admin/users`.
 
 **Pasos:**
-1. La tabla se carga con `GET /api/admin/users?limit=25&offset=&search=`.
+1. La tabla se carga con `GET /api/admin/users?limit=25&offset=&search=`, con `parent_id` renderizado mediante `CodeDisplay` (ocultar/copiar).
 2. Buscar por email o Parent ID reinicia el offset.
-3. «Hacer/Quitar Pro» envía `PATCH /api/admin/users/:id { is_pro }`.
-4. «Bloquear/Desbloquear» envía `{ is_active }`; está deshabilitado para la propia cuenta.
-5. «Rol» alterna `admin`/`usuario`; también deshabilitado para uno mismo.
-6. Cada acción pide confirmación y actualiza la fila con la respuesta.
-7. La paginación avanza de 25 en 25.
+3. El botón `+` («Crear usuario») a la derecha de «Buscar» abre `AdminCreateUserDialog` (`Dialog` de Base UI): email, nombre visible opcional, contraseña + confirmación (8–128), rol admin y plan Pro; validación local antes de enviar.
+4. El alta envía `POST /api/admin/users`; el servidor genera el `parent_id` único y devuelve `201 { user, parent_id }`. El panel muestra el `parent_id` **una sola vez** en un `AdminNotice` + `CodeDisplay`, toast de éxito y recarga la tabla desde el offset 0.
+5. «Hacer/Quitar Pro» envía `PATCH /api/admin/users/:id { is_pro }`.
+6. «Bloquear/Desbloquear» envía `{ is_active }`; está deshabilitado para la propia cuenta.
+7. «Rol» alterna `admin`/`usuario`; también deshabilitado para uno mismo.
+8. Cada acción pide confirmación con `confirmAction` (`AlertDialog` global) y actualiza la fila con la respuesta; éxito y error emiten `notify.*`.
+9. La paginación avanza de 25 en 25.
 
 **Interno (código):**
-- `src/pages/admin/pages/AdminUsers.tsx` — `AdminUsers`, `change`.
+- `src/pages/admin/pages/AdminUsers.tsx` — `AdminUsers`, `change`, `createdParentId`.
+- `src/pages/admin/components/AdminCreateUserDialog.tsx` — `AdminCreateUserDialog` (`submit`, validación y alta).
+- `src/pages/admin/components/CodeDisplay.tsx` — `CodeDisplay` (columna Parent ID y aviso de alta).
+- `src/pages/admin/components/AdminUI.tsx` — `AdminNotice`, `AdminError`, `IconActionButton`.
 - `src/store/auth.ts` — `user.id` para bloquear la autoedición.
-- `src/hooks/useAdminResource.ts`.
-- `src/pages/admin/lib/adminResponse.ts` — `isValidUsersResponse`, `normalizeUsersResponse`, `normalizeAdminUser`.
+- `src/hooks/useAdminResource.ts`, `src/lib/endpoints.ts` (`admin.createUser`), `src/lib/notifications.ts`, `src/store/confirm.ts`.
+- `src/pages/admin/lib/adminResponse.ts` — `isValidUsersResponse`, `normalizeUsersResponse`, `normalizeAdminUser`, `isAdminUser`.
 
 **Datos y estado:**
-- Filas en memoria; sin persistencia local.
+- Filas en memoria; sin persistencia local. El `parent_id` recién generado vive solo en `createdParentId` hasta el siguiente alta o recarga.
 - PostgreSQL devuelve `is_pro`/`is_active` como `0|1`; `normalizeAdminUser` los convierte a booleanos antes de pintar la tabla.
+- El `parent_id` **nunca** se calcula en el panel: lo genera `generateUniqueParentId` en el servidor (contrato S-B10).
 
 **Mensajes, endpoints o eventos:**
 - `GET /api/admin/users?limit&offset&search`.
+- `POST /api/admin/users` con `{ email, password, display_name?, role, is_pro }` → `{ user, parent_id }`.
 - `PATCH /api/admin/users/:id` con `{ is_pro }`, `{ is_active }` o `{ role }`.
 
-**Resultado:** cambios aplicados en PostgreSQL y visibles al instante en la tabla.
+**Resultado:** cuenta creada o cambios aplicados en PostgreSQL, visibles al instante en la tabla y notificados globalmente.
 
 **Errores y códigos:**
 | Caso | Respuesta | Efecto |
 |---|---|---|
+| Email duplicado | `409` | `Alert` en el modal + `notify.error`; sin alta |
+| Contraseña corta / campos inválidos | Validación local / `400` | `Alert` en el modal; no se envía o no se crea |
 | Auto-bloqueo o auto-cambio de rol | Botón deshabilitado | No se envía |
-| Último admin | `400`/`409` del servidor | Mensaje; sin cambio |
-| `403` | Error | Mensaje de permisos |
+| Último admin | `400`/`409` del servidor | `notify.error` + `AdminError`; sin cambio |
+| `403` | Error | `notify.error` + mensaje de permisos |
 | Confirma cancelado | — | Nada |
 
-**Límites y casos borde:** el bloqueo surte efecto en la siguiente petición del usuario, aunque su token siga vigente. No hay edición de email, Parent ID ni contraseña desde aquí. La tabla no se auto-refresca.
+**Límites y casos borde:** el bloqueo surte efecto en la siguiente petición del usuario, aunque su token siga vigente. No hay edición de email, Parent ID ni contraseña desde aquí. La tabla no se auto-refresca; el modal no conserva el `parent_id` tras cerrarse, por lo que debe copiarse del aviso único.
 
-**Evidencia / pruebas:** lectura de `AdminUsers.tsx`; `src/test/adminResponse.test.ts` (flags `0|1` de PostgreSQL); contraste con S-B10.
+**Evidencia / pruebas:** lectura de `AdminUsers.tsx`, `AdminCreateUserDialog.tsx` y `admin.ts` del servidor; `src/test/adminResponse.test.ts` (flags `0|1` de PostgreSQL); contraste con S-B10; verificación en navegador con mocks de `/api/admin/users`.
 
 ```mermaid
 sequenceDiagram
@@ -1450,15 +1471,24 @@ sequenceDiagram
     participant S as Servidor
     W->>S: GET /api/admin/users?search
     S-->>W: users + total
+    A->>W: Botón + (Crear usuario)
+    W->>S: POST /api/admin/users
+    alt éxito
+        S-->>W: 201 { user, parent_id }
+        W-->>A: notify.success + Parent ID único + reload
+    else 409 / 400
+        S-->>W: error
+        W-->>A: Alert en modal + notify.error
+    end
     A->>W: Hacer Pro / Bloquear / Rol
-    W->>W: Confirmación + self-check
+    W->>W: AlertDialog global + self-check
     W->>S: PATCH /api/admin/users/:id
     alt éxito
         S-->>W: { user }
-        W-->>A: Fila actualizada
+        W-->>A: Fila actualizada + notify.success
     else error
         S-->>W: 4xx
-        W-->>A: Mensaje + reload
+        W-->>A: notify.error + AdminError + reload
     end
 ```
 
@@ -1901,6 +1931,6 @@ flowchart TD
 **Estado:** Brecha
 **Objetivo:** ofrecer UI para `policy.sync`, `device.lock`, geofences y SOS.
 **Situación real:** el estado familiar de `src/store/family.ts` sigue siendo
-local/preview; el panel **no** envía estos comandos todavía. La APK `9`/`3.2.0` ya los
+local/preview; el panel **no** envía estos comandos todavía. La APK `10`/`3.3.0` ya los
 acepta. No documentar como control real hasta que existan wrappers en
 `src/services/device/commands.ts` y prueba contra dispositivo.

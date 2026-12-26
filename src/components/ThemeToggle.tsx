@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { flushSync } from "react-dom";
-import { TextMorph } from "./text-morph";
+import { Button } from "@/components/ui/button";
+import { TextMorph } from "./TextMorph";
 
 /* ─────────────────────────────────────────────────────────
  * THEME TOGGLE: the sun sets into a moon, and the room follows
@@ -263,21 +264,23 @@ export function ThemeToggle({
         {OPTIONS.map((o, i) => {
           const selected = o.value === theme;
           return (
-            <button
+            <Button
               key={o.value}
               ref={(el) => {
                 segRefs.current[i] = el;
               }}
+              variant="ghost"
+              size="icon"
               type="button"
               role="radio"
               aria-checked={selected}
               aria-label={o.label}
               tabIndex={selected ? 0 : -1}
               onClick={() => choose(o.value)}
-              className={`cursor-pointer relative flex h-8 w-10 items-center justify-center rounded-full transition-colors duration-300 ${FOCUS} ${selected ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              className={`cursor-pointer relative flex h-8 w-10 items-center justify-center rounded-full bg-transparent transition-colors duration-300 ${FOCUS} ${selected ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
             >
               {o.value === "system" ? <SystemIcon /> : <SunMoon dark={o.value === "dark"} reduced={motion} className="size-4" />}
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -286,19 +289,21 @@ export function ThemeToggle({
 
   return (
     <div ref={rootRef} className={`inline-flex ${className}`} {...props}>
-      <button
+      <Button
+        variant="ghost"
+        size={variant === "pill" ? "sm" : "icon"}
         type="button"
         // The pill's name starts with the word it shows, so voice control can say it.
         aria-label={variant === "pill" ? `Tema ${label.toLowerCase()}, cambiar a ${dark ? "claro" : "oscuro"}` : `Cambiar a tema ${dark ? "claro" : "oscuro"}`}
         aria-pressed={dark}
         onClick={() => choose(dark ? "light" : "dark")}
-        className={`cursor-pointer inline-flex h-9 items-center justify-center rounded-full text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-[background-color,box-shadow] duration-300 hover:bg-accent active:scale-[0.96] ${FOCUS} ${
+        className={`cursor-pointer inline-flex h-9 items-center justify-center rounded-full bg-transparent text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-[background-color,box-shadow] duration-300 hover:bg-accent active:scale-[0.96] ${FOCUS} ${
           variant === "pill" ? "gap-2 pl-2.5 pr-3.5 text-[13px] font-medium" : "w-9"
         }`}
       >
         <SunMoon dark={dark} reduced={motion} className={iconSize === 18 ? "size-[18px]" : "size-4"} />
         {variant === "pill" && <TextMorph>{label}</TextMorph>}
-      </button>
+      </Button>
     </div>
   );
 }

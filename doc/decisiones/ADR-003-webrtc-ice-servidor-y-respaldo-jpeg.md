@@ -1,16 +1,16 @@
-# ADR-003 ó WebRTC con ICE del servidor y respaldo JPEG
+# ADR-003 ‚Äî WebRTC con ICE del servidor y respaldo JPEG
 
-- **Estado:** Aceptada (implementaciÛn actual)
+- **Estado:** Aceptada (implementaci√≥n actual)
 - **Fecha:** 2026-12-15
-- **¡mbito:** `TrustLinkControl-web`
+- **√Åmbito:** `TrustLinkControl-web`
 
 ## Contexto
 
-La c·mara/pantalla/micrÛfono deben verse en tiempo casi real. Las redes mÛviles/VPN pueden impedir conectividad P2P directa. El servidor expone ICE (`/api/webrtc/ice`) y la APK puede responder por seÒalizaciÛn WS.
+La c√°mara/pantalla/micr√≥fono deben verse en tiempo casi real. Las redes m√≥viles/VPN pueden impedir conectividad P2P directa. El servidor expone ICE (`/api/webrtc/ice`) y la APK puede responder por se√±alizaci√≥n WS.
 
-## DecisiÛn
+## Decisi√≥n
 
-Usar WebRTC para medios: el panel crea oferta, envÌa `stream.start` por `/ws/signal`, recibe answer/candidatos y reproduce tracks. El `RTCPeerConnection` usa ICE servers del servidor **sin forzar `iceTransportPolicy: 'relay'`**. Si no llegan fotogramas/ICE falla, hay watchdog y un reintento autom·tico; la c·mara conserva respaldo por foto JPEG.
+Usar WebRTC para medios: el panel crea oferta, env√≠a `stream.start` por `/ws/signal`, recibe answer/candidatos y reproduce tracks. El `RTCPeerConnection` usa ICE servers del servidor **sin forzar `iceTransportPolicy: 'relay'`**. Si no llegan fotogramas/ICE falla, hay watchdog y un reintento autom√°tico; la c√°mara conserva respaldo por foto JPEG.
 
 ## Consecuencias
 
@@ -20,12 +20,12 @@ Usar WebRTC para medios: el panel crea oferta, envÌa `stream.start` por `/ws/sig
 - El watchdog evita quedarse en "conectando" infinito.
 
 **Negativas / riesgos**
-- No fuerza privacidad de red vÌa relay; puede usar host/srflx.
+- No fuerza privacidad de red v√≠a relay; puede usar host/srflx.
 - La calidad depende de red, permisos Android y capturador.
-- SeÒalizaciÛn y diagnÛstico son complejos.
+- Se√±alizaci√≥n y diagn√≥stico son complejos.
 
 ## Alternativas consideradas
 
-- Forzar `relay` siempre: m·s predecible en VPN, pero falla cuando TURN no est· disponible.
-- Solo JPEG por polling: simple, pero pobre para vÌdeo/audio continuo.
-- WebSocket binario propio: requerirÌa protocolo de medios nuevo.
+- Forzar `relay` siempre: m√°s predecible en VPN, pero falla cuando TURN no est√° disponible.
+- Solo JPEG por polling: simple, pero pobre para v√≠deo/audio continuo.
+- WebSocket binario propio: requerir√≠a protocolo de medios nuevo.

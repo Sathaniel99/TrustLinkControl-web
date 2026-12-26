@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { NumberRoll } from "./number-roll";
+import { Button } from "@/components/ui/button";
+import { NumberRoll } from "./NumberRoll";
 
 export interface ScrollStoryStep {
   title: string;
@@ -353,7 +354,7 @@ export function ScrollStory({
                 />
                 <div
                   style={{
-                    opacity: on ? 1 : 0.35,
+                    opacity: on ? 1 : 0.88,
                     transition: reduced ? "none" : `opacity 400ms ${EASE}`,
                   }}
                 >
@@ -361,13 +362,15 @@ export function ScrollStory({
                     {pad(i + 1)}
                   </p>
                   <h3 className="mt-1.5 text-[18px] font-semibold leading-tight tracking-tight text-foreground @min-[520px]:text-[20px]">
-                    <button
+                    <Button
+                      variant="link"
+                      size="xs"
                       type="button"
                       onClick={() => jump(i)}
-                      className="cursor-pointer rounded-[4px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                      className="h-auto cursor-pointer rounded-[4px] p-0 text-left text-[inherit] font-semibold no-underline hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                     >
                       {s.title}
-                    </button>
+                    </Button>
                   </h3>
                   {s.body && (
                     <div className="mt-2 max-w-[36ch] text-[13.5px] leading-relaxed text-muted-foreground">

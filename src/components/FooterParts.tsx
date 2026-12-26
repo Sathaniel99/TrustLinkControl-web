@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Button } from "@/components/ui/button";
 import { INTERACTION_FOCUS, INTERACTION_PRESS } from "./ui-interaction-motion";
 
 /*
@@ -52,19 +53,28 @@ export function FooterLockup({ logo, name, tagline, contact, action, }: { logo?:
       </div>
       {tagline && <p className="text-pretty text-[14px] leading-6 text-[color:var(--fp-muted)]">{tagline}</p>}
       {contact && (
-        <a href={contact.href} className={`group/contact mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-[14px] font-medium ${INTERACTION_FOCUS}`}>
+        <Button
+          variant="link"
+          size="xs"
+          nativeButton={false}
+          render={<a href={contact.href} />}
+          className={`group/contact mt-1 h-auto cursor-pointer items-center gap-1.5 rounded-sm p-0 text-[14px] font-medium no-underline hover:no-underline ${INTERACTION_FOCUS}`}
+        >
           <span className="underline decoration-[color:var(--fp-muted)] decoration-1 underline-offset-[5px] transition-colors group-hover/contact:decoration-[color:var(--fp-accent)]">
             {contact.label}
           </span>
           <span aria-hidden="true" className="transition-transform duration-200 group-hover/contact:translate-x-0.5">
             →
           </span>
-        </a>
+        </Button>
       )}
       {action && (
-        <a
-          href={action.href}
-          className={`group/action mt-1.5 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13.5px] font-medium ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+        <Button
+          variant="default"
+          size="sm"
+          nativeButton={false}
+          render={<a href={action.href} />}
+          className={`group/action mt-1.5 h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13.5px] font-medium ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
           style={{
             backgroundColor: "var(--fp-accent)",
             // The label picks its side from the accent itself, so any brand colour stays legible.
@@ -75,7 +85,7 @@ export function FooterLockup({ logo, name, tagline, contact, action, }: { logo?:
           <span aria-hidden="true" className="transition-transform duration-200 group-hover/action:translate-x-0.5">
             →
           </span>
-        </a>
+        </Button>
       )}
     </div>
   );
@@ -107,12 +117,15 @@ export function FooterNav({ columns, onAim }: { columns: FooterColumn[]; onAim?:
           <ul className="flex flex-col gap-1.5">
             {col.links.map((l) => (
               <li key={l.label}>
-                <a
-                  href={l.href}
-                  className={`cursor-pointer rounded-sm text-[13.5px] transition-colors duration-150 hover:text-[color:var(--fp-accent)] @[480px]:text-[14px] ${INTERACTION_FOCUS}`}
+                <Button
+                  variant="link"
+                  size="xs"
+                  nativeButton={false}
+                  render={<a href={l.href} />}
+                  className={`h-auto cursor-pointer rounded-sm p-0 text-[13.5px] font-normal no-underline transition-colors duration-150 hover:text-[color:var(--fp-accent)] hover:no-underline @[480px]:text-[14px] ${INTERACTION_FOCUS}`}
                 >
                   {l.label}
-                </a>
+                </Button>
               </li>
             ))}
           </ul>
@@ -148,9 +161,15 @@ export function FooterCaption({
         <ul className="flex flex-wrap gap-x-5 gap-y-1">
           {links.map((l) => (
             <li key={l.label}>
-              <a href={l.href} className={`cursor-pointer rounded-sm opacity-80 transition-opacity hover:opacity-100 ${INTERACTION_FOCUS}`}>
+              <Button
+                variant="link"
+                size="xs"
+                nativeButton={false}
+                render={<a href={l.href} />}
+                className={`h-auto cursor-pointer rounded-sm p-0 text-[inherit] font-normal opacity-80 no-underline transition-opacity hover:opacity-100 hover:no-underline ${INTERACTION_FOCUS}`}
+              >
                 {l.label}
-              </a>
+              </Button>
             </li>
           ))}
         </ul>

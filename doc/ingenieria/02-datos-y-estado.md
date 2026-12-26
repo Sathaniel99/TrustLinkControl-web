@@ -1,6 +1,6 @@
 # Datos y estado del panel web
 
-> **⁄ltima verificaciÛn:** 2026-12-15
+> **√öltima verificaci√≥n:** 2026-12-25
 > El panel no tiene base de datos propia. Su estado vive en memoria, Zustand
 > persistido y `localStorage` puntual.
 
@@ -14,6 +14,8 @@ flowchart LR
     UI --> THEME["Zustand + trustlink-theme"]
     UI --> LS["localStorage directo"]
     AUTH --> API["Servidor /api"]
+    AUTH <--> SYNC["useSessionSync + storage events"]
+    SYNC --> API
     DEV --> API
     UI --> WS["WS /ws/signal (memoria)"]
     FAM -. no sincroniza .-> API
@@ -23,29 +25,29 @@ flowchart LR
 
 | Store | Clave | Persiste | Contenido |
 |---|---|---|---|
-| `useAuthStore` (`src/store/auth.ts`) | `trustlink-auth-v1` | `user`, `token`, `refreshToken` | SesiÛn. `setTokens` no rota refresh; `logout` limpia. |
-| `useDeviceStore` (`src/store/devices.ts`) | `trustlink-devices-v1` | `devices`, `selectedId` | Lista y selecciÛn. `upsert` reemplaza objetos; `renameDevice`/`setMinor` solo actualizan si el servidor responde. |
+| `useAuthStore` (`src/store/auth.ts`) | `trustlink-auth-v1` | `user`, `token`, `refreshToken`, `expiresAt` | Sesi√≥n. `merge` deriva `expiresAt` de `expires_in` o claim `exp`; `isAuthed()` exige token vigente; `userSyncing` no se persiste; `setTokens` no rota refresh; `logout` limpia. |
+| `useDeviceStore` (`src/store/devices.ts`) | `trustlink-devices-v1` | `devices`, `selectedId` | Lista y selecci√≥n. `upsert` reemplaza objetos; `renameDevice`/`setMinor` solo actualizan si el servidor responde. |
 | `useFamilyStore` (`src/store/family.ts`) | `trustlink-family-v1` | `settingsByDevice`, `activityByDevice`, `requestsByDevice` | **Local/preview**. `sessions` existe en memoria pero no se persiste. |
 | `useThemeStore` (`src/store/theme.ts`) | `trustlink-theme` (legado `airdroid-theme`) | tema | `dark` por defecto; aplica `data-theme` y clase `dark`. |
 
 ## 3. Claves `localStorage`
 
-| Clave | Tipo | Uso | CÛdigo |
+| Clave | Tipo | Uso | C√≥digo |
 |---|---|---|---|
-| `trustlink-auth-v1` | JSON | SesiÛn. | `store/auth.ts` |
-| `trustlink-devices-v1` | JSON | Dispositivos y selecciÛn. | `store/devices.ts` |
+| `trustlink-auth-v1` | JSON | Sesi√≥n (`user`, `token`, `refreshToken`, `expiresAt`); sincronizada entre pesta√±as por `storage`. | `store/auth.ts`, `hooks/useSessionSync.ts` |
+| `trustlink-devices-v1` | JSON | Dispositivos y selecci√≥n. | `store/devices.ts` |
 | `trustlink-family-v1` | JSON | Ajustes/actividad/solicitudes locales. | `store/family.ts` |
 | `trustlink-theme` | string | Tema. | `store/theme.ts`, `index.html` |
 | `airdroid-*` | legado | Se copia a `trustlink-*` y se elimina. | `lib/storage-migration.ts` |
 | `trustlink-sidebar-collapsed` | `'1'/'0'` | Sidebar colapsada. | `DashboardLayout.tsx` |
-| `trustlink-session-{deviceId}[-{accessSessionId}]` | string | SesiÛn remota abierta. | `hooks/useRemoteSession.ts` |
+| `trustlink-session-{deviceId}[-{accessSessionId}]` | string | Sesi√≥n remota abierta; `terminateSession` borra todas las claves `trustlink-session-*` al cerrar sesi√≥n. | `hooks/useRemoteSession.ts`, `services/auth/session.ts` |
 | `trustlink-desktop-{deviceId}` | JSON | Ventanas del escritorio. | `DeviceDesktop.tsx` |
 | `trustlink-desktop-favorites-{deviceId}` | JSON | Favoritos del escritorio. | `DeviceDesktop.tsx` |
-| `trustlink-location-{deviceId}` | JSON | ⁄ltima ubicaciÛn conocida. | `LocationPanel.tsx` |
+| `trustlink-location-{deviceId}` | JSON | √öltima ubicaci√≥n conocida. | `LocationPanel.tsx` |
 | `trustlink-geofences-{deviceId}` | JSON | Geocercas locales. | `LocationPanel.tsx` |
-| `trustlink-notifications-read-{deviceId}` | JSON | IDs leÌdos. | `NotificationsPanel.tsx` |
-| `trustlink.ui.camera.facing/quality/gain/muted` | JSON/string/number/bool | Preferencias de c·mara. | `CameraPanel.tsx` |
-| `trustlink.ui.mic.gain` | number | Ganancia micrÛfono. | `MicPanel.tsx` |
+| `trustlink-notifications-read-{deviceId}` | JSON | IDs le√≠dos. | `NotificationsPanel.tsx` |
+| `trustlink.ui.camera.facing/quality/gain/muted` | JSON/string/number/bool | Preferencias de c√°mara. | `CameraPanel.tsx` |
+| `trustlink.ui.mic.gain` | number | Ganancia micr√≥fono. | `MicPanel.tsx` |
 | `trustlink.ui.files.view/quality/sortBy` | JSON | Preferencias de archivos. | `FileBrowser.tsx` |
 | `trustlink.ui.location.layer/interval` | JSON | Preferencias de mapa. | `LocationPanel.tsx` |
 | `trustlink.ui.notifications.filter` | JSON | Filtro de notificaciones. | `NotificationsPanel.tsx` |
@@ -54,21 +56,25 @@ flowchart LR
 
 ## 4. Estado en memoria (no persistido)
 
-| Estado | DÛnde | Vida |
+| Estado | D√≥nde | Vida |
 |---|---|---|
-| ConexiÛn WS, `subscribed`, `subscribeRefs`, `waiters` | `services/realtime/deviceSocket.ts` | Singleton mientras la pestaÒa vive. |
+| Conexi√≥n WS, `subscribed`, `subscribeRefs`, `waiters` | `services/realtime/deviceSocket.ts` | Singleton mientras la pesta√±a vive. |
 | `busy`, `error` de comandos | `hooks/useDeviceCommand.ts` | Por instancia del hook. |
-| `stream`, `state`, ICE, candidatos pendientes | `hooks/useRemoteStream.ts` | Mientras el panel de stream est· montado. |
+| `stream`, `state`, ICE, candidatos pendientes | `hooks/useRemoteStream.ts` | Mientras el panel de stream est√° montado. |
 | Miniaturas `blob:` | `FileBrowser.tsx` | Se revocan al desmontar/cambiar. |
-| Grabaciones locales de c·mara/mic | paneles | Memoria/Blob URL de la sesiÛn. |
+| Grabaciones locales de c√°mara/mic | paneles | Memoria/Blob URL de la sesi√≥n. |
 | Datos admin cargados | `useAdminResource` | Por montaje/cambio de URL. |
 | `sessions` de `family` | `store/family.ts` | Se refrescan desde servidor, no se guardan. |
+| `userSyncing`, `refreshing` | `store/auth.ts`, `services/http/client.ts` | Indicador de refresco de perfil y promesa single-flight de renovaci√≥n. |
+| Cola de toasts y `confirmAction` | `components/ui/toast.tsx`, `store/confirm.ts`, `app/GlobalConfirmDialog.tsx` | Notificaciones y petici√≥n de confirmaci√≥n durante la sesi√≥n; sin persistencia. |
+| `createdParentId` | `pages/admin/pages/AdminUsers.tsx` | `parent_id` devuelto por `POST /api/admin/users`, visible una sola vez hasta el siguiente alta o recarga. |
 
-## 5. MigraciÛn y compatibilidad
+## 5. Migraci√≥n y compatibilidad
 
 - `lib/storage-migration.ts` se importa en `main.tsx` **antes** de crear stores.
-- Copia `airdroid*` ? `trustlink*` solo si la clave nueva no existe.
-- `usePersistentState` tambiÈn lee la clave legacy `airdroid.*` cuando falta la nueva.
+- Copia `airdroid*` ‚Üí `trustlink*` solo si la clave nueva no existe.
+- `merge` de `useAuthStore` calcula `expiresAt` desde `expires_in` o el claim `exp` del JWT si una sesi√≥n previa no lo ten√≠a; no cambia la clave `trustlink-auth-v1`.
+- `usePersistentState` tambi√©n lee la clave legacy `airdroid.*` cuando falta la nueva.
 - `index.html` y `store/theme.ts` leen `airdroid-theme` como respaldo.
 
 ## 6. Modelo local de familia (`family.ts`)
@@ -81,19 +87,19 @@ Defaults relevantes:
 - `permissions {camera:false,microphone:false,notifications:true,messages:false}`.
 - `favoriteMediaIds:[]`.
 
-`seedActivity` y `seedRequests` devuelven vacÌo: no se fabrican datos falsos. La actividad se aÒade por acciones locales (`updateSettings`, sesiÛn remota, solicitud resuelta).
+`seedActivity` y `seedRequests` devuelven vac√≠o: no se fabrican datos falsos. La actividad se a√±ade por acciones locales (`updateSettings`, sesi√≥n remota, solicitud resuelta).
 
-## 7. LÌmites y riesgos
+## 7. L√≠mites y riesgos
 
 - No hay cifrado de `localStorage`: tokens y datos quedan en el perfil del navegador.
-- No hay reconciliaciÛn multi-pestaÒa (`storage` event no usado).
+- La reconciliaci√≥n multi-pesta√±a se limita a `trustlink-auth-v1` (`storage` ‚Üí `persist.rehydrate()`); el resto de stores no se sincronizan entre pesta√±as.
 - El store de dispositivos puede conservar `online/battery` obsoletos hasta refrescar.
 - Las claves por dispositivo no se limpian al revocar o borrar un dispositivo.
-- `family` es una **brecha de producto**: parece configuraciÛn real pero no se aplica al servidor/APK.
+- `family` es una **brecha de producto**: parece configuraci√≥n real pero no se aplica al servidor/APK.
 - El uso de `?token=` en URLs de Range expone el token al historial/logs del servidor.
 
 ## 8. Contratos consumidos (resumen)
 
-- REST: rutas en `lib/endpoints.ts` (`/api/auth/*`, `/api/devices/*`, `/api/remote/*`, `/api/webrtc/ice`, `/api/admin/*`, `/api/download/apk`).
+- REST: rutas en `lib/endpoints.ts` (`/api/auth/*` incluyendo `me` y `logout`, `/api/devices/*`, `/api/remote/*`, `/api/webrtc/ice`, `/api/admin/*`, `/api/download/apk*`, `/openkids` y `trustlink://open`).
 - WS: `/ws/signal` con mensajes `subscribe`, `unsubscribe`, `command` y respuestas/eventos.
-- El backend canÛnico de estos contratos est· en `TrustLinkControl-server/doc/ingenieria/03-api-y-protocolo.md`.
+- El backend can√≥nico de estos contratos est√° en `TrustLinkControl-server/doc/ingenieria/03-api-y-protocolo.md`.

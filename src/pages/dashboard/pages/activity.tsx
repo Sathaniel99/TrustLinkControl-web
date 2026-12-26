@@ -12,8 +12,8 @@ import { useSelectedDevice } from '@/store/devices';
 import { useDeviceActivity } from '@/store/family';
 import { DeviceSelector } from '@/components/dashboard/DeviceSelector';
 import { sectionDetails } from '@/components/dashboard/dashboard-types';
-import { IconTile, PageHeader } from '@/components/dashboard/ui';
-import { cardClass, cardContentClass, cardHeaderClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/shared';
+import { IconTile, PageHeader } from '@/components/dashboard/DashboardUi';
+import { cardClass, cardContentClass, cardHeaderClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/SectionStyles';
 
 type TimelineItem = {
   id: string;

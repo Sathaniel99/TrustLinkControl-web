@@ -1,6 +1,7 @@
+import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { BatteryMedium, Check, Clock3, Image, Info, Phone, RefreshCw, ShieldCheck } from 'lucide-react';
-import { IconTile, PanelDescription, PanelTitle } from '@/components/dashboard/ui';
+import { IconTile, PanelDescription, PanelTitle } from '@/components/dashboard/DashboardUi';
 import type { Tone } from '@/components/dashboard/dashboard-tokens';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -63,15 +64,15 @@ export function OverviewPanel({
           <div className="flex flex-wrap items-center gap-2">
             <IconTile tone="amber" className="h-6 w-6 shrink-0 rounded-md"><BatteryMedium size={14} /></IconTile>
             <p className="truncate text-sm font-medium text-muted-foreground">Batería</p>
-            <button
+            <Button
               type="button"
               aria-label="Actualizar batería"
               disabled={!canSend || refreshing}
               onClick={() => void refreshBattery()}
-              className="ml-auto inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-sm text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              className="ml-auto h-auto gap-1 rounded-md px-2 py-1 text-sm font-normal text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} /> Actualizar
-            </button>
+            </Button>
           </div>
           {device.battery_level !== null ? (
             <>

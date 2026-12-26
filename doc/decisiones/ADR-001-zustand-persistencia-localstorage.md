@@ -1,31 +1,32 @@
-# ADR-001 ó Zustand con persistencia en `localStorage`
+# ADR-001 ‚Äî Zustand con persistencia en `localStorage`
 
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-15
-- **¡mbito:** `TrustLinkControl-web`
+- **√öltima verificaci√≥n:** 2026-12-24
+- **√Åmbito:** `TrustLinkControl-web`
 
 ## Contexto
 
-El panel necesita estado de sesiÛn, dispositivo seleccionado, preferencias y un estado familiar de vista previa sin backend propio. El proyecto ya usa React + Vite y no tiene SSR.
+El panel necesita estado de sesi√≥n, dispositivo seleccionado, preferencias y un estado familiar de vista previa sin backend propio. El proyecto ya usa React + Vite y no tiene SSR.
 
-## DecisiÛn
+## Decisi√≥n
 
-Usar **Zustand** (`create` + `persist`) para stores pequeÒos (`auth`, `devices`, `family`, `theme`) y `localStorage` para preferencias puntuales (`usePersistentState`, layout de escritorio).
+Usar **Zustand** (`create` + `persist`) para stores peque√±os (`auth`, `devices`, `family`, `theme`) y `localStorage` para preferencias puntuales (`usePersistentState`, layout de escritorio). `trustlink-auth-v1` persiste adem√°s `expiresAt` y se sincroniza entre pesta√±as v√≠a `storage` ‚Üí `persist.rehydrate()` (`ADR-005`), sin cambiar la clave ni migrar datos.
 
 ## Consecuencias
 
 **Positivas**
-- CÛdigo simple, sin boilerplate de Redux.
-- Persistencia autom·tica por store.
-- F·cil lectura desde hooks y servicios.
+- C√≥digo simple, sin boilerplate de Redux.
+- Persistencia autom√°tica por store.
+- F√°cil lectura desde hooks y servicios.
 
 **Negativas / riesgos**
 - Tokens y datos sensibles quedan en `localStorage`.
-- No hay sincronizaciÛn entre pestaÒas.
-- LÛgica de migraciÛn/limpieza queda repartida.
+- La sincronizaci√≥n entre pesta√±as solo cubre la sesi√≥n (`trustlink-auth-v1`); el resto de stores no se sincronizan.
+- L√≥gica de migraci√≥n/limpieza queda repartida.
 
 ## Alternativas consideradas
 
-- React Context puro: suficiente para estado pequeÒo, pero peor para persistencia/selectores.
-- Redux Toolkit: m·s estructura, excesivo para este tamaÒo.
+- React Context puro: suficiente para estado peque√±o, pero peor para persistencia/selectores.
+- Redux Toolkit: m√°s estructura, excesivo para este tama√±o.
 - IndexedDB: mejor para blobs, innecesario para el estado actual.

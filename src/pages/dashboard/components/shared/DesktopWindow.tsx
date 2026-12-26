@@ -1,6 +1,7 @@
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { Maximize2, Minimize2, Minus, X } from 'lucide-react';
-import { toast } from '@/components/ui/toast';
+import { Button } from '@/components/ui/button';
+import { notify } from '@/lib/notifications';
 import { cn } from '@/lib/utils';
 import type { DeviceTab } from '@/pages/dashboard/lib/device-tabs';
 import { MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH } from '@/pages/dashboard/lib/device-desktop';
@@ -49,7 +50,7 @@ export function DesktopWindow({
       onSnapPreview?.(null);
       if (target) {
         onGeometry(target);
-        toast.add({ title: 'Ventana ajustada', description: `${Math.round(target.width)}×${Math.round(target.height)}`, type: 'info', timeout: 4200 });
+        notify.info('Ventana ajustada', `${Math.round(target.width)}×${Math.round(target.height)}`);
       }
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', stop);
@@ -106,34 +107,40 @@ export function DesktopWindow({
         <span className="truncate text-sm font-semibold text-foreground">{tab.label}</span>
         <span className="ml-2 hidden truncate text-xs text-muted-foreground sm:block">{subtitle}</span>
         <div className="ml-auto flex shrink-0 gap-1">
-          <button
+          <Button
+            variant="ghost"
+            size="icon-xs"
             type="button"
             aria-label={`Minimizar ${tab.label}`}
             onPointerDown={(event) => event.stopPropagation()}
             onClick={onMinimize}
-            className="grid h-6 w-6 place-items-center rounded-md text-muted-foreground hover:bg-background/70 hover:text-foreground"
+            className="h-6 w-6 rounded-md text-muted-foreground hover:bg-background/70 hover:text-foreground"
           >
             <Minus size={13} />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-xs"
             type="button"
             aria-label={windowState.maximized ? `Restaurar ${tab.label}` : `Maximizar ${tab.label}`}
             title={windowState.maximized ? 'Restaurar' : 'Maximizar'}
             onPointerDown={(event) => event.stopPropagation()}
             onClick={onToggleMaximize}
-            className="grid h-6 w-6 place-items-center rounded-md text-muted-foreground hover:bg-background/70 hover:text-foreground"
+            className="h-6 w-6 rounded-md text-muted-foreground hover:bg-background/70 hover:text-foreground"
           >
             {windowState.maximized ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-xs"
             type="button"
             aria-label={`Cerrar ${tab.label}`}
             onPointerDown={(event) => event.stopPropagation()}
             onClick={onClose}
-            className="grid h-6 w-6 place-items-center rounded-md text-muted-foreground hover:bg-destructive/20 hover:text-destructive"
+            className="h-6 w-6 rounded-md text-muted-foreground hover:bg-destructive/20 hover:text-destructive"
           >
             <X size={13} />
-          </button>
+          </Button>
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-4">{children}</div>

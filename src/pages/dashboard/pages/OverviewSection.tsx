@@ -16,9 +16,9 @@ import { Progress } from '@/components/ui/progress';
 import { DeviceSelector } from '@/components/dashboard/DeviceSelector';
 import { sectionDetails } from '@/components/dashboard/dashboard-types';
 import { useDashboardUI } from '@/pages/dashboard/layout/DashboardLayout';
-import { PageHeader } from '@/components/dashboard/ui';
+import { PageHeader } from '@/components/dashboard/DashboardUi';
 import { Separator } from '@/components/ui/separator';
-import { cardClass, cardContentClass, cardHeaderClass, primaryButtonClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/shared';
+import { cardClass, cardContentClass, cardHeaderClass, primaryButtonClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/SectionStyles';
 
 type WeeklyChart = { day: string; minutes: number }[];
 type Stat = { label: string; value: string; note: string };
@@ -144,10 +144,11 @@ function FamilyDeviceButton({
   onSelect: () => void;
 }) {
   return (
-    <button
+    <Button
+      variant="ghost"
       type="button"
       onClick={onSelect}
-      className={cn('flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-b border-border py-2.5 text-left last:border-b-0 hover:bg-muted/40', active && 'bg-[color-mix(in_srgb,var(--primary)_10%,transparent)]')}
+      className={cn('flex h-auto w-full cursor-pointer items-center gap-2.5 whitespace-normal rounded-none rounded-b-lg border-b border-border p-0 py-2.5 text-left font-normal last:border-b-0 hover:bg-muted/40', active && 'bg-[color-mix(in_srgb,var(--primary)_10%,transparent)]')}
     >
       <span className="grid h-9 w-9 shrink-0 place-items-center text-[color:var(--primary)]">
         <Smartphone size={20} />
@@ -161,7 +162,7 @@ function FamilyDeviceButton({
       </span>
       <span className="flex items-center gap-1 text-base text-muted-foreground"><BatteryMedium size={15} /> {device.battery_level != null ? `${device.battery_level}%${device.charging ? ' (cargando)' : ''}` : '-'}</span>
       {active && <span className="text-sm font-semibold text-primary">Activo</span>}
-    </button>
+    </Button>
   );
 }
 

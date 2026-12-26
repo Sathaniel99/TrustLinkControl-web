@@ -130,7 +130,7 @@ button, a { cursor: pointer !important; }
   --secondary-foreground: #1f3b5c;
 
   --muted: #e8eff6;
-  --muted-foreground: #56677c;
+  --muted-foreground: #4b5c70;
 
   --accent: #d9eaf8;
   --accent-foreground: #1f3b5c;
@@ -227,7 +227,7 @@ button, a { cursor: pointer !important; }
   --secondary: #e7f2fb;
   --secondary-foreground: #1f3b5c;
   --muted: #eaf2f9;
-  --muted-foreground: #56677c;
+  --muted-foreground: #4b5c70;
   --accent: #d9eaf8;
   --accent-foreground: #1f3b5c;
   --border: #ccdaea;
@@ -254,74 +254,6 @@ button, a { cursor: pointer !important; }
 
 /* Compat: tema claro explicito */
 :root[data-theme='light'] { color-scheme: light; }
-
-/* =========================
-   ADMIN - maduro, neutro, estilo Vercel/Shadcn
-   ========================= */
-.admin-app {
-  --background: #fafafa;
-  --foreground: #111827;
-  --panel-glow: #f0f0f0;
-  --card: #ffffff;
-  --card-foreground: #111827;
-  --popover: #ffffff;
-  --popover-foreground: #111827;
-  --primary: #2563eb;
-  --primary-foreground: #ffffff;
-  --primary-ink: #1d4ed8;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --accent: #f4f4f5;
-  --accent-foreground: #18181b;
-  --destructive: #b91c1c;
-  --destructive-foreground: #ffffff;
-  --border: #e5e7eb;
-  --input: #e5e7eb;
-  --ring: #2563eb;
-  --radius: 0.625rem;
-  --sidebar: #fcfcfc;
-  --sidebar-foreground: #111827;
-  --sidebar-primary: #2563eb;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f4f4f5;
-  --sidebar-accent-foreground: #18181b;
-  --sidebar-border: #e5e7eb;
-  --sidebar-ring: #2563eb;
-}
-.dark .admin-app, :root[data-theme='dark'] .admin-app {
-  --background: #0a0a0a;
-  --foreground: #fafafa;
-  --panel-glow: #111111;
-  --card: #111111;
-  --card-foreground: #fafafa;
-  --popover: #111111;
-  --popover-foreground: #fafafa;
-  --primary: #3b82f6;
-  --primary-foreground: #ffffff;
-  --primary-ink: #60a5fa;
-  --secondary: #1f1f22;
-  --secondary-foreground: #fafafa;
-  --muted: #1a1a1d;
-  --muted-foreground: #a1a1aa;
-  --accent: #1f1f22;
-  --accent-foreground: #fafafa;
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
-  --border: #27272a;
-  --input: #27272a;
-  --ring: #3b82f6;
-  --sidebar: #0f0f10;
-  --sidebar-foreground: #fafafa;
-  --sidebar-primary: #3b82f6;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1f1f22;
-  --sidebar-accent-foreground: #fafafa;
-  --sidebar-border: #27272a;
-  --sidebar-ring: #3b82f6;
-}
-.admin-app [data-slot='card'] { box-shadow: 0 1px 2px rgba(0,0,0,0.04); border-radius: var(--radius-xl); }
 
 .theme { --font-app-sans: "Geist Variable", sans-serif; --font-app-heading: "Outfit Variable", sans-serif; }
 

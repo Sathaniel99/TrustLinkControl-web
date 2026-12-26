@@ -9,14 +9,16 @@ import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { formatMinutes, formatRelativeTime } from '@/lib/format';
+import { notify } from '@/lib/notifications';
+import { confirmAction } from '@/store/confirm';
 import { revokeDevice } from '@/services/devices/devicesService';
 import type { Device as DeviceData } from '@/store/devices';
 import { useDeviceStore } from '@/store/devices';
 import { useFamilyStore } from '@/store/family';
 import { sectionDetails } from '@/components/dashboard/dashboard-types';
-import { PageHeader } from '@/components/dashboard/ui';
+import { PageHeader } from '@/components/dashboard/DashboardUi';
 import { useDashboardUI } from '@/pages/dashboard/layout/DashboardLayout';
-import { cardClass, primaryButtonClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/shared';
+import { cardClass, primaryButtonClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/SectionStyles';
 import { DASHBOARD_SECTION_PATHS } from '@/app/route-paths';
 
 export function DevicesSection() {
@@ -60,7 +62,13 @@ export function DevicesSection() {
   };
 
   const revoke = async (device: DeviceData) => {
-    if (!window.confirm(`¿Revocar el acceso de ${device.name || device.model || 'este dispositivo'}?`)) return;
+    const label = device.name || device.model || 'este dispositivo';
+    if (!(await confirmAction({
+      title: 'Revocar dispositivo',
+      description: `¿Revocar el acceso de ${label}?`,
+      confirmLabel: 'Revocar',
+      destructive: true,
+    }))) return;
     setBusyId(device.id);
     try {
       await revokeDevice(device.id);
@@ -69,6 +77,7 @@ export function DevicesSection() {
     } finally {
       upsert({ ...device, status: 'revoked', online: false });
       addActivity(device.id, { title: 'Dispositivo revocado', detail: 'Se retiró el acceso desde el panel familiar', tone: 'amber' });
+      notify.success('Dispositivo revocado', label);
       setBusyId(null);
     }
   };
@@ -115,17 +124,17 @@ export function DevicesSection() {
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-0.5">
-                    <button type="button" aria-label={`Ver detalle de ${name}`} title="Ver detalle" onClick={() => { selectDevice(device.id); navigate(DASHBOARD_SECTION_PATHS.device(device.id)); }} className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
+                    <Button variant="ghost" size="icon-xs" type="button" aria-label={`Ver detalle de ${name}`} title="Ver detalle" onClick={() => { selectDevice(device.id); navigate(DASHBOARD_SECTION_PATHS.device(device.id)); }} className="h-7 w-7 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
                       <ArrowRight size={15} />
-                    </button>
-                    <button type="button" aria-label={selected ? `${name} seleccionado` : `Seleccionar ${name}`} title={selected ? 'Seleccionado' : 'Seleccionar'} disabled={selected} onClick={() => selectDevice(device.id)} className={cn('grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-default', selected && 'text-[color:var(--primary)]')}>
+                    </Button>
+                    <Button variant="ghost" size="icon-xs" type="button" aria-label={selected ? `${name} seleccionado` : `Seleccionar ${name}`} title={selected ? 'Seleccionado' : 'Seleccionar'} disabled={selected} onClick={() => selectDevice(device.id)} className={cn('h-7 w-7 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-default', selected && 'text-[color:var(--primary)]')}>
                       <Check size={15} />
-                    </button>
+                    </Button>
                     <DropdownMenu.Root>
                       <DropdownMenu.Trigger asChild>
-                        <button type="button" aria-label={`Acciones de ${name}`} title="Más acciones" className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
+                        <Button variant="ghost" size="icon-xs" type="button" aria-label={`Acciones de ${name}`} title="Más acciones" className="h-7 w-7 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
                           <MoreVertical size={15} />
-                        </button>
+                        </Button>
                       </DropdownMenu.Trigger>
                       <DropdownMenu.Portal>
                         <DropdownMenu.Content align="end" sideOffset={5} className="z-50 min-w-[200px] rounded-lg border border-border bg-popover p-1 text-sm text-popover-foreground shadow-xl">

@@ -13,8 +13,8 @@ import { useSelectedDevice } from '@/store/devices';
 import { useDeviceRequests, useDeviceSettings, useFamilyStore, type AccessRequest } from '@/store/family';
 import { DeviceSelector } from '@/components/dashboard/DeviceSelector';
 import { sectionDetails } from '@/components/dashboard/dashboard-types';
-import { IconTile, PageHeader } from '@/components/dashboard/ui';
-import { cardClass, cardContentClass, cardHeaderClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/shared';
+import { IconTile, PageHeader } from '@/components/dashboard/DashboardUi';
+import { cardClass, cardContentClass, cardHeaderClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/SectionStyles';
 
 export function WebSection() {
   const device = useSelectedDevice();

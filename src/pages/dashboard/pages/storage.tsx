@@ -15,9 +15,9 @@ import { useDeviceFacts, type RealMediaItem } from '@/hooks/useDeviceFacts';
 import { useSelectedDevice } from '@/store/devices';
 import { useDeviceSettings, useFamilyStore } from '@/store/family';
 import { sectionDetails } from '@/components/dashboard/dashboard-types';
-import { IconTile, PageHeader } from '@/components/dashboard/ui';
+import { IconTile, PageHeader } from '@/components/dashboard/DashboardUi';
 import { useDashboardUI } from '@/pages/dashboard/layout/DashboardLayout';
-import { cardClass, cardContentClass, cardHeaderClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/shared';
+import { cardClass, cardContentClass, cardHeaderClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/SectionStyles';
 
 type MediaFilter = 'all' | 'photo' | 'video' | 'audio' | 'favorites';
 type MediaItem = RealMediaItem;
@@ -197,10 +197,10 @@ export function StorageSection() {
           <Card className={cardClass}>
             <CardHeader className={cn(cardHeaderClass, 'flex-wrap gap-3 pb-2')}>
               <div className="min-w-0"><CardTitle className="text-lg font-semibold tracking-tight text-foreground">Archivos recientes</CardTitle><CardDescription className="mt-1 text-base text-muted-foreground">Archivos reales de la tarjeta · favoritos guardados por dispositivo</CardDescription></div>
-              <label className="flex h-8 w-[205px] max-w-full items-center gap-[7px] rounded-[7px] border border-border bg-background px-2 text-muted-foreground">
+              <Label className="flex h-8 w-[205px] max-w-full items-center gap-[7px] rounded-[7px] border border-border bg-background px-2 font-normal leading-none text-muted-foreground">
                 <Search size={15} className="shrink-0" />
                 <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar archivos" aria-label="Buscar archivos" className="h-full border-0 bg-transparent p-0 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0" />
-              </label>
+              </Label>
             </CardHeader>
             <CardContent className={cardContentClass}>
               <div className="flex flex-wrap gap-[6px] pb-[15px] pt-[2px]" role="tablist" aria-label="Filtrar archivos multimedia">
@@ -224,14 +224,16 @@ export function StorageSection() {
                           <strong className="truncate text-sm font-medium" title={item.path || item.name}>{item.name}</strong>
                           <span className="text-sm text-muted-foreground">{formatBytes(item.size)} · {formatMediaDate(item.date)}</span>
                         </span>
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
                           type="button"
                           aria-label={favoriteSet.has(item.id) ? `Quitar ${item.name} de favoritos` : `Marcar ${item.name} como favorito`}
                           onClick={() => toggleFavorite(item)}
-                          className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted', favoriteSet.has(item.id) && 'text-[color:var(--chart-4)]')}
+                          className={cn('h-8 w-8 shrink-0 rounded-md text-muted-foreground hover:bg-muted', favoriteSet.has(item.id) && 'text-[color:var(--chart-4)]')}
                         >
                           <Star size={16} fill={favoriteSet.has(item.id) ? 'currentColor' : 'none'} />
-                        </button>
+                        </Button>
                       </div>
                     </article>
                   ))}

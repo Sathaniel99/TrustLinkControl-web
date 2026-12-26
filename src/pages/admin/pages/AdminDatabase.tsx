@@ -1,7 +1,9 @@
+import { Label } from '@/components/ui/label';
 import { useEffect, useRef, useState } from 'react';
 import { Database, Download, FileUp, History, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -12,8 +14,17 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { AdminError, AdminLoading, AdminPanel, EmptyAdmin, Pagination } from '@/pages/admin/components/AdminUI';
+import {
+  AdminError,
+  AdminLoading,
+  AdminPanel,
+  CellTooltip,
+  EmptyAdmin,
+  IconActionButton,
+  Pagination,
+} from '@/pages/admin/components/AdminUI';
+import { AdminColumnHeader, AdminDataTable } from '@/pages/admin/components/AdminDataTable';
+import { createAdminColumnHelper, type AdminColumnDef } from '@/pages/admin/components/AdminTableConfig';
 import { AdminDatabaseRowEditor } from '@/pages/admin/components/AdminDatabaseRowEditor';
 import { AdminDatabaseSqlConsole } from '@/pages/admin/components/AdminDatabaseSqlConsole';
 import { adminError, useAdminResource } from '@/hooks/useAdminResource';
@@ -40,6 +51,7 @@ import { isDbTableList, isDbTableResponse, isSnapshotResponse } from '@/pages/ad
 
 type ImportResult = { ok: boolean; snapshot_id: string; filename: string; tables: number; rows: number };
 type SnapshotResponse = { snapshots: Snapshot[] };
+const columnHelper = createAdminColumnHelper<DbRow>();
 
 export default function AdminDatabase() {
   const [table, setTable] = useState('');
@@ -267,6 +279,48 @@ export default function AdminDatabase() {
 
   const tables = tableList.data?.tables || [];
 
+  const columns: AdminColumnDef<DbRow>[] = [
+    columnHelper.accessor((row) => String(row._rowid ?? ''), {
+      id: '_rowid',
+      header: ({ column }) => <AdminColumnHeader column={column} title="ID" />,
+      meta: { label: 'ID' },
+      cell: ({ row }) => (
+        <CellTooltip label={String(row.original._rowid ?? '')} className="font-mono text-xs text-muted-foreground">
+          {shortRowid(row.original._rowid)}
+        </CellTooltip>
+      ),
+    }),
+    ...(rows.data?.columns ?? []).map((columnDef) =>
+      columnHelper.accessor((row) => cell(row[columnDef.name]), {
+        id: columnDef.name,
+        header: ({ column }) => <AdminColumnHeader column={column} title={columnDef.name} />,
+        meta: { label: columnDef.name },
+        cell: ({ getValue }) => (
+          <CellTooltip label={getValue()} className="max-w-[240px] font-mono text-xs">
+            {getValue()}
+          </CellTooltip>
+        ),
+      })
+    ),
+    columnHelper.display({
+      id: 'actions',
+      header: 'Acciones',
+      meta: { label: 'Acciones' },
+      enableSorting: false,
+      enableHiding: false,
+      cell: ({ row }) => (
+        <div className="flex gap-1">
+          <IconActionButton variant="outline" label="Editar fila" disabled={busy} onClick={() => openEdit(row.original)}>
+            <Pencil size={14} />
+          </IconActionButton>
+          <IconActionButton variant="destructive" label="Eliminar fila" disabled={busy} onClick={() => requestDelete(row.original)}>
+            <Trash2 size={14} />
+          </IconActionButton>
+        </div>
+      ),
+    }),
+  ];
+
   return (
     <div className="flex flex-col gap-4">
       {message && (
@@ -313,29 +367,13 @@ export default function AdminDatabase() {
               <EmptyAdmin>No hay filas en esta tabla.</EmptyAdmin>
             ) : (
               <div className="overflow-x-auto">
-                <Table className="w-full min-w-[900px] text-left text-sm">
-                  <TableHeader className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
-                    <TableRow>
-                      <TableHead className="py-2 pr-3">ID</TableHead>
-                      {rows.data.columns.map((column) => <TableHead key={column.name} className="py-2 pr-3" title={`${column.type}${column.notnull ? ' · obligatoria' : ''}${column.pk ? ' · clave' : ''}`}>{column.name}</TableHead>)}
-                      <TableHead className="py-2">Acciones</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rows.data.rows.map((row) => (
-                      <TableRow key={String(row._rowid)} className="border-b border-border/70 last:border-b-0">
-                        <TableCell className="py-[10px] pr-3 font-mono text-xs text-muted-foreground" title={String(row._rowid ?? '')}>{shortRowid(row._rowid)}</TableCell>
-                        {rows.data!.columns.map((column) => (
-                          <TableCell key={column.name} className="max-w-[240px] truncate py-[10px] pr-3 font-mono text-xs" title={cell(row[column.name])}>{cell(row[column.name])}</TableCell>
-                        ))}
-                        <TableCell className="py-[10px]"><div className="flex gap-1">
-                          <Button variant="outline" size="sm" disabled={busy} onClick={() => openEdit(row)}><Pencil size={14} /></Button>
-                          <Button variant="destructive" size="sm" disabled={busy} onClick={() => requestDelete(row)}><Trash2 size={14} /></Button>
-                        </div></TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <AdminDataTable
+                  columns={columns}
+                  data={rows.data.rows}
+                  getRowId={(row) => String(row._rowid ?? '')}
+                  filterColumn="_rowid"
+                  filterPlaceholder="Filtrar por ID…"
+                />
               </div>
             )}
             {rows.data && <Pagination offset={rows.data.offset} limit={rows.data.limit} total={rows.data.total} onPrev={() => setOffset(Math.max(0, offset - LIMIT))} onNext={() => setOffset(offset + LIMIT)} />}
@@ -363,11 +401,11 @@ export default function AdminDatabase() {
           <div className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
             <div className="flex items-center gap-2 text-sm font-medium"><FileUp size={16} /> Importar volcado</div>
             <p className="text-sm text-muted-foreground">Reemplaza las tablas por el contenido del volcado y crea un snapshot previo descargable. Se registran todas las acciones.</p>
-            <input ref={fileRef} type="file" accept=".sql,text/sql,text/plain,application/sql" className="text-sm text-muted-foreground file:mr-3 file:rounded-md file:border file:border-border file:bg-card file:px-3 file:py-1 file:text-foreground" />
-            <label className="flex items-center gap-2 text-sm text-muted-foreground">
-              <input type="checkbox" checked={importConfirm} onChange={(event) => setImportConfirm(event.target.checked)} />
+            <Input ref={fileRef} type="file" aria-label="Archivo SQL" accept=".sql,text/sql,text/plain,application/sql" className="h-auto w-auto border-0 bg-transparent p-0 text-sm text-muted-foreground file:mr-3 file:rounded-md file:border file:border-border file:bg-card file:px-3 file:py-1 file:text-foreground" />
+            <Label className="flex items-center gap-2 text-sm font-normal text-muted-foreground">
+              <Checkbox checked={importConfirm} onCheckedChange={setImportConfirm} />
               Confirmo que quiero reemplazar los datos de la base de datos
-            </label>
+            </Label>
             <Button variant="destructive" size="sm" className="self-start" disabled={busy} onClick={importDatabase}><FileUp size={15} /> Importar</Button>
           </div>
         </div>
@@ -384,7 +422,7 @@ export default function AdminDatabase() {
                   {snapshots.data.snapshots.map((snapshot) => (
                     <div key={snapshot.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
                       <div>
-                        <div className="font-medium" title={snapshot.id}>{shortRowid(snapshot.id)} · {snapshot.filename || 'importacion.sql'}</div>
+                        <CellTooltip label={snapshot.id} className="font-medium">{shortRowid(snapshot.id)} · {snapshot.filename || 'importacion.sql'}</CellTooltip>
                         <div className="text-xs text-muted-foreground">{new Date(snapshot.created_at).toLocaleString()} · {Math.round(snapshot.size / 1024)} KB</div>
                       </div>
                       <Button variant="outline" size="sm" disabled={busy} onClick={() => void downloadSnapshot(snapshot)}><Download size={14} /> Descargar</Button>

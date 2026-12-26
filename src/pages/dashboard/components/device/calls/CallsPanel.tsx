@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Phone, RefreshCw, Users } from 'lucide-react';
-import { PanelTitle } from '@/components/dashboard/ui';
+import { PanelTitle } from '@/components/dashboard/DashboardUi';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyDescription } from '@/components/ui/empty';
@@ -59,12 +59,12 @@ export function CallsPanel({ runCommand, online }: { runCommand: RemoteCommand; 
             <ul className="flex max-h-[260px] flex-col gap-1 overflow-y-auto">
               {threads.map((thread) => (
                 <li key={thread.number}>
-                  <button type="button" onClick={() => setSelectedNumber(thread.number)}
-                    className={cn('flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-muted', thread.number === activeNumber && 'bg-muted')}>
+                  <Button variant="ghost" type="button" onClick={() => setSelectedNumber(thread.number)}
+                    className={cn('flex h-auto w-full items-center justify-start gap-2 whitespace-normal rounded-md p-0 px-2 py-2 text-left text-sm font-normal hover:bg-muted', thread.number === activeNumber && 'bg-muted')}>
                     <span className="min-w-0 flex-1"><strong className="block truncate text-foreground">{contactName(thread.number)}</strong><span className="block truncate text-xs text-muted-foreground">{thread.number}</span></span>
                     <Badge variant="outline" className="border-border text-muted-foreground">{thread.items.length}</Badge>
                     <time className="text-muted-foreground">{formatTimestamp(thread.last)}</time>
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>

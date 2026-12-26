@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, ArrowRight, Check, Copy, Eye, EyeOff } from 'lucide-react';
 import api from '@/services/http/client';
+import { API_ENDPOINTS } from '@/lib/endpoints';
+import { notify, notifyFromError } from '@/lib/notifications';
+import { ROUTES } from '@/app/route-paths';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -27,10 +30,11 @@ export function RegisterForm({ onSwitchLogin, showLoginLink = true }: Props) {
     setLoading(true);
     setError('');
     try {
-      const response = await api.post('/api/auth/register', { email, password, display_name: displayName });
+      const response = await api.post(API_ENDPOINTS.auth.register, { email, password, display_name: displayName });
       setParentId(response.data.parent_id);
+      notify.success('Cuenta creada', 'Guarda tu Parent ID para vincular dispositivos.');
     } catch (err: any) {
-      setError(err.response?.data?.error || 'Error al registrarse');
+      setError(notifyFromError(err, 'Error al registrarse'));
     } finally {
       setLoading(false);
     }
@@ -86,9 +90,9 @@ export function RegisterForm({ onSwitchLogin, showLoginLink = true }: Props) {
         <Label htmlFor="register-password">Contraseña (mín. 8)</Label>
         <div className="relative">
           <Input id="register-password" type={showPassword ? 'text' : 'password'} className="pr-10" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="new-password" />
-          <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} className="absolute right-0 top-0 grid h-10 w-10 place-items-center text-muted-foreground hover:text-foreground">
+          <Button type="button" variant="ghost" size="icon" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} className="absolute right-0 top-0 text-muted-foreground hover:text-foreground">
             {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-          </button>
+          </Button>
         </div>
       </div>
       <Button type="submit" className="w-full" disabled={loading}>
@@ -98,9 +102,9 @@ export function RegisterForm({ onSwitchLogin, showLoginLink = true }: Props) {
         <p className="pt-1 text-center text-sm text-muted-foreground">
           ¿Ya tienes cuenta?{' '}
           {onSwitchLogin ? (
-            <button type="button" onClick={onSwitchLogin} className="font-medium text-[color:var(--primary)] hover:underline">Inicia sesión</button>
+            <Button type="button" variant="link" size="xs" onClick={onSwitchLogin} className="h-auto p-0 text-sm font-medium">Inicia sesión</Button>
           ) : (
-            <Link to="/login" className="font-medium text-[color:var(--primary)] no-underline hover:underline">Inicia sesión</Link>
+            <Button variant="link" size="xs" render={<Link to={ROUTES.login} />} nativeButton={false} className="h-auto p-0 text-sm font-medium">Inicia sesión</Button>
           )}
         </p>
       )}

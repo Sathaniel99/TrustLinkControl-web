@@ -1,12 +1,14 @@
-import { Activity, ArrowLeft, Database, Download, FileClock, LayoutDashboard, LogOut, MonitorSmartphone, ShieldCheck, SlidersHorizontal, Users } from 'lucide-react';
+import { Activity, ArrowLeft, Database, Download, FileClock, LayoutDashboard, MonitorSmartphone, ShieldCheck, SlidersHorizontal, Users } from 'lucide-react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { BrandLogo } from '@/components/brand/BrandLogo';
-import { ThemeToggle } from '@/components/theme-toggle';
+import { DashboardUserMenu } from '@/components/dashboard/DashboardUserMenu';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
 import { useThemeStore } from '@/store/theme';
-import { DASHBOARD_SECTION_PATHS, ROUTES } from '@/app/route-paths';
+import { DASHBOARD_SECTION_PATHS } from '@/app/route-paths';
+import { API_ENDPOINTS } from '@/lib/endpoints';
 
 const tabs = [
   { to: '/admin', label: 'Resumen', icon: LayoutDashboard, end: true },
@@ -20,13 +22,12 @@ const tabs = [
 
 export default function AdminLayout() {
   const navigate = useNavigate();
-  const { user, logout } = useAuthStore();
+  const user = useAuthStore((state) => state.user);
   const theme = useThemeStore((state) => state.theme);
   const setTheme = useThemeStore((state) => state.setTheme);
-  const initial = (user?.display_name || user?.email || 'A').slice(0, 1).toUpperCase();
 
   return (
-    <div className="admin-app min-h-svh bg-background text-foreground">
+    <div className="min-h-svh bg-border dark:bg-background text-foreground">
       <header className="sticky top-0 z-30 border-b border-border bg-background">
         <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
@@ -50,20 +51,10 @@ export default function AdminLayout() {
                 if (next !== 'system') setTheme(next);
               }}
             />
-            <div className="hidden items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 md:flex">
-              <div className="grid size-7 place-items-center rounded-full bg-muted text-[11px] font-semibold text-foreground">{initial}</div>
-              <div className="max-w-55">
-                <p className="truncate text-xs font-medium text-foreground">{user?.display_name || 'Administrador'}</p>
-                <p className="truncate text-[11px] text-muted-foreground">{user?.email || 'Sin correo'}</p>
-              </div>
-            </div>
-
             <Button variant="outline" size="sm" className="gap-2" onClick={() => navigate(DASHBOARD_SECTION_PATHS.overview)}>
               <ArrowLeft className="size-4" /> <span className="hidden sm:inline">Panel</span>
             </Button>
-            <Button variant="outline" size="sm" className="gap-2" onClick={() => { logout(); navigate(ROUTES.login); }}>
-              <LogOut className="size-4" /> <span className="hidden sm:inline">Salir</span>
-            </Button>
+            <DashboardUserMenu />
           </div>
         </div>
 
@@ -100,13 +91,14 @@ export default function AdminLayout() {
       </main>
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:hidden">
-        <a
-          href={user?.role === 'admin' ? '/api/download/apk-admin' : '/api/download/apk'}
-          className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+        <Button
+          nativeButton={false}
+          render={<a href={user?.role === 'admin' ? API_ENDPOINTS.download.apkAdmin : API_ENDPOINTS.download.apk} />}
+          className="min-h-10 w-full rounded-md px-4 text-sm font-medium"
         >
           <Download className="size-4" />
           Descargar APK
-        </a>
+        </Button>
       </div>
       <div className="h-16 sm:hidden" />
     </div>

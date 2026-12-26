@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, Home, PanelLeftClose, PanelLeftOpen, Search, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useThemeStore } from '@/store/theme';
 import { cn } from '@/lib/utils';
 import { DeviceTabContent } from '@/pages/dashboard/components/device/DeviceTabContent';
@@ -212,18 +214,18 @@ export function DeviceDesktop({
         >
           <div className="flex items-center gap-1">
             {!sidebarCollapsed && <span className="px-1 text-xs font-bold uppercase tracking-widest text-muted-foreground/75">Apps</span>}
-            <button type="button" onClick={() => setSidebarCollapsed((value) => !value)}
+            <Button variant="ghost" size="icon-xs" type="button" onClick={() => setSidebarCollapsed((value) => !value)}
               aria-label={sidebarCollapsed ? 'Expandir aplicaciones' : 'Contraer aplicaciones'}
               title={sidebarCollapsed ? 'Expandir' : 'Contraer'}
-              className="ml-auto grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
+              className="ml-auto h-7 w-7 shrink-0 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
               {sidebarCollapsed ? <PanelLeftOpen size={14} /> : <PanelLeftClose size={14} />}
-            </button>
+            </Button>
           </div>
           {!sidebarCollapsed && (
-            <label className="flex h-[30px] items-center gap-1 rounded-md border border-border bg-background/60 px-2 text-muted-foreground">
+            <Label className="flex h-[30px] items-center gap-1 rounded-md border border-border bg-background/60 px-2 font-normal leading-none text-muted-foreground">
               <Search size={12} className="shrink-0" />
-              <input aria-label="Buscar aplicaciones" value={sidebarQuery} onChange={(event) => setSidebarQuery(event.target.value)} placeholder="Buscar" className="w-full min-w-0 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground" />
-            </label>
+              <Input aria-label="Buscar aplicaciones" value={sidebarQuery} onChange={(event) => setSidebarQuery(event.target.value)} placeholder="Buscar" className="h-full min-w-0 border-0 bg-transparent p-0 text-xs text-foreground placeholder:text-muted-foreground" />
+            </Label>
           )}
           {blocked && (
             <p className={cn(
@@ -239,7 +241,8 @@ export function DeviceDesktop({
             const favorite = favorites.includes(tab.id);
             return (
               <div key={tab.id} className={cn('flex items-center gap-1 rounded-lg', opened && 'bg-[color-mix(in_srgb,var(--primary)_14%,transparent)]')}>
-                <button
+                <Button
+                  variant="ghost"
                   type="button"
                   title={blocked ? 'Dispositivo desconectado (2 min o más)' : `Abrir ${tab.label}`}
                   aria-label={`Abrir ${tab.label}`}
@@ -247,20 +250,20 @@ export function DeviceDesktop({
                   disabled={blocked}
                   onClick={() => openApp(tab.id)}
                   className={cn(
-                    'flex min-h-[38px] min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-left text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:grayscale disabled:hover:bg-transparent',
+                    'flex h-auto min-h-[38px] min-w-0 flex-1 justify-start gap-2 whitespace-normal rounded-lg px-2 text-left text-sm font-normal text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:grayscale disabled:hover:bg-transparent',
                     sidebarCollapsed && 'justify-center px-0',
                     opened && 'font-semibold text-[color:var(--primary)]',
                   )}
                 >
                   <Icon size={17} strokeWidth={1.8} className="shrink-0" />
                   {!sidebarCollapsed && <span className={cn('truncate', blocked && 'line-through decoration-muted-foreground/60')}>{tab.label}</span>}
-                </button>
+                </Button>
                 {!sidebarCollapsed && (
-                  <button type="button" aria-label={favorite ? `Quitar ${tab.label} de favoritos` : `Marcar ${tab.label} como favorito`}
+                  <Button variant="ghost" size="icon-xs" type="button" aria-label={favorite ? `Quitar ${tab.label} de favoritos` : `Marcar ${tab.label} como favorito`}
                     title="Favorito" disabled={blocked} onClick={() => toggleFavorite(tab.id)}
-                    className={cn('grid h-7 w-6 shrink-0 place-items-center rounded text-muted-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40', favorite && 'text-[color:var(--chart-4)]')}>
+                    className={cn('h-7 w-6 shrink-0 rounded text-muted-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40', favorite && 'text-[color:var(--chart-4)]')}>
                     <Star size={12} fill={favorite ? 'currentColor' : 'none'} />
-                  </button>
+                  </Button>
                 )}
               </div>
             );
@@ -331,15 +334,16 @@ export function DeviceDesktop({
 
       {/* Barra de tareas, siempre abajo y fuera del área de ventanas. */}
       <footer className="flex h-[54px] shrink-0 items-center gap-2 border-t border-border bg-card/90 px-3 backdrop-blur">
-        <button
+        <Button
+          variant="outline"
           type="button"
           disabled={blocked}
           title={blocked ? 'Dispositivo desconectado (2 min o más)' : undefined}
           onClick={() => openApp('overview')}
-          className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-background/60 px-3 text-sm font-semibold text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-background/60"
+          className="h-9 items-center gap-2 rounded-lg border-border bg-background/60 px-3 text-sm font-semibold text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-background/60"
         >
           <Home size={15} className="text-[color:var(--primary)]" /> Inicio
-        </button>
+        </Button>
         <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
           {taskbarApps.map((app) => {
             const tab = deviceTabs.find((candidate) => candidate.id === app);
@@ -348,15 +352,16 @@ export function DeviceDesktop({
             const items = windows.filter((item) => item.app === app);
             const active = items.some((item) => !item.minimized && item.z === topZRef.current);
             return (
-              <button
+              <Button
                 key={app}
+                variant="outline"
                 type="button"
                 disabled={blocked}
                 title={blocked ? 'Dispositivo desconectado (2 min o más)' : `${tab.label} · ${items.length} ventana(s) · ${items.some((item) => item.maximized) ? 'maximizada' : `${Math.round(items[0]?.width || 0)}×${Math.round(items[0]?.height || 0)}`}`}
                 aria-label={`${tab.label}: ${items.length} ventana(s)`}
                 onClick={() => handleTaskbar([...items].sort((a, b) => b.z - a.z)[0])}
                 className={cn(
-                  'inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-sm disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent',
+                  'h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-sm disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent',
                   active
                     ? 'border-[color:var(--primary)] bg-[color-mix(in_srgb,var(--primary)_18%,transparent)] text-foreground'
                     : 'border-border bg-background/50 text-muted-foreground hover:bg-muted',
@@ -365,7 +370,7 @@ export function DeviceDesktop({
                 <Icon size={14} /> {tab.label}
                 {items.length > 1 && <span className="rounded bg-muted px-1 text-[10px] text-muted-foreground">{items.length}</span>}
                 {active && <span className="h-[6px] w-[6px] rounded-full bg-[color:var(--primary)]" aria-hidden="true" />}
-              </button>
+              </Button>
             );
           })}
         </div>

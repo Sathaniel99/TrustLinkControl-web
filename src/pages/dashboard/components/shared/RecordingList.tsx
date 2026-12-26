@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { Download, Trash2, type LucideIcon } from 'lucide-react';
 import { formatBytes, formatTimestamp } from '@/services/device/commands';
 import { downloadUrl, padTime } from '@/pages/dashboard/lib/device-utils';
@@ -23,8 +24,8 @@ export function RecordingList({ items, onDelete, icon: Icon, label }: {
             <Icon size={15} className="shrink-0 text-muted-foreground" />
             <span className="min-w-0 flex-1 truncate" title={`${item.name} · ${formatTimestamp(item.at)}`}>{item.name}</span>
             <span className="shrink-0 text-xs text-muted-foreground">{formatBytes(item.size)} · {padTime(item.seconds)}</span>
-            <button type="button" aria-label={`Descargar ${item.name}`} title="Descargar" onClick={() => downloadUrl(item.url, item.name, false)} className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"><Download size={14} /></button>
-            <button type="button" aria-label={`Eliminar ${item.name}`} title="Eliminar" onClick={() => onDelete(item.id)} className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 size={14} /></button>
+            <Button variant="ghost" size="icon-xs" type="button" aria-label={`Descargar ${item.name}`} title="Descargar" onClick={() => downloadUrl(item.url, item.name, false)} className="h-7 w-7 shrink-0 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"><Download size={14} /></Button>
+            <Button variant="ghost" size="icon-xs" type="button" aria-label={`Eliminar ${item.name}`} title="Eliminar" onClick={() => onDelete(item.id)} className="h-7 w-7 shrink-0 rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 size={14} /></Button>
           </li>
         ))}
       </ul>

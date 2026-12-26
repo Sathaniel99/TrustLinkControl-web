@@ -215,8 +215,8 @@ export function CameraPanel({ deviceId, runCommand, online }: { deviceId: string
         {watching && live.state === 'error' && (
           <Button variant="outline" size="sm" onClick={() => void live.start()}><RefreshCw size={15} /> Reintentar WebRTC</Button>
         )}
-        {photo && <button type="button" onClick={() => downloadUrl(photo.url, `camera-${facing}.jpg`, false)} className="inline-flex min-h-[33px] items-center gap-2 rounded-lg border border-border bg-card px-[13px] text-sm"><Download size={15} /> Descargar foto</button>}
-        {capture && <button type="button" onClick={() => downloadUrl(capture.url, `captura-${facing}.jpg`, false)} className="inline-flex min-h-[33px] items-center gap-2 rounded-lg border border-border bg-card px-[13px] text-sm"><Download size={15} /> Descargar captura</button>}
+        {photo && <Button variant="outline" size="sm" type="button" onClick={() => downloadUrl(photo.url, `camera-${facing}.jpg`, false)} className="min-h-[33px] gap-2 rounded-lg bg-card px-[13px]"><Download size={15} /> Descargar foto</Button>}
+        {capture && <Button variant="outline" size="sm" type="button" onClick={() => downloadUrl(capture.url, `captura-${facing}.jpg`, false)} className="min-h-[33px] gap-2 rounded-lg bg-card px-[13px]"><Download size={15} /> Descargar captura</Button>}
       </div>
       {(error || live.error || frameError) && (
         <Alert variant="destructive" className="rounded-md px-3 py-2">
@@ -237,18 +237,18 @@ export function CameraPanel({ deviceId, runCommand, online }: { deviceId: string
             <>
               {showOverlay && (
                 <div className="absolute right-2 top-2 z-10 flex flex-wrap justify-end gap-1.5" role="toolbar" aria-label="Controles flotantes de cámara">
-                  <button type="button" aria-label="Tomar foto" title="Tomar foto" onClick={() => void takePhoto()} disabled={!online || busy}
-                    className="grid h-9 w-9 place-items-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur hover:bg-black/75 disabled:opacity-50"><Camera size={17} /></button>
-                  <button type="button" aria-label="Capturar imagen actual" title="Capturar imagen actual" onClick={captureImage}
-                    className="grid h-9 w-9 place-items-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur hover:bg-black/75"><Crosshair size={17} /></button>
-                  <button type="button" aria-label={recording ? 'Detener grabación' : 'Grabar vídeo'} title={recording ? 'Detener grabación' : 'Grabar vídeo'} onClick={recording ? stopRecording : startRecording}
-                    className={cn('grid h-9 w-9 place-items-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur hover:bg-black/75', recording && 'border-destructive text-destructive')}>
+                  <Button variant="ghost" size="icon" type="button" aria-label="Tomar foto" title="Tomar foto" onClick={() => void takePhoto()} disabled={!online || busy}
+                    className="h-9 w-9 rounded-full border border-white/25 bg-black/55 text-white backdrop-blur hover:bg-black/75"><Camera size={17} /></Button>
+                  <Button variant="ghost" size="icon" type="button" aria-label="Capturar imagen actual" title="Capturar imagen actual" onClick={captureImage}
+                    className="h-9 w-9 rounded-full border border-white/25 bg-black/55 text-white backdrop-blur hover:bg-black/75"><Crosshair size={17} /></Button>
+                  <Button variant="ghost" size="icon" type="button" aria-label={recording ? 'Detener grabación' : 'Grabar vídeo'} title={recording ? 'Detener grabación' : 'Grabar vídeo'} onClick={recording ? stopRecording : startRecording}
+                    className={cn('h-9 w-9 rounded-full border border-white/25 bg-black/55 text-white backdrop-blur hover:bg-black/75', recording && 'border-destructive text-destructive')}>
                     {recording ? <Square size={16} fill="currentColor" /> : <Circle size={17} className="fill-destructive text-destructive" />}
-                  </button>
-                  <button type="button" aria-label={muted ? 'Activar sonido' : 'Silenciar'} title={muted ? 'Activar sonido' : 'Silenciar'} onClick={toggleMuted}
-                    className="grid h-9 w-9 place-items-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur hover:bg-black/75">{muted ? <VolumeX size={17} /> : <Volume2 size={17} />}</button>
-                  <button type="button" aria-label="Cambiar cámara" title="Cambiar cámara" onClick={() => setFacing((value) => value === 'back' ? 'front' : 'back')}
-                    className="grid h-9 w-9 place-items-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur hover:bg-black/75"><RefreshCw size={17} /></button>
+                  </Button>
+                  <Button variant="ghost" size="icon" type="button" aria-label={muted ? 'Activar sonido' : 'Silenciar'} title={muted ? 'Activar sonido' : 'Silenciar'} onClick={toggleMuted}
+                    className="h-9 w-9 rounded-full border border-white/25 bg-black/55 text-white backdrop-blur hover:bg-black/75">{muted ? <VolumeX size={17} /> : <Volume2 size={17} />}</Button>
+                  <Button variant="ghost" size="icon" type="button" aria-label="Cambiar cámara" title="Cambiar cámara" onClick={() => setFacing((value) => value === 'back' ? 'front' : 'back')}
+                    className="h-9 w-9 rounded-full border border-white/25 bg-black/55 text-white backdrop-blur hover:bg-black/75"><RefreshCw size={17} /></Button>
                 </div>
               )}
               {showMini && (capture || photo || frame) && (

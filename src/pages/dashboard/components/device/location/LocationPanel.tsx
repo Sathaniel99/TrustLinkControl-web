@@ -3,8 +3,10 @@ import { Crosshair, Layers, MapPin, Navigation, RefreshCw, X } from 'lucide-reac
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, type SelectOption } from '@/components/ui/select';
-import { toast } from '@/components/ui/toast';
+import { notify } from '@/lib/notifications';
 import { usePersistentState } from '@/hooks/usePersistentState';
 import { formatTimestamp, type LocationData, type LocationStatus } from '@/services/device/commands';
 import { LocationMap } from '@/pages/dashboard/components/device/location/LocationMap';
@@ -124,7 +126,7 @@ export function LocationPanel({ deviceId, runCommand, online }: { deviceId: stri
       radius,
       inside: true,
     }]);
-    toast.add({ title: 'Geocerca creada', description: `Radio ${radius} m en la posición actual`, type: 'success', timeout: 4200 });
+    notify.success('Geocerca creada', `Radio ${radius} m en la posición actual`);
   };
 
   const enable = async () => {
@@ -157,11 +159,11 @@ export function LocationPanel({ deviceId, runCommand, online }: { deviceId: stri
         <Button variant="outline" size="sm" onClick={() => setTracking((value) => !value)} disabled={!online} title="Consultar la posición de forma periódica"><Crosshair size={15} /> {tracking ? 'Detener seguimiento' : 'Seguir'}</Button>
         <Select label="Intervalo" value={String(intervalSec)} onValueChange={(value) => setIntervalSec(Number(value))} options={intervalOptions} />
         <Select label="Capa" value={layer} onValueChange={setLayer} options={layerOptions} />
-        <label className="flex h-[33px] items-center gap-2 rounded-lg border border-border bg-background/60 px-2 text-sm text-muted-foreground">
+        <Label className="flex h-[33px] items-center gap-2 rounded-lg border border-border bg-background/60 px-2 text-sm font-normal text-muted-foreground">
           Radio
-          <input type="number" min={50} max={10000} step={50} aria-label="Radio de la geocerca en metros" value={fenceRadius} onChange={(event) => setFenceRadius(Number(event.target.value))} className="w-16 bg-transparent text-foreground outline-none" />
+          <Input type="number" min={50} max={10000} step={50} aria-label="Radio de la geocerca en metros" value={fenceRadius} onChange={(event) => setFenceRadius(Number(event.target.value))} className="h-full w-16 border-0 bg-transparent p-0 text-foreground" />
           m
-        </label>
+        </Label>
         <Button variant="outline" size="sm" onClick={addGeofence} disabled={!online || typeof location?.lat !== 'number'} title="Crear geocerca en la posición actual"><Layers size={15} /> Geocerca</Button>
         <div className="ml-auto flex flex-wrap gap-1">
           {flags.map(({ label, value }) => (
@@ -198,7 +200,7 @@ export function LocationPanel({ deviceId, runCommand, online }: { deviceId: stri
           {geofences.map((fence) => (
             <Badge key={fence.id} variant={fence.inside ? 'success' : 'outline'} className="gap-2 border-border">
               <Crosshair size={12} /> {fence.label} · {fence.radius} m · {fence.inside ? 'dentro' : 'fuera'}
-              <button type="button" aria-label={`Eliminar ${fence.label}`} onClick={() => setGeofences((current) => current.filter((item) => item.id !== fence.id))} className="rounded hover:text-destructive"><X size={12} /></button>
+              <Button variant="ghost" size="icon-xs" type="button" aria-label={`Eliminar ${fence.label}`} onClick={() => setGeofences((current) => current.filter((item) => item.id !== fence.id))} className="h-auto w-auto rounded p-0 hover:text-destructive"><X size={12} /></Button>
             </Badge>
           ))}
         </div>

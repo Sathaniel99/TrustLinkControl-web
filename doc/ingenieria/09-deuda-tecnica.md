@@ -1,44 +1,53 @@
-# Deuda tÈcnica del panel web
+# Deuda t√©cnica del panel web
 
-> **⁄ltima verificaciÛn:** 2026-12-15
+> **√öltima verificaci√≥n:** 2026-12-25
 > Prioridad: **P0** seguridad/despliegue; **P1** correctitud/contrato; **P2** mantenibilidad; **P3** mejora.
 
-## 1. CrÌtica (P0)
+## 1. Cr√≠tica (P0)
 
-| # | Brecha | Evidencia | Impacto | AcciÛn |
+| # | Brecha | Evidencia | Impacto | Acci√≥n |
 |---|---|---|---|---|
-| 1 | Tokens en `localStorage` y token en URL de WS/Range. | `store/auth.ts`, `deviceSocket.ts`, `endpoints.ts fileRangeUrl` | Robo de sesiÛn ante XSS o fuga por logs/historial. | Mover a cookies HttpOnly/BFF o reducir exposiciÛn; al menos evitar token en query cuando sea viable. |
-| 2 | Refresh token no rota y no se revoca al cerrar sesiÛn. | `client.ts` interceptor | ReutilizaciÛn hasta caducidad. | RotaciÛn/revocaciÛn en servidor y cliente. |
-| 3 | `pnpm.cmd` falla en este entorno por estado de `node_modules`/TTY (`ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY`), aunque existen dependencias. | ejecuciÛn 2026-12-15 | FricciÛn de CI/dev en Windows. | Documentar uso de `npm.cmd`/`CI=true` o normalizar instalaciÛn pnpm. |
+| 1 | Tokens en `localStorage` y token en URL de WS/Range. | `store/auth.ts`, `deviceSocket.ts`, `endpoints.ts fileRangeUrl` | Robo de sesi√≥n ante XSS o fuga por logs/historial. | Mover a cookies HttpOnly/BFF o reducir exposici√≥n; pospuesto en `ADR-005-gestion-de-sesion.md` (requiere servidor). |
+| 2 | Refresh token no rota; la revocaci√≥n al cerrar sesi√≥n es best-effort y se omite si no hay red. | `client.ts` (`setTokens`), `services/auth/session.ts` (`terminateSession`) | Reutilizaci√≥n hasta caducidad si falla `POST /api/auth/logout`. | Rotaci√≥n en servidor y revocaci√≥n consistente en logout forzado. |
+| 3 | `pnpm.cmd` falla en este entorno por estado de `node_modules`/TTY (`ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY`), aunque existen dependencias. | ejecuci√≥n 2026-12-15 | Fricci√≥n de CI/dev en Windows. | Documentar uso de `npm.cmd`/`CI=true` o normalizar instalaci√≥n pnpm. |
 
 ## 2. Correctitud y contrato (P1)
 
 | # | Brecha | Evidencia | Impacto |
 |---|---|---|---|
-| 4 | Estado familiar (tiempo/web/rutinas/permisos/solicitudes) es **local**. | `store/family.ts`, p·ginas Time/Web/Overview/Activity | La UI parece control real pero no afecta al dispositivo. |
+| 4 | Estado familiar (tiempo/web/rutinas/permisos/solicitudes) es **local**. | `store/family.ts`, p√°ginas Time/Web/Overview/Activity | La UI parece control real pero no afecta al dispositivo. |
 | 5 | `storageAccess` y varios toggles no disparan comandos/APIs. | `OverviewPanel`, `family.ts` | Expectativa falsa. |
 | 6 | `devices.tsx` marca revocado local en `finally` aunque falle la API. | `pages/dashboard/pages/devices.tsx` `void revokeDevice(...).finally(...)` | Estado inconsistente. |
 | 7 | `api.apkDownloadUrl()` no se usa; landing no descarga APK; admin config usa `data.apk.url`. | `filesService.ts`, `AdminConfig.tsx`, `LandingPage` | Contrato de descarga confuso. |
-| 8 | Hay dos `AdminGuard` (app y pages/admin/layout). | `app/guards/AdminGuard.tsx`, `pages/admin/layout/AdminGuard.tsx` | DuplicaciÛn/deriva. |
-| 9 | `endpoints.ts` no incluye `/openkids` ni `trustlink://open`. | `DashboardUserMenu.tsx` usa string/`apiBase` | URLs fuera del cat·logo. |
-| 10 | `AppErrorBoundary` nombrado pero clase exportada como `ErrorBoundary`; naming menor. | `ErrorBoundary.tsx` | ConfusiÛn de mantenimiento. |
-| 11 | Web espera respuestas `error` por WS, pero server doc indica que no reenvÌa errores de dispositivo al panel. | `deviceSocket.ts`, server `S-S09` | Posibles timeouts opacos. |
+| 8 | Hay dos archivos `AdminGuard` (app y pages/admin/layout). | `app/guards/AdminGuard.tsx` (can√≥nico), `pages/admin/layout/AdminGuard.tsx` (re-export de compatibilidad) | Duplicaci√≥n de archivo, sin deriva de l√≥gica; se conserva por fase 2 (`ADR-006`). |
+| 9 | ~~`endpoints.ts` no incluye `/openkids` ni `trustlink://open`.~~ | `lib/endpoints.ts` (`publicLinks`), `DashboardUserMenu.tsx` | Resuelto: cat√°logo centralizado (el texto de ayuda del men√∫ sigue mencionando `/openkids` como literal informativo). |
+| 10 | `AppErrorBoundary` nombrado pero clase exportada como `ErrorBoundary`; naming menor. | `ErrorBoundary.tsx` | Confusi√≥n de mantenimiento. |
+| 11 | Web espera respuestas `error` por WS, pero server doc indica que no reenv√≠a errores de dispositivo al panel. | `deviceSocket.ts`, server `S-S09` | Posibles timeouts opacos. |
 | 12 | `usePersistentState` solo mapea legacy para prefijo `trustlink.`. | `usePersistentState.ts` | Claves no prefijadas dependen de fallback manual. |
-| 13 | `README_WEB.md` desactualizado (rutas `src/lib/ws.ts`, `src/lib/device-commands.ts`, polÌtica relay forzada). | `README_WEB.md` | Onboarding errÛneo. |
-| 14 | `README.md` raÌz corto y no apunta claramente a `doc/` como canÛnico. | `README.md` | Duplicidad. |
-| 15 | El plan proponÌa `iceTransportPolicy: relay`; el cÛdigo no lo fuerza. | `useRemoteStream.ts` | Diferencia plan/cÛdigo a vigilar. |
-| 31 | La APK `9`/`3.2.0` ofrece `policy.*`, `geofence.*`, `device.lock` y `sos.trigger`; el panel no los envÌa. | `services/device/commands.ts`, `store/family.ts` | Brecha X-02 de trazabilidad; la UI familiar sigue siendo preview. |
+| 13 | `README_WEB.md` desactualizado (rutas `src/lib/ws.ts`, `src/lib/device-commands.ts`, pol√≠tica relay forzada). | `README_WEB.md` | Onboarding err√≥neo. |
+| 14 | `README.md` ra√≠z corto y no apunta claramente a `doc/` como can√≥nico. | `README.md` | Duplicidad. |
+| 15 | El plan propon√≠a `iceTransportPolicy: relay`; el c√≥digo no lo fuerza. | `useRemoteStream.ts` | Diferencia plan/c√≥digo a vigilar. |
+| 31 | La APK `10`/`3.3.0` ofrece `policy.*`, `geofence.*`, `device.lock` y `sos.trigger`; el panel no los env√≠a. | `services/device/commands.ts`, `store/family.ts` | Brecha X-02 de trazabilidad; la UI familiar sigue siendo preview. |
+
+## 1bis. Decisiones y l√≠mites de la fase 2 (2026-12-24)
+
+| # | Brecha | Evidencia | Acci√≥n |
+|---|---|---|---|
+| A | Cookies HttpOnly/BFF y token fuera de query no implementados: la sesi√≥n sigue en cliente. | `ADR-005-gestion-de-sesion.md`, `store/auth.ts` | Requiere acuerdo contrato con servidor; no se aplic√≥ sin cambio en `TrustLinkControl-server`. |
+| B | MCP `shadcn` declarado en `opencode.json` pero no conectado al harness; se consult√≥ v√≠a puente stdio local a `shadcn@latest mcp`, sin componente `@shadcn/data-table` en el registry (`NOT_FOUND`). | `opencode.json`, `components.json`, `src/pages/admin/components/AdminDataTable.tsx` | Conectar MCP de forma nativa cuando est√© disponible; el patr√≥n data-table usa `@tanstack/react-table` v9 + `Table` (`ADR-006`), no `@hairline/data-table` (requerir√≠a dependencias extra). |
+| C | Componentes conservados aunque algunos queden sin uso, por requisito de fase 2. | `ADR-006-ui-shadcn-base-ui.md` | Revisar eliminaci√≥n solo cuando el proyecto deje de estar en desarrollo activo. |
 
 ## 3. Mantenibilidad (P2)
 
 | # | Brecha | Evidencia |
 |---|---|---|
-| 16 | Cobertura de tests mÌnima (2 archivos). | `src/test/*` |
-| 17 | Warnings de lint preexistentes en UI (`react-refresh/only-export-components`). | `components/ui/*` |
-| 18 | Bundle grande (`index` ~531 kB, `maps` ~1.1 MB). | build 2026-12-15 |
+| 16 | Cobertura de tests acotada (6 archivos, 27 tests): falta UI, guardas, WS y `useSessionSync` montado. | `src/test/*` |
+| 17 | Warnings de lint `react-refresh/only-export-components` en UI y `FooterParts.tsx`. | `components/ui/*`, `FooterParts.tsx` |
+| 18 | Bundle grande (`index` 767.06 kB tras integrar primitivas Base UI y data tables, `maps` 1,125.77 kB, chunk lazy `AdminDataTable` 54.48 kB). | build 2026-12-25 |
+| 32 | Desbordamiento horizontal de 6 px en la landing a 768 px (`document.documentElement.scrollWidth = 774`). | `src/pages/landing/components/Header.tsx` (`nav` con anclas `md:flex`, `ThemeToggle` y botones ¬´Iniciar sesi√≥n¬ª/¬´Crear cuenta¬ª); medici√≥n 2026-12-25 | Ajustar el hueco de la barra en `md` sin ocultar acciones. |
 | 19 | `background-runtime.ts` muy grande y complejo para el valor de producto. | `lib/background-runtime.ts` |
 | 20 | Estados globales/singletons WS dificultan pruebas. | `deviceSocket.ts` |
-| 21 | Muchas cadenas literales de rutas fuera de `endpoints.ts` en UI (ej. `/openkids`). | `DashboardUserMenu.tsx` |
+| 21 | Algunas cadenas literales de rutas/ayuda fuera de `endpoints.ts` en UI (texto `/openkids` en el men√∫). | `DashboardUserMenu.tsx` |
 | 22 | `services/http/errors.ts` no se usa de forma uniforme. | `errors.ts` |
 | 23 | No hay CI definida en repo. | ausencia de workflow |
 
@@ -46,19 +55,19 @@
 
 | # | Mejora |
 |---|---|
-| 24 | AÒadir tests de rutas/guardas y de `deviceSocket.request`. |
-| 25 | AÒadir pruebas E2E con backend simulado. |
-| 26 | Unificar guards y cat·logo de enlaces p˙blicos. |
+| 24 | A√±adir tests de rutas/guardas, `useSessionSync` montado y `deviceSocket.request` (ya se a√±adieron `authSession.test.ts` y `httpClientSession.test.ts`). |
+| 25 | A√±adir pruebas E2E con backend simulado. |
+| 26 | Unificar guards y cat√°logo de enlaces p√∫blicos. |
 | 27 | Limpiar `localStorage` por dispositivo al revocar/borrar. |
-| 28 | AÒadir modo de diagnÛstico (copiar estado ICE/WS). |
+| 28 | A√±adir modo de diagn√≥stico (copiar estado ICE/WS). |
 | 29 | Separar UI local-preview de control real con etiquetas visibles. |
 | 30 | Revisar chunks y carga diferida de paneles pesados. |
 
-## 5. Brechas de documentaciÛn detectadas
+## 5. Brechas de documentaci√≥n detectadas
 
 | Documento | Problema | Estado |
 |---|---|---|
-| `README_WEB.md` | Rutas antiguas, claims de relay forzado y detalles histÛricos mezclados. | Requiere banner/enlace a `doc/`. |
-| `README.md` | Resume stack pero no es canÛnico. | Requiere banner. |
-| `doc/negocio/*` previos a esta sesiÛn | Typos (`ylogout`, `when existe`). | Corregidos. |
-| Plan ß4.3 / ADR web | PedÌa relay forzado; cÛdigo no lo fuerza. | Documentado como brecha/realidad en docs. |
+| `README_WEB.md` | Rutas antiguas, claims de relay forzado y detalles hist√≥ricos mezclados. | Requiere banner/enlace a `doc/`. |
+| `README.md` | Resume stack pero no es can√≥nico. | Requiere banner. |
+| `doc/negocio/*` previos a esta sesi√≥n | Typos (`ylogout`, `when existe`). | Corregidos. |
+| Plan ¬ß4.3 / ADR web | Ped√≠a relay forzado; c√≥digo no lo fuerza. | Documentado como brecha/realidad en docs. |

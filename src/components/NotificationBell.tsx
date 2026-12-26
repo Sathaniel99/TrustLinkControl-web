@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { NumberRoll } from "./number-roll";
+import { Button } from "@/components/ui/button";
+import { NumberRoll } from "./NumberRoll";
 import { INTERACTION_FOCUS, INTERACTION_PRESS, MATERIAL_LIFT, createSpring, useInteractionReducedMotion, type Spring } from "./ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
@@ -138,7 +139,8 @@ export function NotificationBell({ count = 0, max = 99, variant = "count", size 
 
   return (
     <span className="relative inline-flex">
-      <button
+      <Button
+        variant="ghost"
         type="button"
         aria-label={name}
         {...props}
@@ -147,7 +149,7 @@ export function NotificationBell({ count = 0, max = 99, variant = "count", size 
           // A nudge under the mouse, so it plainly hangs loose.
           if (event.pointerType === "mouse" && !reduced && Math.abs(springs.current?.swing.getVelocity() ?? 0) < 40) hit(46);
         }}
-        className={`relative grid cursor-pointer place-items-center rounded-full bg-[linear-gradient(to_bottom,var(--background),color-mix(in_oklab,var(--foreground)_4%,var(--background)))] text-foreground ${MATERIAL_LIFT} ${INTERACTION_PRESS} ${INTERACTION_FOCUS} ${className}`}
+        className={`relative grid h-auto cursor-pointer place-items-center rounded-full bg-[linear-gradient(to_bottom,var(--background),color-mix(in_oklab,var(--foreground)_4%,var(--background)))] p-0 text-foreground active:not-aria-[haspopup]:translate-y-0 ${MATERIAL_LIFT} ${INTERACTION_PRESS} ${INTERACTION_FOCUS} ${className}`}
         style={{ width: size, height: size, ...style }}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" className="overflow-visible [contain:layout]" style={{ width: size * 0.58, height: size * 0.58 }}>
@@ -172,7 +174,7 @@ export function NotificationBell({ count = 0, max = 99, variant = "count", size 
             <path d="M5.2 16.3c1.6.5 3.9.8 6.8.8s5.2-.3 6.8-.8" fill="none" stroke="var(--background)" strokeOpacity="0.34" strokeWidth="0.7" strokeLinecap="round" />
           </g>
         </svg>
-      </button>
+      </Button>
 
       <span
         ref={badgeRef}

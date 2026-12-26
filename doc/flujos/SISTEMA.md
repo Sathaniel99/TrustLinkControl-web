@@ -1,6 +1,6 @@
 # Flujos de sistema del panel web
 
-> **Última verificación:** 2026-12-15
+> **Última verificación:** 2026-12-25
 > Cada flujo describe el comportamiento **real** de `src/`. Los identificadores
 > `W-Sxx` se usan en la tabla de trazabilidad de `doc/README.md`.
 > El panel **no interpreta** los comandos: los envía por `/ws/signal` y el
@@ -134,105 +134,112 @@ flowchart TD
 
 ---
 
-## W-S03 — Auth store: hidratación, persistencia y migración de claves
+## W-S03 — Auth store: hidratación, caducidad, persistencia y migración de claves
 
 **Estado:** Implementado
-**Objetivo:** conservar usuario y tokens entre recargas y exponer una sesión mínima al resto de la app.
+**Objetivo:** conservar usuario, tokens y caducidad entre recargas y exponer el estado de sesión al resto de la app.
 **Actores:** navegador.
 
 **Disparador:** primer uso de `useAuthStore` o login/refresh/logout.
 
 **Pasos:**
 1. `zustand/persist` hidrata desde `trustlink-auth-v1` (clave migrada desde `airdroid-auth-v1` si existía).
-2. `login` guarda `user`, `token` y `refreshToken`; `setTokens` actualiza solo el access token; `setSession` reemplaza los tres.
-3. `setUser` actualiza los datos del perfil sin tocar tokens.
-4. `logout` deja los tres campos en `null` y el middleware persiste el estado vacío.
-5. `isAuthed()` devuelve `!!token` y lo usan la landing y las guardas.
+2. `merge` calcula `expiresAt` con `computeExpiresAt(expires_in, token)` o, si falta, desde el claim `exp` del JWT, manteniendo compatibilidad con sesiones previas.
+3. `login`/`setSession` guardan `user`, `token`, `refreshToken` y `expiresAt`; `setTokens` actualiza access token y caducidad sin rotar el refresh.
+4. `setUser` actualiza los datos del perfil (y `userSyncing` marca la sincronización en curso) sin tocar tokens.
+5. `logout` deja `user`, `token`, `refreshToken` y `expiresAt` en `null` y el middleware persiste el estado vacío.
+6. `isAuthed()` devuelve `!!token && (expiresAt === null || expiresAt > Date.now())`; `isTokenExpiringSoon(skewMs)` aplica el margen `SESSION_REFRESH_SKEW_MS` (60 s). Ambos los usan la landing, las guardas y el cliente HTTP.
 
 **Interno (código):**
-- `src/store/auth.ts` — `useAuthStore`, `login`, `setTokens`, `setSession`, `setUser`, `logout`, `isAuthed`.
+- `src/store/auth.ts` — `useAuthStore`, `computeExpiresAt`, `login`, `setTokens`, `setSession`, `setUser`, `setUserSyncing`, `logout`, `isAuthed`, `isTokenExpiringSoon`, `merge`.
 - `src/lib/storage-migration.ts` — migración previa de claves.
+- `src/hooks/useSessionSync.ts` — `useAuthHydrated` (`useSyncExternalStore` sobre `persist`).
 
 **Datos y estado:**
-- `trustlink-auth-v1`: `{ state: { user, token, refreshToken }, version }`.
+- `trustlink-auth-v1`: `{ state: { user, token, refreshToken, expiresAt }, version }`; `userSyncing` no se persiste.
 - Sin cookies; todo en `localStorage`.
 
 **Mensajes, endpoints o eventos:**
-- Ninguno propio; el login/refresh los ejecuta la capa HTTP y las páginas.
+- `expires_in` de `/api/auth/login`, `/api/auth/register` y `/api/auth/refresh`; el perfil se consulta en `W-S18`.
 
-**Resultado:** la sesión sobrevive a recargas y el resto de módulos lee el token del store.
+**Resultado:** la sesión sobrevive a recargas, con caducidad local computable y sin redirección prematura antes de la hidratación.
 
 **Errores y códigos:**
 | Caso | Respuesta | Efecto |
 |---|---|---|
 | JSON corrupto en la clave | Persist falla y usa el estado inicial | Sesión perdida |
 | `localStorage` bloqueado | Persist no escribe | Sesión solo en memoria |
-| Token caducado | El store lo ignora | El cliente HTTP refresca o cierra sesión |
+| `expiresAt` ausente | `merge` deriva el claim `exp` del JWT; si tampoco hay, queda `null` | Compatible con sesiones previas |
+| Token caducado | `isAuthed()` devuelve `false` | El cliente HTTP refresca o cierra sesión |
 | Logout | Estado vacío persistido | Vuelta a `/login` |
 
-**Límites y casos borde:** el store **no** valida el token ni consulta `/api/auth/me`; un token inválido solo se detecta al llamar al servidor. `refreshToken` se persiste en claro. El estado no se sincroniza entre pestañas (no hay listener de `storage`). `isAuthed()` puede ser `true` con un token caducado.
+**Límites y casos borde:** el store **no** valida el token criptográficamente ni consulta `/api/auth/me` por sí mismo (lo hace `W-S18`). `refreshToken` se persiste en claro (deuda P0). Si un token opaco no trae `expires_in` ni JWT con `exp`, `expiresAt` es `null` y `isAuthed()` depende de la respuesta del servidor.
 
-**Evidencia / pruebas:** lectura de `store/auth.ts` y `storage-migration.ts`; login/recarga manual.
+**Evidencia / pruebas:** `src/test/authSession.test.ts` (7 tests: `computeExpiresAt`, `isTokenExpiringSoon`, `isAuthed`, hidratación de sesiones previas y limpieza de almacenamiento); lectura de `store/auth.ts` y `storage-migration.ts`.
 
 ```mermaid
 flowchart TD
     A[Arranque] --> B[persist hidrata trustlink-auth-v1]
-    B --> C{¿Token?}
-    C -- Sí --> D[isAuthed true]
-    C -- No --> E[isAuthed false]
-    F[login] --> G[user + token + refresh]
-    G --> H[persist]
-    I[refresh] --> J[setTokens]
-    K[logout] --> L[null + persist]
+    B --> C[computeExpiresAt desde expires_in o exp]
+    C --> D{¿Token vigente?}
+    D -- Sí --> E[isAuthed true]
+    D -- No --> F[isAuthed false]
+    G[login/setSession] --> H[user + token + refresh + expiresAt]
+    H --> I[persist]
+    J[refresh/setTokens] --> K[access + expiresAt]
+    L[logout/terminateSession] --> M[null + persist]
 ```
 
 ---
 
-## W-S04 — Cliente HTTP: base, timeouts, `Authorization`, errores y refresh
+## W-S04 — Cliente HTTP: base, timeouts, `Authorization`, errores, refresh y desconexión
 
 **Estado:** Implementado
-**Objetivo:** centralizar las llamadas REST con token, timeout y recuperación de `401`.
+**Objetivo:** centralizar las llamadas REST con token, timeout, renovación proactiva y cierre de sesión cuando el servidor no está disponible.
 **Actores:** cualquier servicio que use `api`.
 
 **Disparador:** petición HTTP de un servicio o hook.
 
 **Pasos:**
 1. `axios.create` usa `baseURL = env.apiBase` y `timeout = HTTP_TIMEOUT_MS` (30 s).
-2. El interceptor de request lee `useAuthStore.getState().token` y añade `Authorization: Bearer`.
-3. Ante `401` y si la petición no se reintentó, se comparte una única promesa de refresh (`refreshing`).
-4. El refresh llama a `POST /api/auth/refresh` con `refresh_token`; guarda el nuevo access token y, si viene, el usuario.
-5. Si el refresh falla, se ejecuta `logout()` y se navega a `/login` con `location.href`.
-6. La petición original se reintenta una sola vez con el token nuevo.
+2. El interceptor de request omita login/register/refresh/logout, renueva proactivamente si `isTokenExpiringSoon()` y añade `Authorization: Bearer` desde `useAuthStore.getState()`.
+3. Ante `401` y si la petición no se reintentó (`_retry`), se comparte una única promesa de refresh (`refreshing`, single-flight).
+4. El refresh llama a `POST /api/auth/refresh` con `refresh_token`; `setTokens(data.access_token, data.expires_in)` actualiza caducidad y `setUser(data.user)` si viene; luego `deviceSocket.reopen()`/`connect()` para recuperar el WS si se cerró con el token anterior.
+5. Si el refresh falla, `terminateSession()` cierra la sesión con `reason: 'offline'` o `'unauthorized'` (sin revoke).
+6. La petición original se reintenta una sola vez con el token nuevo; si no se obtiene token, se rechaza con `axios.Cancel('Sesión finalizada')`.
+7. Ante `403` con `error` que contenga «Cuenta bloqueada», llama a `terminateSession({ reason: 'blocked', revoke: false })`.
+8. Ante error sin respuesta (sin red, DNS, timeout) o `502/503/504`, llama a `terminateSession({ reason: 'offline', revoke: false })` en lugar de mostrar datos en caché como sesión activa.
 
 **Interno (código):**
-- `src/services/http/client.ts` — `api`, interceptores, `refreshing`.
+- `src/services/http/client.ts` — `api`, `refreshAccessToken`, `ensureFreshToken`, `isServerUnavailable`, interceptores, `refreshing`.
+- `src/services/auth/session.ts` — `terminateSession`, fachada única de cierre.
 - `src/config/env.ts` — `env.apiBase`, `env.wsBase`.
-- `src/config/constants.ts` — `HTTP_TIMEOUT_MS`.
-- `src/lib/endpoints.ts` — `API_ENDPOINTS.auth.refresh`.
+- `src/config/constants.ts` — `HTTP_TIMEOUT_MS`, `SESSION_REFRESH_SKEW_MS`.
+- `src/lib/endpoints.ts` — `API_ENDPOINTS.auth.*`.
 
 **Datos y estado:**
-- `trustlink-auth-v1` para tokens.
+- `trustlink-auth-v1` para tokens y `expiresAt`.
 - `_retry` en la configuración de la petición para evitar bucles.
 
 **Mensajes, endpoints o eventos:**
 - `POST /api/auth/refresh` → `{ access_token, expires_in, user? }`.
 - Cualquier endpoint REST de `API_ENDPOINTS`.
 
-**Resultado:** peticiones autenticadas y recuperación transparente de un access token caducado.
+**Resultado:** peticiones autenticadas, renovación transparente y desconexión del usuario cuando el servidor no responde.
 
 **Errores y códigos:**
 | Caso | Respuesta | Efecto |
 |---|---|---|
-| Sin red / DNS | Error de axios | Se propaga al llamador |
-| Timeout 30 s | `ECONNABORTED` | Se propaga; el panel muestra error |
-| `401` con refresh válido | Refresh + reintento | Continúa la operación |
-| `401` sin refresh | Logout + `/login` | Sesión cerrada |
-| `403` | Error de permisos | No se reintenta |
-| `5xx` | Error del servidor | Se propaga |
+| Sin red / DNS / timeout 30 s | Error sin `response.status` | `terminateSession({ reason: 'offline', revoke: false })`; se propaga |
+| `401` con refresh válido | Refresh + reintento | Continúa la operación (una sola renovación compartida) |
+| `401` sin refresh o refresh fallido | Sin token | `terminateSession` → `/login`; se propaga |
+| `403 Cuenta bloqueada` | `{ error: 'Cuenta bloqueada' }` | `terminateSession({ reason: 'blocked', revoke: false })` |
+| Otro `403` | Error de permisos | No se reintenta ni cierra sesión |
+| `502/503/504` | Gateway caído | `terminateSession({ reason: 'offline', revoke: false })`; se propaga |
 
-**Límites y casos borde:** el refresh **no rota** el refresh token y no se revoca al cerrar sesión. Si varias peticiones reciben `401`, comparten la misma promesa, pero un fallo de red durante el refresh cierra la sesión igualmente. `location.href` provoca recarga completa, no navegación SPA. El token viaja en cada request; no hay CSRF porque no se usan cookies.
+**Límites y casos borde:** el refresh **no rota** el refresh token. `terminateSession` usa el guard `terminating` para no reentrar y `goToLogin()` respeta `BASE_URL` (GitHub Pages). El token viaja en cada request; no hay CSRF porque no se usan cookies. No se distingue entre caída breve y mantenimiento: cualquier indisponibilidad cierra la sesión por requisito explícito.
 
-**Evidencia / pruebas:** lectura de `client.ts`; login, expiración y refresh probados contra el servidor.
+**Evidencia / pruebas:** `src/test/httpClientSession.test.ts` (5 tests: single-flight ante `401`, `403 Cuenta bloqueada`, `503`, refresh proactivo y fallo de red en refresh); lectura de `client.ts`.
 
 ```mermaid
 sequenceDiagram
@@ -940,47 +947,53 @@ flowchart TD
 **Disparador:** acción completada, error de comando/HTTP o excepción de render.
 
 **Pasos:**
-1. `toast.add({ title, description, type, timeout })` encola una notificación en el `ToastManager` de Base UI.
-2. `Toaster` renderiza el viewport y los estilos por tipo (`success`, `error`, `info`, `warning`).
-3. Los errores de comandos se muestran en el panel (`useDeviceCommand.error`) o con `adminError` en admin.
-4. Un error de render lo captura `ErrorBoundary`, muestra el mensaje y ofrece «Recargar la página».
-5. Los errores de red no se reintentan solos, salvo el refresh de `401`.
+1. Toda acción del frontend (auth, landing, dashboard, admin, sesión) usa la fachada `notify.success/error/warning/info` o `notifyFromError` de `src/lib/notifications.ts`, que delega en `toast.add` del `ToastManager` de Base UI con timeouts por tipo.
+2. `Toaster` (montado en `src/app/Providers.tsx`) renderiza el viewport y los estilos por tipo (`success`, `error`, `info`, `warning`, `loading`).
+3. Las confirmaciones y alertas persistentes usan primitivas shadcn: `confirmAction` → `useConfirmStore` → `GlobalConfirmDialog` (`components/ui/alert-dialog.tsx`, Base UI `AlertDialog`); los avisos inline usan `Alert` / `AdminNotice` y los errores de formulario `Alert` dentro del diálogo.
+4. `terminateSession({ reason })` emite `notify.warning('Sesión cerrada', …)` cuando el motivo no es `logout` (`offline`, `unauthorized`, `blocked`, `expired`), sin toasts genéricos en `services/http/client.ts` para evitar duplicados con los `Alert` de cada vista.
+5. Los errores de comandos se muestran en el panel (`useDeviceCommand.error`) y además emiten `notify.error` desde `useDeviceMessages.ts`.
+6. Un error de render lo captura `ErrorBoundary`, muestra el mensaje y ofrece «Recargar la página».
+7. Los errores de red no se reintentan solos, salvo el refresh de `401`.
 
 **Interno (código):**
+- `src/lib/notifications.ts` — `notify`, `notifyFromError`, `DEFAULT_TIMEOUT`.
 - `src/components/ui/toast.tsx` — `toast`, `Toaster`, `ToastProvider`.
-- `src/app/ErrorBoundary.tsx`.
-- `src/hooks/useAdminResource.ts` — `adminError`.
+- `src/store/confirm.ts` — `useConfirmStore`, `confirmAction`; `src/app/GlobalConfirmDialog.tsx`.
+- `src/components/ui/alert-dialog.tsx` — `AlertDialog*`; `src/components/ui/alert.tsx` — `Alert*`; `src/pages/admin/components/AdminUI.tsx` — `AdminNotice`.
+- `src/app/ErrorBoundary.tsx`, `src/app/Providers.tsx`.
+- `src/hooks/useAdminResource.ts` — `adminError` (normalizador de texto, sin toast).
 
 **Datos y estado:**
-- Cola de toasts en memoria; sin persistencia.
+- Cola de toasts y petición de confirmación en memoria; sin persistencia.
 
 **Mensajes, endpoints o eventos:**
 - Ninguno propio; los textos dependen de cada acción.
 
-**Resultado:** feedback inmediato y recuperación sin recargar toda la app.
+**Resultado:** feedback inmediato y recuperación sin recargar toda la app, con confirmaciones accesibles en todo el frontend.
 
 **Errores y códigos:**
 | Caso | Respuesta | Efecto |
 |---|---|---|
 | Error de render | `ErrorBoundary` | Pantalla de error + recargar |
-| Error de comando | `error` local | Mensaje en el panel |
-| Error HTTP con cuerpo | `response.data.error` | Mensaje del servidor |
+| Error de comando | `error` local + `notify.error` | Mensaje en el panel y toast |
+| Error HTTP con cuerpo | `response.data.error` | `notifyFromError` extrae el mensaje y emite toast de error |
 | Timeout | Mensaje de timeout | El usuario puede reintentar |
 | Toast duplicado | Cola | Se apilan |
 
-**Límites y casos borde:** `ErrorBoundary` no captura errores asíncronos (promesas, `setTimeout`) ni errores en event handlers; esos deben capturarse localmente. Los toasts no se persisten ni se registran. No hay traducción automática de códigos HTTP; el mensaje depende del servidor. Un error de WebSocket se convierte en mensaje de comando, no en toast global.
+**Límites y casos borde:** `ErrorBoundary` no captura errores asíncronos (promesas, `setTimeout`) ni errores en event handlers; esos deben capturarse localmente. Los toasts no se persisten ni se registran. No hay traducción automática de códigos HTTP; el mensaje depende del servidor. Un error de WebSocket se convierte en mensaje de comando, no en toast global. Al abrirse una nueva confirmación mientras hay otra pendiente, la anterior se resuelve como cancelada.
 
-**Evidencia / pruebas:** lectura de `toast.tsx`, `ErrorBoundary.tsx` y `useAdminResource.ts`; acciones manuales.
+**Evidencia / pruebas:** lectura de `notifications.ts`, `toast.tsx`, `alert-dialog.tsx`, `GlobalConfirmDialog.tsx`, `session.ts`, `ErrorBoundary.tsx` y `useAdminResource.ts`; `pnpm run test` (27 tests); acciones manuales.
 
 ```mermaid
 flowchart TD
     A[Acción] --> B{¿Éxito?}
-    B -- Sí --> C[toast success]
+    B -- Sí --> C[notify.success]
     B -- No --> D{¿Tipo?}
-    D -- Comando --> E[error local del panel]
-    D -- HTTP --> F[adminError / mensaje]
+    D -- Comando --> E[error local + notify.error]
+    D -- HTTP --> F[notifyFromError + Alert / AdminNotice]
     D -- Render --> G[ErrorBoundary]
     G --> H[Recargar página]
+    I[Acción destructiva] --> J[confirmAction → AlertDialog global]
 ```
 
 ---
@@ -1000,13 +1013,13 @@ flowchart TD
 4. `build` ejecuta `tsc` y `vite build`; `manualChunks` separa react, mapas e iconos.
 5. `typecheck` es `tsc --noEmit`; `lint` es `eslint .`; `test` es `vitest run`.
 6. `check` encadena typecheck, lint, test y build.
-7. Vitest usa jsdom y `src/test/setup.ts`; las pruebas actuales son `smoke.test.ts` y `stale-device.test.ts`.
+7. Vitest usa jsdom y `src/test/setup.ts`; las pruebas actuales son `smoke.test.ts`, `stale-device.test.ts`, `adminResponse.test.ts`, `recordFileName.test.ts`, `authSession.test.ts` y `httpClientSession.test.ts` (6 archivos, 27 tests).
 
 **Interno (código):**
 - `vite.config.ts` — alias, proxy, `manualChunks`.
 - `src/config/env.ts` — `env`.
 - `package.json` — scripts y dependencias.
-- `src/test/setup.ts`, `src/test/smoke.test.ts`, `src/test/stale-device.test.ts`.
+- `src/test/setup.ts`, `src/test/smoke.test.ts`, `src/test/stale-device.test.ts`, `src/test/adminResponse.test.ts`, `src/test/recordFileName.test.ts`, `src/test/authSession.test.ts`, `src/test/httpClientSession.test.ts`.
 - `.env.example`.
 
 **Datos y estado:**
@@ -1042,4 +1055,71 @@ flowchart TD
     J --> K[eslint]
     J --> I
     J --> F
+```
+
+---
+
+## W-S18 — Sincronización viva de la sesión y terminación centralizada
+
+**Estado:** Implementado
+**Objetivo:** mantener el perfil/rol/plan actualizado sin recargar la página, sincronizar login/logout entre pestañas y cerrar la sesión de forma única ante logout o pérdida del servidor.
+**Actores:** navegador, `Providers`, guardas, menú de usuario e interceptor HTTP.
+
+**Disparador:** montaje de `Providers`, cambio de token, foco/visibilidad, reconexión de red, temporizador o logout.
+
+**Pasos:**
+1. `useSessionSync()` (montado en `src/app/Providers.tsx`) usa `useAuthHydrated()` (`useSyncExternalStore` sobre `useAuthStore.persist`) para esperar la hidratación antes de decidir rutas o lanzar peticiones.
+2. Al hidratar o cambiar `token`, llama a `resetSessionTermination()`, abre/reconecta `deviceSocket` si hay token (o lo cierra si no) y ejecuta `syncUser(true)`.
+3. `syncUser()` respeta `USER_REFRESH_MIN_INTERVAL_MS` (10 s) salvo `force`, llama a `ensureFreshToken()` y luego a `me()` (`GET /api/auth/me` vía `api`, con `setUserSyncing` activo); `setUser(user)` actualiza nombre, rol y plan sin recargar.
+4. Un listener `storage` sobre `trustlink-auth-v1` llama a `useAuthStore.persist.rehydrate()` para reflejar login/logout de otras pestañas.
+5. `visibilitychange`/`focus` sincronizan con throttle, `online` fuerza sincronización y `offline` llama a `terminateSession({ reason: 'offline', revoke: false })`.
+6. Un intervalo de `USER_REFRESH_INTERVAL_MS` (60 s) refresca el usuario mientras haya token.
+7. Todo logout (menú de usuario, layout admin, interceptor, red) pasa por `terminateSession()`: cierra `deviceSocket`, ejecuta `logout()`, borra claves `trustlink-session-*`, revoca `POST /api/auth/logout` con axios directo (best-effort, solo si `navigator.onLine !== false`) y redirige con `goToLogin()` (`BASE_URL` + `/login`). El guard `terminating` evita reentradas y `resetSessionTermination()` lo libera tras un nuevo login.
+
+**Interno (código):**
+- `src/hooks/useSessionSync.ts` — `useSessionSync`, `useAuthHydrated`.
+- `src/app/Providers.tsx` — montaje global.
+- `src/app/guards/ProtectedRoute.tsx`, `src/app/guards/AdminGuard.tsx` — espera de hidratación con `Spinner` y lectura de rol actualizado.
+- `src/services/auth/session.ts` — `terminateSession`, `clearDeviceSessionStorage`, `resetSessionTermination`.
+- `src/services/auth/redirect.ts` — `goToLogin`.
+- `src/services/auth/authService.ts` — `me`, `logoutOnServer`, propagación de `expires_in`.
+- `src/config/constants.ts` — `USER_REFRESH_INTERVAL_MS`, `USER_REFRESH_MIN_INTERVAL_MS`, `LOGOUT_REQUEST_TIMEOUT_MS`.
+
+**Datos y estado:**
+- `trustlink-auth-v1`: `user`, `token`, `refreshToken`, `expiresAt`; `userSyncing` solo en memoria.
+- `trustlink-session-*` en `localStorage`: borrados al cerrar sesión en este dispositivo.
+
+**Mensajes, endpoints o eventos:**
+- `GET /api/auth/me` → `User` (actualiza `user.role`, `is_pro`, `is_active`, `display_name`).
+- `POST /api/auth/logout` con `{ refresh_token }` y `Authorization: Bearer` → revoca la sesión por `sid`.
+- Eventos del navegador: `storage`, `focus`, `visibilitychange`, `online`, `offline`.
+
+**Resultado:** cambios de perfil/rol/plan visibles sin recargar y sesión cerrada de forma consistente si el servidor deja de estar en línea.
+
+**Errores y códigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| `/api/auth/me` falla | `401`, `403`, red o `5xx` | El interceptor de `W-S04` decide refresco o cierre; `syncUser` no sobrescribe el usuario |
+| `navigator.onLine === false` al cerrar | Sin petición | No se intenta revoke; se limpia estado local y se redirige |
+| `POST /api/auth/logout` falla | Timeout 3 s o error de red | Best-effort: la sesión local ya quedó cerrada |
+| Reentrada de cierre | Guard `terminating` activo | Segunda llamada ignorada hasta `resetSessionTermination()` |
+
+**Límites y casos borde:** no hay cookies HttpOnly ni BFF (ver `ADR-005-gestion-de-sesion.md`). Un servidor caído provoca desconexión y nueva autenticación al recuperarse. La sincronización multi-pestaña depende de que el navegador emita `storage` (no se dispara en la misma pestaña).
+
+**Evidencia / pruebas:** `src/test/authSession.test.ts` y `src/test/httpClientSession.test.ts`; `npm.cmd run typecheck`, `npm.cmd run test` (6 archivos, 27 tests) y `npm.cmd run build` en verde (2026-12-24).
+
+```mermaid
+flowchart TD
+    A[Providers monta useSessionSync] --> B[useAuthHydrated]
+    B --> C{¿Token vigente?}
+    C -- Sí --> D[deviceSocket.reopen/connect + me vía api]
+    C -- No --> E[deviceSocket.close]
+    D --> F[setUser sin recargar]
+    G[focus/visibility/online/intervalo 60s] --> D
+    H[storage de otra pestaña] --> I[persist.rehydrate] --> B
+    J[offline / 401 fallido / 403 bloqueada / 5xx] --> K[terminateSession]
+    L[logout de menú] --> K
+    K --> M[close WS + logout + limpiar trustlink-session-*]
+    M --> N[POST /api/auth/logout best-effort]
+    N --> O[goToLogin -> /login]
 ```

@@ -9,6 +9,8 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
 import { DASHBOARD_SECTION_PATHS } from '@/app/route-paths';
+import { API_ENDPOINTS } from '@/lib/endpoints';
+import { notify, notifyFromError } from '@/lib/notifications';
 
 type Props = {
   onSuccess?: () => void;
@@ -30,12 +32,18 @@ export function LoginForm({ onSuccess, onSwitchRegister, showRegisterLink = true
     setLoading(true);
     setError('');
     try {
-      const response = await api.post('/api/auth/login', { email, password });
-      login(response.data.user, response.data.access_token, response.data.refresh_token);
+      const response = await api.post(API_ENDPOINTS.auth.login, { email, password });
+      login(
+        response.data.user,
+        response.data.access_token,
+        response.data.refresh_token,
+        response.data.expires_in
+      );
+      notify.success('Sesión iniciada', response.data.user?.display_name || response.data.user?.email);
       onSuccess?.();
       navigate(DASHBOARD_SECTION_PATHS.overview);
     } catch (err: any) {
-      setError(err.response?.data?.error || 'Error al iniciar sesión');
+      setError(notifyFromError(err, 'Error al iniciar sesión'));
     } finally {
       setLoading(false);
     }
@@ -59,9 +67,9 @@ export function LoginForm({ onSuccess, onSwitchRegister, showRegisterLink = true
         <Label htmlFor="login-password">Contraseña</Label>
         <div className="relative">
           <Input id="login-password" type={showPassword ? 'text' : 'password'} className="pr-10" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" />
-          <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} className="absolute right-0 top-0 grid h-10 w-10 place-items-center text-muted-foreground hover:text-foreground">
+          <Button type="button" variant="ghost" size="icon" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} className="absolute right-0 top-0 text-muted-foreground hover:text-foreground">
             {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -73,9 +81,9 @@ export function LoginForm({ onSuccess, onSwitchRegister, showRegisterLink = true
         <p className="pt-1 text-center text-sm text-muted-foreground">
           ¿No tienes cuenta?{' '}
           {onSwitchRegister ? (
-            <button type="button" onClick={onSwitchRegister} className="font-medium text-[color:var(--primary)] hover:underline">Crear cuenta</button>
+            <Button type="button" variant="link" size="xs" onClick={onSwitchRegister} className="h-auto p-0 text-sm font-medium">Crear cuenta</Button>
           ) : (
-            <Link to="/register" className="font-medium text-[color:var(--primary)] no-underline hover:underline">Crear cuenta</Link>
+            <Button variant="link" size="xs" render={<Link to="/register" />} nativeButton={false} className="h-auto p-0 text-sm font-medium">Crear cuenta</Button>
           )}
         </p>
       )}

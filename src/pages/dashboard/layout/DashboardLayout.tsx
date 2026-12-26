@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Bell, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import api from '@/services/http/client';
 import { API_ENDPOINTS, getAdminAccessSessionIdFromLocation } from '@/lib/endpoints';
@@ -9,13 +10,13 @@ import { cn } from '@/lib/utils';
 import { deviceSocket } from '@/services/realtime/deviceSocket';
 import { useDeviceStore, type Device } from '@/store/devices';
 import { useFamilyStore } from '@/store/family';
-import { ThemeToggle } from '@/components/theme-toggle';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { useThemeStore } from '@/store/theme';
 import { DeviceSelector } from '@/components/dashboard/DeviceSelector';
 import { routeToSection, sectionDetails } from '@/components/dashboard/dashboard-types';
 import { DashboardSidebar } from '@/pages/dashboard/layout/DashboardSidebar';
 import { PairingDialog } from '@/pages/dashboard/layout/PairingDialog';
-import { DashboardUserMenu } from '@/components/dashboard/dahsboard-usermenu';
+import { DashboardUserMenu } from '@/components/dashboard/DashboardUserMenu';
 
 type DashboardUI = { openPairing: () => void };
 const DashboardContext = createContext<DashboardUI>({ openPairing: () => undefined });
@@ -161,23 +162,25 @@ export default function DashboardLayout() {
                 />
 
                 <div className="relative">
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
                     type="button"
                     aria-label="Notificaciones"
                     aria-expanded={notificationsOpen}
                     onClick={() => setNotificationsOpen((value) => !value)}
-                    className="relative grid h-[34px] w-[34px] place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="relative h-[34px] w-[34px] rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
                     <Bell size={18} />
                     {pendingRequests.length > 0 && (
                       <i className="absolute right-[7px] top-[7px] h-[6px] w-[6px] rounded-full border border-background bg-[#f6c86a]" />
                     )}
-                  </button>
+                  </Button>
                   {notificationsOpen && (
                     <div role="status" className="absolute right-0 top-[43px] z-10 w-[320px] rounded-xl border border-border bg-card p-[13px] shadow-2xl max-[560px]:fixed max-[560px]:right-[10px] max-[560px]:top-[60px] max-[560px]:w-[min(320px,calc(100vw-20px))]">
                       <div className="mb-2 flex items-center justify-between text-sm">
                         <strong>Notificaciones</strong>
-                        <button type="button" aria-label="Cerrar" onClick={() => setNotificationsOpen(false)} className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"><X size={15} /></button>
+                        <Button variant="ghost" size="icon" type="button" aria-label="Cerrar" onClick={() => setNotificationsOpen(false)} className="h-9 w-9 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"><X size={15} /></Button>
                       </div>
                       {pendingRequests.length > 0 ? (
                         <div className="flex flex-col">
@@ -186,20 +189,21 @@ export default function DashboardLayout() {
                               <p className="text-base font-medium text-foreground">Solicitud en {request.site}</p>
                               <small className="mt-1 block text-sm text-muted-foreground">{formatRelativeTime(request.createdAt)}</small>
                               <div className="mt-2 flex flex-wrap gap-2">
-                                <button
+                                <Button
                                   type="button"
                                   onClick={() => { resolveRequest(request.deviceId, request.id, 'approved'); setNotificationsOpen(false); navigate(sectionDetails.web.path); }}
-                                  className="inline-flex min-h-[29px] items-center rounded-lg bg-[color:var(--primary)] px-[10px] text-sm font-medium text-primary-foreground hover:brightness-110"
+                                  className="min-h-[29px] rounded-lg px-[10px] text-sm hover:brightness-110"
                                 >
                                   Aprobar
-                                </button>
-                                <button
+                                </Button>
+                                <Button
+                                  variant="outline"
                                   type="button"
                                   onClick={() => resolveRequest(request.deviceId, request.id, 'denied')}
-                                  className="inline-flex min-h-[29px] items-center rounded-lg border border-border px-[10px] text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                                  className="min-h-[29px] rounded-lg px-[10px] text-sm font-normal text-muted-foreground hover:bg-muted hover:text-foreground"
                                 >
                                   Rechazar
-                                </button>
+                                </Button>
                               </div>
                             </article>
                           ))}

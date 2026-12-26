@@ -5,6 +5,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from '@/components/u
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
+import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { formatMinutes } from '@/lib/format';
@@ -13,8 +14,8 @@ import { useSelectedDevice } from '@/store/devices';
 import { useDeviceSettings, useFamilyStore } from '@/store/family';
 import { DeviceSelector } from '@/components/dashboard/DeviceSelector';
 import { sectionDetails } from '@/components/dashboard/dashboard-types';
-import { IconTile, PageHeader } from '@/components/dashboard/ui';
-import { cardClass, cardContentClass, cardHeaderClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/shared';
+import { IconTile, PageHeader } from '@/components/dashboard/DashboardUi';
+import { cardClass, cardContentClass, cardHeaderClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/SectionStyles';
 
 export function TimeSection() {
   const device = useSelectedDevice();
@@ -61,17 +62,14 @@ export function TimeSection() {
                   <strong className="text-3xl font-semibold tracking-tight">{formatMinutes(dailyLimit)}</strong>
                   <span className="text-base text-muted-foreground">por día</span>
                 </div>
-                <input
-                  className="w-full cursor-pointer accent-[color:var(--primary)]"
-                  type="range"
+                <Slider
                   min={60}
                   max={360}
                   step={15}
-                  value={dailyLimit}
+                  value={[dailyLimit]}
                   aria-label="Límite diario"
-                  onChange={(event) => updateSettings(device.id, { dailyLimitMinutes: Number(event.target.value) })}
-                  onPointerUp={logLimit}
-                  onKeyUp={logLimit}
+                  onValueChange={(next) => updateSettings(device.id, { dailyLimitMinutes: Array.isArray(next) ? Number(next[0]) : Number(next) })}
+                  onValueCommitted={logLimit}
                 />
                 <div className="mt-[6px] flex justify-between text-sm text-muted-foreground"><span>1 h</span><span>6 h</span></div>
                 <div className="mb-2 mt-[21px] flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
@@ -83,7 +81,7 @@ export function TimeSection() {
                 </div>
                 <Progress className="h-[6px] [&_[data-slot=progress-track]]:h-full" value={Math.max(0, Math.min(100, (used / dailyLimit) * 100))} />
                 {facts.usage?.permission === false && (
-                  <button type="button" onClick={() => void facts.openUsageSettings()} className="mt-2 text-sm font-semibold text-[color:var(--primary)] hover:underline">Conceder acceso al uso en el teléfono</button>
+                  <Button variant="link" type="button" onClick={() => void facts.openUsageSettings()} className="mt-2 h-auto p-0 text-sm font-semibold text-[color:var(--primary)] hover:underline">Conceder acceso al uso en el teléfono</Button>
                 )}
               </CardContent>
             </Card>

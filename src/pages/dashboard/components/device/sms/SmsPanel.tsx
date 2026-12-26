@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MessageSquare, RefreshCw, Send } from 'lucide-react';
-import { PanelTitle } from '@/components/dashboard/ui';
+import { PanelTitle } from '@/components/dashboard/DashboardUi';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyDescription } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
@@ -68,12 +68,12 @@ export function SmsPanel({ runCommand, online }: { runCommand: RemoteCommand; on
           <ul className="flex max-h-[320px] flex-col gap-1 overflow-y-auto rounded-[10px] border border-border p-1" aria-label="Conversaciones">
             {threads.map((thread) => (
               <li key={thread.address}>
-                <button type="button" onClick={() => { setSelectedThread(thread.address); setPhone(thread.address); }}
-                  className={cn('flex w-full flex-col gap-1 rounded-md px-2 py-2 text-left text-sm hover:bg-muted', thread.address === activeThread && 'bg-muted')}>
+                <Button variant="ghost" type="button" onClick={() => { setSelectedThread(thread.address); setPhone(thread.address); }}
+                  className={cn('flex h-auto w-full flex-col items-stretch justify-start gap-1 whitespace-normal rounded-md p-0 px-2 py-2 text-left text-sm font-normal hover:bg-muted', thread.address === activeThread && 'bg-muted')}>
                   <span className="flex items-center gap-2"><MessageSquare size={14} className="shrink-0 text-[color:var(--primary)]" /><strong className="min-w-0 flex-1 truncate">{thread.address}</strong></span>
                   <span className="truncate pl-[22px] text-xs text-muted-foreground">{thread.items[thread.items.length - 1]?.body}</span>
                   <time className="pl-[22px] text-[10px] text-muted-foreground">{formatTimestamp(thread.last)}</time>
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

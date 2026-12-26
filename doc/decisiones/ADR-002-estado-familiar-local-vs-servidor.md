@@ -1,30 +1,30 @@
-# ADR-002 ó Estado familiar local vs servidor
+# ADR-002 ‚Äî Estado familiar local vs servidor
 
 - **Estado:** Aceptada (con brecha reconocida)
 - **Fecha:** 2026-12-15
-- **¡mbito:** `TrustLinkControl-web`
+- **√Åmbito:** `TrustLinkControl-web`
 
 ## Contexto
 
-Las pantallas de Tiempo, Web, Resumen, Actividad y Perfil muestran controles parentales (lÌmites, rutinas, permisos, solicitudes). El backend/APK actual no expone un modelo completo para aplicar estas polÌticas.
+Las pantallas de Tiempo, Web, Resumen, Actividad y Perfil muestran controles parentales (l√≠mites, rutinas, permisos, solicitudes). El backend/APK actual no expone un modelo completo para aplicar estas pol√≠ticas.
 
-## DecisiÛn
+## Decisi√≥n
 
-Mantener el estado familiar en `useFamilyStore` persistido en `localStorage` como **vista previa/local**. Las acciones reales de control remoto se ejecutan por comandos/REST existentes; las polÌticas familiares no se envÌan al servidor.
+Mantener el estado familiar en `useFamilyStore` persistido en `localStorage` como **vista previa/local**. Las acciones reales de control remoto se ejecutan por comandos/REST existentes; las pol√≠ticas familiares no se env√≠an al servidor.
 
 ## Consecuencias
 
 **Positivas**
-- Permite diseÒar y probar UX de control parental.
+- Permite dise√±ar y probar UX de control parental.
 - No bloquea funciones reales ya implementadas (comandos, archivos, sesiones).
 
 **Negativas / riesgos**
-- Brecha funcional: el usuario puede interpretar que la polÌtica se aplicÛ al telÈfono.
+- Brecha funcional: el usuario puede interpretar que la pol√≠tica se aplic√≥ al tel√©fono.
 - Los datos no se comparten entre navegadores/cuentas.
 - Requiere etiquetado documental y en UI futuro.
 
 ## Alternativas consideradas
 
-- Persistir en servidor: requerirÌa modelo y endpoints nuevos.
-- Ocultar la UI: perderÌa visibilidad del producto objetivo.
-- Mezclar local y remoto por campo: m·s confuso sin contrato claro.
+- Persistir en servidor: requerir√≠a modelo y endpoints nuevos.
+- Ocultar la UI: perder√≠a visibilidad del producto objetivo.
+- Mezclar local y remoto por campo: m√°s confuso sin contrato claro.

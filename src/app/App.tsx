@@ -1,6 +1,6 @@
 import { BrowserRouter } from 'react-router-dom';
 import { AppRoutes } from '@/app/AppRoutes';
-import { Providers } from '@/app/providers';
+import { Providers } from '@/app/Providers';
 
 export function App() {
   return (

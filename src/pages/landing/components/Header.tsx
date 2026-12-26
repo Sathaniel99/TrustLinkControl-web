@@ -1,6 +1,6 @@
 import { BrandLogo } from "@/components/brand/BrandLogo";
-import { DashboardUserMenu } from "@/components/dashboard/dahsboard-usermenu";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { DashboardUserMenu } from "@/components/dashboard/DashboardUserMenu";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/store/auth";
 import { Link } from 'react-router-dom';

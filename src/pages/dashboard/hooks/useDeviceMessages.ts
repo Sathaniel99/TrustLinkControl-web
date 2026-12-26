@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { toast } from '@/components/ui/toast';
+import { notify } from '@/lib/notifications';
 import { useDeviceCommand } from '@/hooks/useDeviceCommand';
 import { deviceSocket } from '@/services/realtime/deviceSocket';
 import { monitoredTypes } from '@/pages/dashboard/lib/device-tabs';
@@ -40,7 +40,7 @@ export function useDeviceMessages(deviceId?: string, canSend = false, deviceLabe
     if (!deviceId || !canSend) {
       const detail = `${label}: el dispositivo no está disponible`;
       append({ id: makeId(), direction: 'in', type: 'sin-conexión', detail, at: new Date().toISOString() });
-      toast.add({ title: 'Dispositivo no disponible', description: detail, type: 'error', timeout: 4200 });
+      notify.error('Dispositivo no disponible', detail);
       return null;
     }
     append({
@@ -55,7 +55,7 @@ export function useDeviceMessages(deviceId?: string, canSend = false, deviceLabe
       const detail = error instanceof Error ? error.message : String(error);
       append({ id: makeId(), direction: 'in', type: 'error', detail, at: new Date().toISOString() });
       addActivity(deviceId, { title: `Error en ${label}`, detail, tone: 'amber' });
-      toast.add({ title: `Error en ${label}`, description: detail, type: 'error', timeout: 4200 });
+      notify.error(`Error en ${label}`, detail);
       return null;
     }
   }, [deviceId, canSend, append, addActivity, deviceLabel, run]);

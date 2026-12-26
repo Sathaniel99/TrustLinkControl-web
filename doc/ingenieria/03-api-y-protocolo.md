@@ -1,49 +1,58 @@
 # API y protocolo consumidos por el panel web
 
-> **Última verificación:** 2026-12-23
-> La fuente canónica de rutas y nombres es `src/lib/endpoints.ts`. El panel no
+> **Ãšltima verificaciÃ³n:** 2026-12-26
+> La fuente canÃ³nica de rutas y nombres es `src/lib/endpoints.ts`. El panel no
 > define el contrato: lo consume del servidor.
 
 ## 1. Base HTTP
 
 - Cliente: `src/services/http/client.ts` (`axios.create`, `baseURL = env.apiBase`, timeout 30 s).
-- La APK `9`/`3.2.0` acepta `policy.sync`, `policy.status`, `policy.clear`,
+- La APK `10`/`3.3.0` acepta `policy.sync`, `policy.status`, `policy.clear`,
   `device.lock`, `geofence.sync`, `geofence.status` y `sos.trigger` por WS; el panel
-  aún no los incluye en su catálogo (brecha X-02).
-- Auth: `Authorization: Bearer <access_token>` en cada request.
-- `401`: refresh único compartido con `POST /api/auth/refresh`; reintento 1 vez; si falla, `logout()` y `location.href='/login'`.
+  aÃºn no los incluye en su catÃ¡logo (brecha X-02).
+- Auth: `Authorization: Bearer <access_token>` en cada request excepto las rutas de `PUBLIC_ENDPOINTS` en `src/services/http/client.ts` (`login`, `register`, `refresh`, `logout` y `POST /api/landing/comments`); estas tampoco disparan refresh ni `terminateSession` ante `401`/`403` o `502/503/504`.
+- RenovaciÃ³n proactiva si `isTokenExpiringSoon()` (margen 60 s); `401`: refresh Ãºnico compartido (`refreshing`, single-flight) y reintento 1 vez; si falla o el servidor no responde, `terminateSession()` y `goToLogin()` (`/login` respetando `BASE_URL`).
+- `403` con `{ error: 'Cuenta bloqueada' }` y errores sin respuesta o `502/503/504`: `terminateSession({ reason: 'blocked'|'offline', revoke: false })`.
 - Errores: `services/http/errors.ts` extrae `message|error|detail`.
 
 ## 2. REST consumido
 
+### Landing (pÃºblico)
+| MÃ©todo | Ruta | Uso en web | CÃ³digo |
+|---|---|---|---|
+| POST | `/api/landing/comments` | Guarda `name`, `email`, `message` del formulario `#contacto`; `201 { message, id, created_at }`, `400 { error, details }`, `429` (5/10 min por IP). | `Contact.tsx` (`onSubmit`), `API_ENDPOINTS.landing.comments` |
+
 ### Auth
-| Método | Ruta | Uso en web | Código |
+| MÃ©todo | Ruta | Uso en web | CÃ³digo |
 |---|---|---|---|
 | POST | `/api/auth/login` | Login. | `services/auth/authService.ts` |
 | POST | `/api/auth/register` | Registro con `display_name`. | `authService.register` |
-| POST | `/api/auth/refresh` | Refresh automático/manual. | `client.ts`, `authService.refresh` |
-| POST | `/api/auth/password` | Cambio de contraseña. | `Profile.tsx`, `authService.changePassword` |
+| POST | `/api/auth/refresh` | Refresh automÃ¡tico/manual; devuelve `access_token` y `expires_in`. | `client.ts`, `authService.refresh` |
+| GET | `/api/auth/me` | Refresco de perfil/rol/plan sin recargar la pÃ¡gina. | `useSessionSync.ts`, `authService.me` |
+| POST | `/api/auth/logout` | RevocaciÃ³n best-effort del refresh token (`sid`) al cerrar sesiÃ³n. | `services/auth/session.ts` |
+| POST | `/api/auth/password` | Cambio de contraseÃ±a. | `Profile.tsx`, `authService.changePassword` |
 | PATCH | `/api/auth/profile` | Cambiar nombre visible. | `Profile.tsx`, `authService.updateProfile` |
 
 ### Dispositivos / remoto
-| Método | Ruta | Uso en web | Código |
+| MÃ©todo | Ruta | Uso en web | CÃ³digo |
 |---|---|---|---|
 | GET | `/api/devices` | Lista. | `devicesService.fetchDevices` |
 | GET | `/api/devices/:id?access_session_id=` | Detalle/presencia. | `fetchDevice`, `useDevicePresence` |
 | PATCH | `/api/devices/:id` | Renombrar. | `renameDevice` |
 | POST | `/api/devices/:id/revoke` | Revocar. | `devices.tsx` |
 | GET | `/api/devices/:id/events?limit=&access_session_id=` | Eventos. | `useDeviceEvents` |
-| GET | `/api/devices/:id/files/range?...&token=&access_session_id=` | Reproducción/descarga por rangos. | `fileRangeUrl`, `FileBrowser` |
-| POST | `/api/remote/session/start` | Inicia sesión remota (`device_id`, `client_type:'web'`, `access_session_id?`). | `remoteService.startRemoteSession` |
-| POST | `/api/remote/session/:id/end` | Finaliza sesión. | `remoteService.endRemoteSession` |
+| GET | `/api/devices/:id/files/range?...&token=&access_session_id=` | ReproducciÃ³n/descarga por rangos. | `fileRangeUrl`, `FileBrowser` |
+| POST | `/api/remote/session/start` | Inicia sesiÃ³n remota (`device_id`, `client_type:'web'`, `access_session_id?`). | `remoteService.startRemoteSession` |
+| POST | `/api/remote/session/:id/end` | Finaliza sesiÃ³n. | `remoteService.endRemoteSession` |
 | GET | `/api/remote/sessions?limit=20` | Historial. | `remoteService.fetchRemoteSessions` |
 | GET | `/api/webrtc/ice` | Servidores ICE. | `webrtcService.fetchIceServers` |
 
 ### Admin (solo `role=admin`)
-| Método | Ruta | Uso |
+| MÃ©todo | Ruta | Uso |
 |---|---|---|
 | GET | `/api/admin/overview` | Resumen global. |
 | GET | `/api/admin/users?limit&offset&search` | Usuarios. |
+| POST | `/api/admin/users` | Alta (`admin.createUser`): email, password, display_name?, role, is_pro â†’ `201 { user, parent_id }`; `parent_id` lo genera el servidor. |
 | PATCH | `/api/admin/users/:id` | Rol/plan/activo. |
 | GET | `/api/admin/devices?limit&offset&search&status` | Dispositivos. |
 | POST | `/api/admin/devices/:id/revoke` | Revocar. |
@@ -54,8 +63,8 @@
 | GET | `/api/admin/devices/:id/access` | Sesiones de acceso. |
 | GET | `/api/admin/access?active=true` | Accesos activos. |
 | GET | `/api/admin/sessions?limit&offset&status` | Sesiones remotas. |
-| POST | `/api/admin/sessions/:id/end` | Cerrar sesión. |
-| GET | `/api/admin/audit?limit=100` | Auditoría. |
+| POST | `/api/admin/sessions/:id/end` | Cerrar sesiÃ³n. |
+| GET | `/api/admin/audit?limit=100` | AuditorÃ­a. |
 > Nota: en PostgreSQL `is_pro`/`is_active` llegan como `0|1` y `admin_audit.id` (BIGSERIAL) como cadena; el panel valida ambos tipos y normaliza los flags a booleanos.
 | GET | `/api/admin/config` | Config visible. |
 | GET | `/api/admin/db/tables` | Tablas BD. |
@@ -67,18 +76,20 @@
 | GET | `/api/admin/db/snapshots` | Lista snapshots previos. |
 | GET | `/api/admin/db/snapshots/:id` | Descarga snapshot `.sql`. |
 
-### Público/auxiliar
+### PÃºblico/auxiliar
 | Ruta | Uso |
 |---|---|
 | `/api/download/apk` | URL de descarga (`apkDownloadUrl`, usada en admin config). |
-| `/openkids` | Enlace externo abierto desde el menú de usuario en Android/no Android. |
+| `/api/download/apk-admin` | Descarga de APK desde el panel de administraciÃ³n (`API_ENDPOINTS.download.apkAdmin`). |
+| `/openkids` | Enlace externo abierto desde el menÃº de usuario en Android/no Android (`API_ENDPOINTS.publicLinks.openKids`). |
+| `trustlink://open` | Esquema de reapertura de la APK desde el menÃº de usuario (`API_ENDPOINTS.publicLinks.openApkScheme`). |
 
 ## 3. WebSocket `/ws/signal`
 
 - URL: `env.wsBase + /ws/signal?token=<access_token>`.
-- Conexión: `deviceSocket.connect()`; no duplica `OPEN/CONNECTING`; reconexión fija 2 s.
-- Suscripción: `{type:"subscribe", device_id, access_session_id?}` / `{type:"unsubscribe", device_id}`. Ref-count por dispositivo.
-- Al abrir/reconectar reenvía suscripciones activas.
+- ConexiÃ³n: `deviceSocket.connect()`; no duplica `OPEN/CONNECTING`; reconexiÃ³n fija 2 s.
+- SuscripciÃ³n: `{type:"subscribe", device_id, access_session_id?}` / `{type:"unsubscribe", device_id}`. Ref-count por dispositivo.
+- Al abrir/reconectar reenvÃ­a suscripciones activas.
 
 ### Cliente ? servidor
 ``json
@@ -91,8 +102,8 @@
 |---|---|
 | `response` | Resuelve comandos correlacionados. |
 | `file-chunk` | Respuesta de archivo/Base64 correlacionada. |
-| `webrtc` / `webrtc-answer` / `webrtc-ice` | Señalización WebRTC. |
-| `error` | Error correlacionado (el servidor no reenvía errores de dispositivo al panel; el cliente lo contempla). |
+| `webrtc` / `webrtc-answer` / `webrtc-ice` | SeÃ±alizaciÃ³n WebRTC. |
+| `error` | Error correlacionado (el servidor no reenvÃ­a errores de dispositivo al panel; el cliente lo contempla). |
 | `event` | Refresca eventos; stream usa `stream.started/stopped/consent_required/failed`. |
 | `presence` | Refresca detalle/presencia. |
 
@@ -100,55 +111,55 @@
 
 | Nombre | Params clave | Respuesta/uso |
 |---|---|---|
-| `status.get` | — | Estado/batería. |
+| `status.get` | â€” | Estado/baterÃ­a. |
 | `internal.list` | `path` | Lista interna. |
 | `internal.read` | `path`, `max_bytes?` | Archivo Base64. |
-| `file.list` | — | Lista SAF. |
+| `file.list` | â€” | Lista SAF. |
 | `file.read` | `uri`, `max_bytes?` | Archivo Base64. |
 | `internal.thumbnail` / `file.thumbnail` | `path|uri`, `max`, `quality` | Miniatura Base64. |
-| `sms.list` | — | SMS. |
-| `sms.send` | `phone`, `body` | Envío SMS. |
-| `contacts.list` | — | Contactos. |
-| `calls.list` | — | Llamadas. |
+| `sms.list` | â€” | SMS. |
+| `sms.send` | `phone`, `body` | EnvÃ­o SMS. |
+| `contacts.list` | â€” | Contactos. |
+| `calls.list` | â€” | Llamadas. |
 | `camera.photo` | `facing?` | Foto JPEG Base64. |
-| `camera.stop` | — | Detiene cámara (send). |
+| `camera.stop` | â€” | Detiene cÃ¡mara (send). |
 | `audio.record` | `seconds` | Clip de audio. |
 | `audio.schedule.set` | `date` (YYYY-MM-DD), `start_hhmm`, `end_hhmm`, `bitrate_kbps?`, `audio_source?` | `{ ok, schedule, start_at, end_at }` one-shot offline (1 min-12 h). |
-| `audio.schedule.status` | — | `{ ok, active, schedule }`. |
-| `audio.schedule.clear` | — | `{ ok, schedule }`; cancela. |
-| `audio.recordings.list` | — | `{ ok, root, recordings[] }` (`record-*.m4a`). |
-| `audio.recordings.read` | `name`, `offset`, `length` | `file-chunk` Base64 (vía `files/range?source=recordings`, max. 4 MiB por chunk). |
+| `audio.schedule.status` | â€” | `{ ok, active, schedule }`. |
+| `audio.schedule.clear` | â€” | `{ ok, schedule }`; cancela. |
+| `audio.recordings.list` | â€” | `{ ok, root, recordings[] }` (`record-*.m4a`). |
+| `audio.recordings.read` | `name`, `offset`, `length` | `file-chunk` Base64 (vÃ­a `files/range?source=recordings`, max. 4 MiB por chunk). |
 | `audio.recordings.delete` | `name` | `{ ok, deleted }`. |
-| `audio.stop` | — | Detiene audio (send). |
-| `location.status/get` | `timeout_ms?` en get | Estado/ubicación. |
-| `location.enable` | — | Solicita activación. |
-| `stream.status` | — | Estado stream. |
+| `audio.stop` | â€” | Detiene audio (send). |
+| `location.status/get` | `timeout_ms?` en get | Estado/ubicaciÃ³n. |
+| `location.enable` | â€” | Solicita activaciÃ³n. |
+| `stream.status` | â€” | Estado stream. |
 | `stream.start` | `sdp`, `source`, `facing`, `quality`, `width/height/fps` | Inicia WebRTC (send con requestId). |
 | `stream.candidate` | `candidate`, `sdpMid`, `sdpMLineIndex` | ICE candidato. |
-| `stream.stop` | — | Detiene stream. |
+| `stream.stop` | â€” | Detiene stream. |
 | `subscribe` / `unsubscribe` | `device_id` | Control interno WS. |
 
 Notas:
 - `camera.stop`, `audio.stop`, `stream.*candidate/stop/startSend` usan `send()` (sin esperar respuesta normal).
-- `useDeviceFacts` también usa `storage.stats`, `usage.stats`, `usage.settings` (fuera de `DEVICE_COMMANDS` pero enviados por `useDeviceCommand`).
+- `useDeviceFacts` tambiÃ©n usa `storage.stats`, `usage.stats`, `usage.settings` (fuera de `DEVICE_COMMANDS` pero enviados por `useDeviceCommand`).
 
 ## 5. WebRTC / streaming
 
 - ICE: `GET /api/webrtc/ice` ? `ice_servers`.
-- Oferta: cliente crea `RTCPeerConnection` (sin forzar `relay`), genera offer, envía `stream.start`.
+- Oferta: cliente crea `RTCPeerConnection` (sin forzar `relay`), genera offer, envÃ­a `stream.start`.
 - Answer: espera mensaje `webrtc` con `payload.command === 'answer'` (15 s).
-- Candidatos: envía `stream.candidate`; recibe `webrtc` candidate y los encola hasta `remoteDescription`.
+- Candidatos: envÃ­a `stream.candidate`; recibe `webrtc` candidate y los encola hasta `remoteDescription`.
 - Eventos: `stream.started/stopped/consent_required/failed`.
-- Watchdog: 2 s; reintento único a los 900 ms si no hay fotogramas >12 s o se pierden >10 s.
+- Watchdog: 2 s; reintento Ãºnico a los 900 ms si no hay fotogramas >12 s o se pierden >10 s.
 
-## 6. Contratos y límites
+## 6. Contratos y lÃ­mites
 
 - La web asume que `device_id` en rutas es `devices.id` interno (UUID).
-- `files/range` lleva token en query por limitación de `<video>/<audio>`.
+- `files/range` lleva token en query por limitaciÃ³n de `<video>/<audio>`.
 - No hay versionado de protocolo en la web; cambios de payload deben coordinarse con servidor/APK.
-- El catálogo de comandos es del panel; la APK puede soportar más/menos según versión (ver trazabilidad).
+- El catÃ¡logo de comandos es del panel; la APK puede soportar mÃ¡s/menos segÃºn versiÃ³n (ver trazabilidad).
 
-## 6. Eventos de grabación programada
+## 6. Eventos de grabaciÃ³n programada
 
-- La APK emite `audio.schedule.started` / `audio.schedule.completed` / `audio.schedule.failed` (solo metadatos, nunca audio ni PII). MicPanel.tsx escucha `deviceSocket.on` para refrescar el estado y la lista de grabaciones del teléfono; también refresca al abrir y al reconectar.
-- Descarga preferida: `GET /api/devices/:id/files/range?source=recordings&name=<record-*.m4a>` -> `audio.recordings.read` (4 MiB por chunk, sin `MANAGE_EXTERNAL_STORAGE`); `path` (almacenamiento interno) usa `internal.read` y exige `MANAGE_EXTERNAL_STORAGE`. Requiere dispositivo online y permiso `control`; la captura en sí es offline.
+- La APK emite `audio.schedule.started` / `audio.schedule.completed` / `audio.schedule.failed` (solo metadatos, nunca audio ni PII). MicPanel.tsx escucha `deviceSocket.on` para refrescar el estado y la lista de grabaciones del telÃ©fono; tambiÃ©n refresca al abrir y al reconectar.
+- Descarga preferida: `GET /api/devices/:id/files/range?source=recordings&name=<record-*.m4a>` -> `audio.recordings.read` (4 MiB por chunk, sin `MANAGE_EXTERNAL_STORAGE`); `path` (almacenamiento interno) usa `internal.read` y exige `MANAGE_EXTERNAL_STORAGE`. Requiere dispositivo online y permiso `control`; la captura en sÃ­ es offline.

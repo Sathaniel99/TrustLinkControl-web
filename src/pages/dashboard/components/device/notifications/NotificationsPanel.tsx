@@ -3,6 +3,8 @@ import { CheckCheck, Search, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyDescription } from '@/components/ui/empty';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { usePersistentState } from '@/hooks/usePersistentState';
 import { formatClock } from '@/lib/format';
@@ -85,10 +87,10 @@ export function NotificationsPanel({ deviceId }: { deviceId: string }) {
           { value: 'events', label: 'Eventos' },
           { value: 'unread', label: `Sin leer (${unread})` },
         ]} />
-        <label className="flex h-[33px] min-w-[160px] flex-1 items-center gap-2 rounded-lg border border-border bg-background/60 px-2 text-muted-foreground">
+        <Label className="flex h-[33px] min-w-[160px] flex-1 items-center gap-2 rounded-lg border border-border bg-background/60 px-2 font-normal leading-none text-muted-foreground">
           <Search size={14} className="shrink-0" />
-          <input aria-label="Buscar notificaciones" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar notificaciones" className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground" />
-        </label>
+          <Input aria-label="Buscar notificaciones" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar notificaciones" className="h-full border-0 bg-transparent p-0 text-sm text-foreground placeholder:text-muted-foreground" />
+        </Label>
         <Button variant="outline" size="sm" onClick={() => setReadIds(new Set(events.map((event) => event.id)))} disabled={!unread}><CheckCheck size={15} /> Marcar leídas</Button>
         <Button variant="outline" size="sm" onClick={() => { setEvents([]); setReadIds(new Set()); setExpandedIds(new Set()); }} disabled={!events.length}><Trash2 size={15} /> Limpiar</Button>
       </div>
@@ -99,12 +101,12 @@ export function NotificationsPanel({ deviceId }: { deviceId: string }) {
             const unreadItem = !readIds.has(event.id);
             return (
               <li key={event.id} className={cn('rounded-lg border p-3', unreadItem ? 'border-[color:var(--primary)] bg-muted/30' : 'border-border bg-card/60')}>
-                <button type="button" onClick={() => toggleExpanded(event)} className="flex w-full flex-wrap items-center gap-2 text-left" aria-expanded={expanded}>
+                <Button variant="ghost" type="button" onClick={() => toggleExpanded(event)} className="flex h-auto w-full flex-wrap items-center justify-start gap-2 whitespace-normal rounded-none p-0 text-left font-normal" aria-expanded={expanded}>
                   {event.package && <Badge variant="outline" className="border-border text-muted-foreground">{event.package}</Badge>}
                   {!event.package && <Badge variant="secondary">{event.event}</Badge>}
                   {unreadItem && <span className="h-2 w-2 rounded-full bg-[color:var(--primary)]" aria-label="Sin leer" />}
                   <time className="ml-auto text-sm text-muted-foreground">{formatClock(event.at)}</time>
-                </button>
+                </Button>
                 {event.title && <p className="mt-2 font-medium text-foreground">{event.title}</p>}
                 {event.text && <p className={cn('mt-1 text-sm text-muted-foreground', !expanded && 'line-clamp-2')}>{event.text}</p>}
                 {(event.detail || expanded) && <p className="mt-1 break-words font-mono text-xs text-muted-foreground">{event.detail || JSON.stringify(event)}</p>}

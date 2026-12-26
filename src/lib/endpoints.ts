@@ -13,6 +13,8 @@ export const API_ENDPOINTS = {
     refresh: '/api/auth/refresh',
     password: '/api/auth/password',
     profile: '/api/auth/profile',
+    me: '/api/auth/me',
+    logout: '/api/auth/logout',
   },
   devices: {
     list: '/api/devices',
@@ -41,10 +43,20 @@ export const API_ENDPOINTS = {
   },
   download: {
     apk: '/api/download/apk',
+    apkAdmin: '/api/download/apk-admin',
+  },
+  landing: {
+    comments: '/api/landing/comments',
+  },
+  /** Enlaces públicos usados desde el menú de usuario, fuera de la API REST. */
+  publicLinks: {
+    openKids: '/openkids',
+    openApkScheme: 'trustlink://open',
   },
   admin: {
     overview: '/api/admin/overview',
     users: '/api/admin/users',
+    createUser: '/api/admin/users',
     user: (id: string) => `/api/admin/users/${encodeURIComponent(id)}`,
     devices: '/api/admin/devices',
     device: (id: string) => `/api/admin/devices/${encodeURIComponent(id)}`,

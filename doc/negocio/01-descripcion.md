@@ -1,6 +1,6 @@
 # Descripción de negocio del panel web
 
-> **Última verificación:** 2026-12-15
+> **Última verificación:** 2026-12-26
 
 ## Problema
 
@@ -62,7 +62,7 @@ el panel web no tiene imágenes binarias de arquitectura en esta documentación.
 
 | Superficie | Estado real | Detalle |
 |---|---|---|
-| Landing y auth | Implementado | Login/registro reales; formulario de contacto solo vista previa. |
+| Landing y auth | Implementado | Login/registro reales; formulario de contacto guarda comentarios en el servidor (`POST /api/landing/comments`, S-B18), sin publicarlos ni enviar correos. |
 | Panel familiar | Implementado/Parcial | Datos reales de uso y almacenamiento; reglas familiares locales. |
 | Escritorio | Implementado | Nueve aplicaciones, ventanas y preferencias persistentes. |
 | WebRTC | Implementado | Cámara, pantalla y micro con ICE del servidor y watchdog. |

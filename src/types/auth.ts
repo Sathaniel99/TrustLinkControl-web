@@ -12,12 +12,14 @@ export interface User {
   is_active?: boolean;
 }
 
+/** Contrato de la sesión persistida (ver implementación en `src/store/auth.ts`). */
 export interface AuthState {
   user: User | null;
   token: string | null;
   refreshToken: string | null;
-  login: (user: User, token: string, refreshToken: string) => void;
-  setTokens: (token: string) => void;
+  expiresAt: number | null;
+  login: (user: User, token: string, refreshToken: string, expiresIn?: number) => void;
+  setTokens: (token: string, expiresIn?: number) => void;
   logout: () => void;
   isAuthed: () => boolean;
 }

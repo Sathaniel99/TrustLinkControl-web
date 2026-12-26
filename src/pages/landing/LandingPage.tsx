@@ -6,10 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuthStore } from '@/store/auth';
 import { AuthDialogs } from './components/AuthDialogs';
-import { AtlasFooter } from '@/components/atlas-footer';
+import { AtlasFooter } from '@/components/AtlasFooter';
 import { Contact } from './components/Contact';
 import { Header } from './components/Header';
-import { ScrollSpy, ScrollSpySection, ScrollSpyViewport } from '@/components/ui/scroll-spy';
+import { ScrollSpy, ScrollSpyLink, ScrollSpySection, ScrollSpyViewport } from '@/components/ui/scroll-spy';
 import { ComoFunciona } from './components/ComoFunciona';
 
 const benefits = [
@@ -118,9 +118,7 @@ export default function LandingPage() {
                     Crear cuenta
                   </Button>
                 )}
-                <Button size="lg" variant="outline" render={<a href="#como-funciona" />} nativeButton={false}>
-                  Ver cómo funciona
-                </Button>
+                <ScrollSpyLink value='como-funciona' className="group/button font-bold inline-flex shrink-0 items-center justify-center rounded-xl border bg-clip-padding text-sm whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:bg-transparent dark:hover:bg-input/30 h-10 gap-1.5 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3">Ver cómo funciona</ScrollSpyLink>
               </div>
 
               <ul className="mt-8 grid gap-2 sm:grid-cols-3">
@@ -199,7 +197,7 @@ export default function LandingPage() {
 
 
       <AtlasFooter
-        logo={<img className='size-10' title='Logo TLC' src={theme == 'dark' ? '/brand/darkicon.webp' : '/brand/lighticon.webp'} />}
+        logo={<img className='size-10' title='Logo TLC' alt='Logo TrustLink Control' src={theme == 'dark' ? '/brand/darkicon.webp' : '/brand/lighticon.webp'} />}
         brand='TrustLink Control'
         tagline="Cuidado digital familiar."
         className='border-2 border-b-0 border-border rounded-md rounded-b-none overflow-hidden'
@@ -232,7 +230,7 @@ export default function LandingPage() {
 
         // legalLinks={[{ label: "Privacy", href: "/privacy" }, { label: "Terms", href: "/terms" }]}
 
-        accent='var(--chart-3)'
+        accent={theme == "dark" ? 'var(--chart-3)' : 'var(--foreground)'}
         tone='auto'
 
 

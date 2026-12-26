@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { AtlasEngine, buildAtlasPalette, readAtlasRgb, type AtlasHub } from "./atlas-globe";
-import { FooterCaption, FooterLockup, FooterNav, plateColors, resolveColor, type FooterColumn, type FooterLink } from "./footer-parts";
+import { FooterCaption, FooterLockup, FooterNav, plateColors, resolveColor, type FooterColumn, type FooterLink } from "./FooterParts";
 import { useInteractionReducedMotion } from "./ui-interaction-motion";
 
 /*

@@ -18,12 +18,12 @@ import { Item, ItemContent, ItemDescription } from '@/components/ui/item';
 import { Label } from '@/components/ui/label';
 import { Select, type SelectOption } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
-import { toast } from '@/components/ui/toast';
+import { notify, notifyFromError } from '@/lib/notifications';
 import { cn } from '@/lib/utils';
 import { changePassword, updateProfile } from '@/services/auth/authService';
 import { useAuthStore } from '@/store/auth';
 import { sectionDetails } from '@/components/dashboard/dashboard-types';
-import { IconTile, PageHeader } from '@/components/dashboard/ui';
+import { IconTile, PageHeader } from '@/components/dashboard/DashboardUi';
 
 const cardClass = 'min-w-0 rounded-[10px] border border-border bg-card !shadow-none [--card-spacing:--spacing(3)]';
 const cardHeaderClass = 'flex min-h-[46px] flex-row items-center justify-between gap-[12px] px-[15px] pb-[3px] pt-[12px]';
@@ -93,12 +93,10 @@ export default function Profile() {
       ? { id: `member-${Date.now()}`, name: value, detail: `Rol: ${memberRole}` }
       : { id: `member-${Date.now()}`, name: value.split('@')[0] || value, detail: value }]);
     setMemberOpen(false);
-    toast.add({
-      title: memberMode === 'create' ? 'Miembro creado en la vista previa' : 'Invitación preparada',
-      description: 'La gestión de miembros todavía no está conectada al servidor.',
-      type: 'info',
-      timeout: 5200,
-    });
+    notify.info(
+      memberMode === 'create' ? 'Miembro creado en la vista previa' : 'Invitación preparada',
+      'La gestión de miembros todavía no está conectada al servidor.'
+    );
   };
 
   const copy = async () => {
@@ -145,15 +143,10 @@ export default function Profile() {
       const data = await updateProfile(displayName);
       setUser(data.user);
       setEditOpen(false);
-      toast.add({
-        title: 'Perfil actualizado',
-        description: 'Tus datos de usuario se guardaron correctamente.',
-        type: 'success',
-        timeout: 3600,
-      });
+      notify.success('Perfil actualizado', 'Tus datos de usuario se guardaron correctamente.');
     } catch (error) {
-      const message = (error as { response?: { data?: { error?: string } } })?.response?.data?.error;
-      setEditError(message || 'No se pudo actualizar el perfil.');
+      const message = notifyFromError(error, 'No se pudo actualizar el perfil');
+      setEditError(message);
     } finally {
       setEditBusy(false);
     }
@@ -184,18 +177,13 @@ export default function Profile() {
     setPasswordError(null);
     try {
       const data = await changePassword(current, next);
-      setSession(data.user, data.access_token, data.refresh_token);
+      setSession(data.user, data.access_token, data.refresh_token, data.expires_in);
       setPasswordOpen(false);
       resetPasswordForm();
-      toast.add({
-        title: 'Contraseña actualizada',
-        description: 'Tu sesión se mantuvo activa con credenciales nuevas.',
-        type: 'success',
-        timeout: 4200,
-      });
+      notify.success('Contraseña actualizada', 'Tu sesión se mantuvo activa con credenciales nuevas.');
     } catch (error) {
-      const message = (error as { response?: { data?: { error?: string } } })?.response?.data?.error;
-      setPasswordError(message || 'No se pudo cambiar la contraseña.');
+      const message = notifyFromError(error, 'No se pudo cambiar la contraseña');
+      setPasswordError(message);
     } finally {
       setPasswordBusy(false);
     }
@@ -357,15 +345,17 @@ export default function Profile() {
                   {member.master ? (
                     <Badge variant="secondary" className="shrink-0 text-xs">Maestro</Badge>
                   ) : (
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
                       type="button"
                       onClick={() => setMembers((current) => current.filter((item) => item.id !== member.id))}
                       aria-label={`Quitar a ${member.name}`}
                       disabled={!isPro}
-                      className="grid h-7 w-7 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none"
+                      className="h-7 w-7 rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none"
                     >
                       <Trash2 size={13} />
-                    </button>
+                    </Button>
                   )}
                 </div>
               ))}
@@ -446,12 +436,10 @@ export default function Profile() {
                 size="sm"
                 onClick={() => {
                   setPlanOpen(false);
-                  toast.add({
-                    title: 'Compra no disponible todavía',
-                    description: 'La pasarela de pago no está conectada. Escribe a ayuda@trustlinkcontrol.example para activar el Plan Pro.',
-                    type: 'info',
-                    timeout: 5200,
-                  });
+                  notify.info(
+                    'Compra no disponible todavía',
+                    'La pasarela de pago no está conectada. Escribe a ayuda@trustlinkcontrol.example para activar el Plan Pro.'
+                  );
                 }}
               >
                 Continuar con la compra
@@ -567,14 +555,16 @@ export default function Profile() {
                     required
                     className="pr-10"
                   />
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
                     type="button"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    className="absolute right-2 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     onClick={() => setShowCurrentPassword((value) => !value)}
                     aria-label={showCurrentPassword ? 'Ocultar contraseña actual' : 'Mostrar contraseña actual'}
                   >
                     {showCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
+                  </Button>
                 </div>
               </div>
               <div className="flex flex-col gap-1.5">
@@ -591,14 +581,16 @@ export default function Profile() {
                     required
                     className="pr-10"
                   />
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
                     type="button"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    className="absolute right-2 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     onClick={() => setShowNewPassword((value) => !value)}
                     aria-label={showNewPassword ? 'Ocultar nueva contraseña' : 'Mostrar nueva contraseña'}
                   >
                     {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
+                  </Button>
                 </div>
               </div>
               <div className="flex flex-col gap-1.5">
@@ -615,14 +607,16 @@ export default function Profile() {
                     required
                     className="pr-10"
                   />
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
                     type="button"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    className="absolute right-2 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     onClick={() => setShowConfirmPassword((value) => !value)}
                     aria-label={showConfirmPassword ? 'Ocultar confirmación' : 'Mostrar confirmación'}
                   >
                     {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
+                  </Button>
                 </div>
               </div>
               {passwordError && (

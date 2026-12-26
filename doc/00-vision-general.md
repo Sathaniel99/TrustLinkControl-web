@@ -1,6 +1,6 @@
 # Visión general del panel web
 
-> **Última verificación:** 2026-12-21
+> **Última verificación:** 2026-12-26
 
 ## Qué es
 
@@ -15,14 +15,14 @@ todo lo sensible lo ejecuta la APK y todo lo autoriza el servidor.
 | Componente | Versión / elección (`package.json`) |
 |---|---|
 | Build | Vite 5.4 + TypeScript 5.6 (`tsc && vite build`) |
-| UI | React 18.3, React Router 6.26, componentes estilo shadcn sobre Base UI/Radix |
+| UI | React 18.3, React Router 6.26, componentes estilo shadcn sobre Base UI/Radix; data tables con `@tanstack/react-table` 9.3.7 |
 | Estilos | Tailwind CSS 4.3 (`@tailwindcss/vite`), Geist/Outfit/Space Grotesk |
 | Estado | Zustand 5 (rc) con `persist` en `localStorage` |
 | HTTP | axios 1.7 con interceptores de `Authorization` y refresh |
 | Tiempo real | `WebSocket` nativa en `src/services/realtime/deviceSocket.ts` |
 | Mapas | MapLibre GL 6.20 (estilos Carto y teselas ArcGIS) |
 | Iconos | `lucide-react` y `@remixicon/react` |
-| Pruebas | Vitest 2 + jsdom + Testing Library; solo dos archivos de test |
+| Pruebas | Vitest 2 + jsdom + Testing Library; 6 archivos, 27 tests |
 | Lint/format | ESLint 10, Prettier 3 |
 
 Alias `@` → `./src`. Puerto de desarrollo 5173 con `host: true`.
@@ -47,7 +47,7 @@ canal es `/ws/signal`, donde envía `command` y recibe `response`, `event`,
 
 ## Qué hace
 
-- Landing pública, registro con Parent ID, login y sesión persistente.
+- Landing pública, registro con Parent ID, login y sesión persistente; envío de comentarios/recomendaciones desde `#contacto` (`POST /api/landing/comments`, sin token, para revisión del administrador).
 - Panel familiar: resumen, dispositivos, tiempo, filtros web, almacenamiento y
   actividad.
 - Escritorio del dispositivo con ventanas movibles: archivos, cámara, pantalla,
@@ -56,7 +56,13 @@ canal es `/ws/signal`, donde envía `command` y recibe `response`, `event`,
 - Señalización WebRTC: oferta, answer, ICE, indicador de estado y respaldo JPEG.
 - Sesiones remotas: inicio, reutilización tras recarga y fin.
 - Administración: resumen, usuarios, dispositivos, acceso auditado, sesiones,
-  auditoría, configuración y base de datos.
+  auditoría, configuración y base de datos; alta de usuarios desde `/admin/users`
+  (`AdminCreateUserDialog.tsx`) con `parent_id` generado por el servidor y
+  mostrado una sola vez; tablas de datos con ordenación, filtrado y visibilidad
+  de columnas (`AdminDataTable.tsx`), y tooltips con las etiquetas de acciones y
+  celdas truncadas.
+- Notificaciones globales (`notify.*` / `notifyFromError`) y confirmaciones
+  accesibles (`confirmAction` → `AlertDialog`) en todo el panel.
 - Tema claro/oscuro y preferencias persistidas en el navegador.
 
 ## Qué NO hace

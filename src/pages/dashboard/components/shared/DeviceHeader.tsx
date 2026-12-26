@@ -1,3 +1,4 @@
+import { Label } from '@/components/ui/label';
 import { useState } from 'react';
 import { Wifi, WifiOff } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -61,8 +62,8 @@ export function DeviceHeader({
         </Badge>
         {onlineWs !== null && <Badge variant="outline" className="border-border text-xs text-muted-foreground">Presencia: {onlineWs ? 'activa' : 'inactiva'}</Badge>}
         {canManageMinor && (
-          <label
-            className="flex items-center gap-2 text-xs text-muted-foreground"
+          <Label
+            className="flex items-center gap-2 text-xs font-normal text-muted-foreground"
             title="Marca el dispositivo como de menor para que un administrador pueda abrir una sesión de acceso auditada."
           >
             <Switch
@@ -73,7 +74,7 @@ export function DeviceHeader({
               onCheckedChange={(value) => onToggleMinor?.(value)}
             />
             Menor
-          </label>
+          </Label>
         )}
         {renaming ? (
           <div className="flex flex-wrap items-center gap-2">

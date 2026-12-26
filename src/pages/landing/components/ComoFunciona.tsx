@@ -2,70 +2,64 @@ import * as React from "react"
 import { ArrowRight } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ScrollStory, type ScrollStoryStep } from "@/components/scroll-story"
-import { Crea_tu_cuenta } from "./steps/1.Crea_tu_cuenta"
-import { Vincular_Device } from "./steps/2.Vincular_Device"
-import { Alerts } from "./steps/7.Alerts"
+import { ScrollStory, type ScrollStoryStep } from "@/components/ScrollStory"
+import { CreateAccountStep } from "./steps/CreateAccountStep"
+import { VincularDeviceStep } from "./steps/VincularDeviceStep"
+import { RulesStep } from "./steps/RulesStep"
+import { ScreenTimeStep } from "./steps/ScreenTimeStep"
+import { WebFilterStep } from "./steps/WebFilterStep"
+import { ActivityStep } from "./steps/ActivityStep"
+import { AlertsStep } from "./steps/AlertsStep"
 
 interface Step {
     title: string
     description: string
-    visual?: React.ReactNode
-}
-
-function StepVisual({ index }: { index: number }) {
-    return (
-        <div className="relative flex aspect-4/3 w-64 items-center justify-center overflow-hidden rounded-xl border border-border bg-background sm:w-72">
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_80%_at_50%_100%,color-mix(in_oklab,var(--primary)_16%,transparent),transparent_70%)]"
-            />
-            <span className="relative font-heading text-7xl font-semibold tracking-tighter text-foreground/85 sm:text-8xl">
-                {String(index + 1).padStart(2, "0")}
-            </span>
-        </div>
-    )
+    visual: React.ReactNode
 }
 
 const steps: Step[] = [
     {
         title: "Crea tu cuenta",
         description: "Regístrate en menos de un minuto con tu correo.",
-        visual: <Crea_tu_cuenta />
+        visual: <CreateAccountStep />
     },
     {
         title: "Vincula tus dispositivos",
         description: "Instala la app y asocia el dispositivo a tu control parental.",
-        visual: <Vincular_Device />
+        visual: <VincularDeviceStep />
     },
     {
         title: "Configura tus reglas",
         description: "Define horarios, filtros y alertas a tu medida.",
+        visual: <RulesStep />,
     },
     {
         title: "Gestiona el tiempo de pantalla",
         description: "Establece límites diarios y rutinas por dispositivo o por perfil.",
+        visual: <ScreenTimeStep />,
     },
     {
         title: "Filtra el contenido web",
         description: "Bloquea categorías y sitios concretos según la edad de cada menor.",
+        visual: <WebFilterStep />,
     },
     {
         title: "Revisa la actividad",
         description: "Consulta informes claros de uso, búsquedas, apps y archivos.",
+        visual: <ActivityStep />,
     },
     {
         title: "Recibe alertas",
         description: "Avisos en tiempo real cuando algo requiere tu atención.",
-        visual: <Alerts />
+        visual: <AlertsStep />
     },
 ]
 
 export function ComoFunciona() {
-    const storySteps: ScrollStoryStep[] = steps.map((step, index) => ({
+    const storySteps: ScrollStoryStep[] = steps.map((step) => ({
         title: step.title,
         body: step.description,
-        visual: step.visual ?? <StepVisual index={index} />,
+        visual: step.visual,
     }))
 
     return (

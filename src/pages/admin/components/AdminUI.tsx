@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import { Button, type ButtonProps } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { adminCardGradientClass, panelCardClass, panelCardContentClass, panelCardHeaderClass } from '@/components/ui/panel-styles';
 import { Empty, EmptyDescription } from '@/components/ui/empty';
@@ -12,6 +13,7 @@ import {
   PaginationPrevious,
 } from '@/components/ui/pagination';
 import { Spinner } from '@/components/ui/spinner';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
 export function AdminLoading() {
@@ -25,7 +27,28 @@ export function AdminLoading() {
 export function AdminError({ message }: { message: string }) {
   return (
     <Alert variant="destructive" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+      <AlertTitle className="text-destructive">Error</AlertTitle>
       <AlertDescription className="text-destructive">{message}</AlertDescription>
+    </Alert>
+  );
+}
+
+/** Aviso persistente de estado (éxito o error) basado en el Alert de shadcn. */
+export function AdminNotice({ message, kind = 'ok' }: { message: string; kind?: 'ok' | 'error' }) {
+  const destructive = kind === 'error';
+  return (
+    <Alert
+      variant={destructive ? 'destructive' : 'default'}
+      className={cn(
+        'rounded-lg p-3 text-sm',
+        destructive
+          ? 'border border-destructive/30 bg-destructive/10 text-destructive'
+          : 'border border-emerald-800/30 bg-emerald-50/95 text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-950/60 dark:text-emerald-100'
+      )}
+    >
+      <AlertDescription className={destructive ? 'text-destructive' : 'text-emerald-900 dark:text-emerald-100'}>
+        {message}
+      </AlertDescription>
     </Alert>
   );
 }
@@ -101,5 +124,56 @@ export function EmptyAdmin({ children }: { children: ReactNode }) {
     <Empty className="min-h-[150px] rounded-none border-0 p-4 text-base text-muted-foreground">
       <EmptyDescription className="text-base">{children}</EmptyDescription>
     </Empty>
+  );
+}
+
+/**
+ * Botón de acción de tabla: solo icono, con su etiqueta en un tooltip
+ * (`aria-label` para lectores de pantalla). Si está deshabilitado, el tooltip
+ * se ancla a un contenedor para que la razón siga siendo visible al pasar el cursor.
+ */
+export function IconActionButton({
+  label,
+  disabled,
+  children,
+  className,
+  size = 'icon-sm',
+  ...props
+}: Omit<ButtonProps, 'aria-label' | 'size'> & { label: string; size?: ButtonProps['size'] }) {
+  const button = (
+    <Button
+      {...props}
+      size={size}
+      disabled={disabled}
+      aria-label={label}
+      className={cn(size === 'icon-sm' && 'size-8', className)}
+    >
+      {children}
+    </Button>
+  );
+
+  return (
+    <Tooltip>
+      {disabled ? (
+        <TooltipTrigger render={<span className="inline-flex" />}>
+          {button}
+        </TooltipTrigger>
+      ) : (
+        <TooltipTrigger render={button} />
+      )}
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** Tooltip de texto para celdas o encabezados truncados de las tablas de admin. */
+export function CellTooltip({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span className={cn('block truncate', className)} />}>
+        {children}
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }

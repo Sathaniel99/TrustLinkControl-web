@@ -1,4 +1,5 @@
 import type { DesktopBounds, DesktopRect, ImageQuality } from '@/pages/dashboard/types';
+import { confirmAction } from '@/store/confirm';
 
 export function thumbnailMax(quality: ImageQuality, size: number) {
   if (quality === 'full') return 0;
@@ -86,8 +87,12 @@ export function recordFileName(
   return candidate;
 }
 
-export function downloadUrl(url: string, name: string, askConfirmation: boolean) {
-  if (askConfirmation && !window.confirm(`¿Descargar "${name}" en este equipo?`)) return;
+export async function downloadUrl(url: string, name: string, askConfirmation: boolean) {
+  if (askConfirmation && !(await confirmAction({
+    title: 'Descargar archivo',
+    description: `¿Descargar "${name}" en este equipo?`,
+    confirmLabel: 'Descargar',
+  }))) return;
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = name;

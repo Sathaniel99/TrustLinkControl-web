@@ -10,17 +10,17 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAuthStore } from '@/store/auth';
+import { terminateSession } from '@/services/auth/session';
 import { ROUTES } from '@/app/route-paths';
 
 export function LandingUserMenu() {
   const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
   const navigate = useNavigate();
 
   const initial = user?.display_name?.[0] || user?.email?.[0] || 'U';
 
   const handleLogout = () => {
-    logout();
+    void terminateSession({ reason: 'logout', redirect: false });
     navigate(ROUTES.home);
   };
 

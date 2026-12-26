@@ -1,6 +1,7 @@
+import { Label } from '@/components/ui/label';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarClock, Circle, Download, Mic, Play, Radio, RefreshCw, Square, Trash2 } from 'lucide-react';
-import { PanelTitle } from '@/components/dashboard/ui';
+import { PanelTitle } from '@/components/dashboard/DashboardUi';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -355,18 +356,18 @@ export function MicPanel({ deviceId, online }: { deviceId: string; online: boole
           Calidad: AAC 192 kbps, 44,1 kHz, estéreo. Notificación FGS e indicador de privacidad obligatorios.
         </p>
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          <Label className="flex flex-col items-stretch gap-1 text-xs leading-normal font-normal text-muted-foreground">
             Fecha
             <Input type="date" value={scheduleDate} onChange={(e) => setScheduleDate(e.target.value)} disabled={!online || scheduleBusy} className="h-9 w-[148px] text-sm" />
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          </Label>
+          <Label className="flex flex-col items-stretch gap-1 text-xs leading-normal font-normal text-muted-foreground">
             Inicio
             <Input type="time" value={scheduleStart} onChange={(e) => setScheduleStart(e.target.value)} disabled={!online || scheduleBusy} className="h-9 w-[104px] text-sm" />
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          </Label>
+          <Label className="flex flex-col items-stretch gap-1 text-xs leading-normal font-normal text-muted-foreground">
             Fin
             <Input type="time" value={scheduleEnd} onChange={(e) => setScheduleEnd(e.target.value)} disabled={!online || scheduleBusy} className="h-9 w-[104px] text-sm" />
-          </label>
+          </Label>
           <Button size="sm" onClick={() => void saveSchedule()} disabled={!online || scheduleBusy}><CalendarClock size={15} /> Guardar</Button>
           {(schedule?.state === 'scheduled' || schedule?.state === 'recording') && (
             <Button variant="outline" size="sm" onClick={() => void clearSchedule()} disabled={!online || scheduleBusy}><Square size={15} /> Cancelar</Button>
@@ -433,8 +434,8 @@ export function MicPanel({ deviceId, online }: { deviceId: string; online: boole
                 <span className="shrink-0 text-xs text-muted-foreground">
                   {formatBytes(item.size)} · {item.duration_label || formatRecordDuration(item.size / (192_000 / 8))}
                 </span>
-                <button type="button" aria-label={`Descargar ${item.name}`} title="Descargar" onClick={() => downloadRemote(item)} className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"><Download size={14} /></button>
-                <button type="button" aria-label={`Eliminar ${item.name}`} title="Eliminar" onClick={() => void deleteRemote(item)} className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 size={14} /></button>
+                <Button variant="ghost" size="icon-xs" type="button" aria-label={`Descargar ${item.name}`} title="Descargar" onClick={() => downloadRemote(item)} className="h-7 w-7 shrink-0 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"><Download size={14} /></Button>
+                <Button variant="ghost" size="icon-xs" type="button" aria-label={`Eliminar ${item.name}`} title="Eliminar" onClick={() => void deleteRemote(item)} className="h-7 w-7 shrink-0 rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 size={14} /></Button>
               </li>
             ))}
           </ul>

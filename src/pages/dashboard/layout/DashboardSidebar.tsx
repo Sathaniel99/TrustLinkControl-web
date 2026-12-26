@@ -1,6 +1,7 @@
 import type { ElementType } from 'react';
 import { Activity, AppWindow, BatteryMedium, ChevronRight, Clock3, Download, HardDrive, LayoutDashboard, Shield, Smartphone, X } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
   Sidebar,
@@ -78,16 +79,17 @@ export function DashboardSidebar({ deviceCount }: Props) {
         >
           <BrandLogo iconOnly={collapsed} className={collapsed ? 'h-8' : 'h-7'} />
         </NavLink>
-        <button type="button" onClick={() => setOpenMobile(false)} aria-label="Cerrar menú" className="hidden h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground max-[820px]:grid">
+        <Button variant="ghost" size="icon" type="button" onClick={() => setOpenMobile(false)} aria-label="Cerrar menú" className="hidden h-9 w-9 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground max-[820px]:grid">
           <X size={18} />
-        </button>
+        </Button>
       </div>
 
-      <button
+      <Button
+        variant="outline"
         type="button"
         onClick={() => go(sectionDetails.profile.path)}
         aria-current={isProfile ? 'page' : undefined}
-        className={cn('mb-[10px] flex items-center gap-[10px] rounded-[11px] border border-border bg-card p-[10px] text-left transition-colors hover:bg-muted', centered, isProfile && activeLinkClass)}
+        className={cn('mb-[10px] flex h-auto items-center gap-[10px] whitespace-normal rounded-[11px] border-border bg-card p-[10px] text-left font-normal transition-colors hover:bg-muted', centered, isProfile && activeLinkClass)}
       >
         <span className="grid h-[31px] w-[31px] shrink-0 place-items-center rounded-full bg-[#9de4d4] text-base font-bold text-[#13342e]">{familyName.slice(0, 1).toUpperCase()}</span>
         <span className={cn('flex min-w-0 flex-1 flex-col gap-[3px]', hideFlex)}>
@@ -95,14 +97,15 @@ export function DashboardSidebar({ deviceCount }: Props) {
           <span className="text-base font-normal text-muted-foreground">{user?.is_pro ? 'Plan Pro' : 'Plan estándar'}</span>
         </span>
         <span aria-hidden="true" className={cn('text-lg text-muted-foreground', hideText)}>⌄</span>
-      </button>
+      </Button>
 
-      <button
+      <Button
+        variant="outline"
         type="button"
         onClick={() => go(sectionDetails.devices.path)}
         aria-current={isDevices ? 'page' : undefined}
         className={cn(
-          'mb-[22px] flex w-full min-w-0 items-center gap-[9px] overflow-hidden rounded-[10px] border border-[color-mix(in_srgb,var(--primary)_24%,var(--border))] bg-[color-mix(in_srgb,var(--primary)_9%,var(--card))] p-[10px] text-left transition-colors hover:bg-[color-mix(in_srgb,var(--primary)_16%,var(--card))]',
+          'mb-[22px] flex h-auto w-full min-w-0 items-center gap-[9px] overflow-hidden whitespace-normal rounded-[10px] border-[color-mix(in_srgb,var(--primary)_24%,var(--border))] bg-[color-mix(in_srgb,var(--primary)_9%,var(--card))] p-[10px] text-left font-normal transition-colors hover:bg-[color-mix(in_srgb,var(--primary)_16%,var(--card))]',
           centered,
           isDevices && activeLinkClass,
         )}
@@ -121,7 +124,7 @@ export function DashboardSidebar({ deviceCount }: Props) {
           </span>
         </span>
         <ChevronRight size={15} className={cn('shrink-0 text-muted-foreground', hideText)} />
-      </button>
+      </Button>
 
       <SidebarContent className="gap-0">
         <SidebarGroup className="px-0 pb-0">

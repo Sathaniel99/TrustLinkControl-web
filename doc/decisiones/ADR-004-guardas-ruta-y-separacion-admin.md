@@ -1,34 +1,36 @@
-# ADR-004 ó Guardas de ruta y separaciÛn admin/usuario
+# ADR-004 ‚Äî Guardas de ruta y separaci√≥n admin/usuario
 
 - **Estado:** Aceptada
 - **Fecha:** 2026-12-15
-- **¡mbito:** `TrustLinkControl-web`
+- **√öltima verificaci√≥n:** 2026-12-24
+- **√Åmbito:** `TrustLinkControl-web`
 
 ## Contexto
 
-El panel tiene vistas de usuario/tutor y vistas administrativas. El backend aplica la autorizaciÛn real, pero la UI debe evitar navegaciÛn confusa y ocultar rutas sensibles.
+El panel tiene vistas de usuario/tutor y vistas administrativas. El backend aplica la autorizaci√≥n real, pero la UI debe evitar navegaci√≥n confusa y ocultar rutas sensibles.
 
-## DecisiÛn
+## Decisi√≥n
 
 Separar rutas con React Router:
-- `ProtectedRoute`: exige `token` para `/dashboard/*` y `/admin/*`.
-- `AdminGuard`: exige `user.role === 'admin'`.
-- Layouts distintos (`DashboardLayout`, `AdminLayout`) y lazy loading de p·ginas.
+- `ProtectedRoute`: espera la hidrataci√≥n (`useAuthHydrated`, `Spinner`) y exige `isAuthed()` (token con `expiresAt` vigente) para `/dashboard/*` y `/admin/*`.
+- `AdminGuard`: exige `user.role === 'admin'`; `src/app/guards/AdminGuard.tsx` es can√≥nico y `src/pages/admin/layout/AdminGuard.tsx` re-exporta por compatibilidad (ADR-006).
+- `useSessionSync()` refresca `user.role` desde `/api/auth/me` sin recargar (`ADR-005`).
+- Layouts distintos (`DashboardLayout`, `AdminLayout`) y lazy loading de p√°ginas.
 
 ## Consecuencias
 
 **Positivas**
-- SeparaciÛn clara de experiencia y navegaciÛn.
+- Separaci√≥n clara de experiencia y navegaci√≥n.
 - Menor carga inicial por `lazy`.
 - El backend sigue siendo la autoridad final.
 
 **Negativas / riesgos**
-- Las guardas dependen del estado local; un rol cambiado se detecta al llegar `403`.
-- Hay duplicado de `AdminGuard` (deuda).
+- Las guardas dependen del estado local; un rol cambiado se detecta en el siguiente refresco de `/api/auth/me` o al llegar `403`.
+- Persiste un archivo `AdminGuard` de compatibilidad (re-export, sin l√≥gica duplicada) por conservaci√≥n en fase 2.
 - No existe control por capacidad granular.
 
 ## Alternativas consideradas
 
-- Una sola UI con render condicional: m·s simple pero mezcla dominios.
-- Comprobar rol por endpoint en cada navegaciÛn: m·s coste y complejidad.
+- Una sola UI con render condicional: m√°s simple pero mezcla dominios.
+- Comprobar rol por endpoint en cada navegaci√≥n: m√°s coste y complejidad.
 - RBAC granular en cliente: innecesario sin modelo completo en backend.

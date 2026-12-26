@@ -5,7 +5,10 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ScrollSpySection } from "@/components/ui/scroll-spy"
 import { Textarea } from "@/components/ui/textarea"
+import { API_ENDPOINTS } from "@/lib/endpoints"
+import { notify, notifyFromError } from "@/lib/notifications"
 import { ContactFormValues, contactSchema } from "@/schemas/landing/contact"
+import { api } from "@/services/http/client"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { cn } from "cn"
 import { useState } from "react"
@@ -25,9 +28,15 @@ export const Contact = () => {
     });
 
     const onSubmit = async (values: ContactFormValues) => {
-        console.log("Datos validados:", values);
-        setSent(true);
-        reset();
+        setSent(false);
+        try {
+            await api.post(API_ENDPOINTS.landing.comments, values);
+            setSent(true);
+            reset();
+            notify.success("Comentario guardado", "Gracias por tu recomendación.");
+        } catch (error) {
+            notifyFromError(error, "No se pudo guardar el comentario");
+        }
     };
 
     return (
@@ -35,14 +44,14 @@ export const Contact = () => {
             <div>
                 <h2 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">¿Tienes una idea o recomendación?</h2>
                 <p className="mt-4 max-w-xl leading-relaxed text-muted-foreground">
-                    Este formulario es una vista previa local. No envía ni guarda mensajes.
+                    Cuéntanos qué podemos mejorar. Tu nombre, correo y mensaje se guardan para revisión del equipo; no se envían correos ni se publican.
                 </p>
             </div>
 
             <Card className="border-border bg-card">
                 <CardHeader>
                     <CardTitle>Enviar mensaje</CardTitle>
-                    <CardDescription>Vista previa del formulario de contacto.</CardDescription>
+                    <CardDescription>Los comentarios se guardan para revisión del equipo.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <form className="grid gap-4" onSubmit={handleSubmit(onSubmit)} noValidate>
@@ -62,7 +71,7 @@ export const Contact = () => {
                                     />
                                 )}
                             />
-                            <div className={cn("h-7 py-1 px-2", errors.message && "rounded bg-destructive/20 border border-destructive")}>
+                            <div className={cn("h-7 py-1 px-2", errors.name && "rounded bg-destructive/20 border border-destructive")}>
                                 {errors.name && (
                                     <p id="landing-name-error" className="text-sm text-destructive">
                                         {errors.name.message}
@@ -88,7 +97,7 @@ export const Contact = () => {
                                     />
                                 )}
                             />
-                            <div className={cn("h-7 py-1 px-2", errors.message && "rounded bg-destructive/20 border border-destructive")}>
+                            <div className={cn("h-7 py-1 px-2", errors.email && "rounded bg-destructive/20 border border-destructive")}>
                                 {errors.email && (
                                     <p id="landing-email-error" className="text-sm text-destructive">
                                         {errors.email.message}
@@ -125,15 +134,15 @@ export const Contact = () => {
 
                         {sent && (
                             <Alert className="border-border bg-muted">
-                                <AlertTitle>Vista previa completada.</AlertTitle>
+                                <AlertTitle>Comentario guardado.</AlertTitle>
                                 <AlertDescription>
-                                    No se envió ningún mensaje: este formulario todavía no está conectado.
+                                    Recibimos tu mensaje y lo hemos guardado para revisión. Gracias.
                                 </AlertDescription>
                             </Alert>
                         )}
 
                         <Button className="rounded!" type="submit" size="lg" disabled={isSubmitting}>
-                            {isSubmitting ? "Enviando..." : "Previsualizar mensaje"}
+                            {isSubmitting ? "Guardando..." : "Enviar comentario"}
                         </Button>
                     </form>
                 </CardContent>

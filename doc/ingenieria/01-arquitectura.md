@@ -1,9 +1,9 @@
 # Arquitectura del panel web
 
-> **⁄ltima verificaciÛn:** 2026-12-15
+> **√öltima verificaci√≥n:** 2026-12-25
 > Este documento describe la estructura **real** de `src/`.
 
-## 1. Vista de mÛdulos
+## 1. Vista de m√≥dulos
 
 ```mermaid
 flowchart TD
@@ -12,55 +12,63 @@ flowchart TD
     MAIN --> THEME["store/theme.ts initTheme()"]
     MAIN --> APP["app/App.tsx"]
     APP --> ROUTES["app/AppRoutes.tsx"]
-    APP --> PROV["app/providers.tsx"]
-    PROV --> ERR["ErrorBoundary"]
-    ROUTES --> GUARDS["guards/*"]
+    APP --> PROV["app/Providers.tsx"]
+    PROV --> SYNC["hooks/useSessionSync.ts"]
+    PROV --> ERR["app/ErrorBoundary.tsx"]
+    ROUTES --> GUARDS["app/guards/*"]
     ROUTES --> PAGES["pages/*"]
-    PAGES --> COMP["components/*"]
+    PAGES --> COMP["components/* + components/ui/*"]
     PAGES --> HOOKS["hooks/*"]
     HOOKS --> STORE["store/*"]
     HOOKS --> SVC["services/*"]
-    SVC --> HTTP["services/http/client.ts"]
+    SYNC --> HTTP["services/http/client.ts"]
+    SYNC --> AUTH["services/auth/session.ts"]
+    SVC --> HTTP
     SVC --> WS["services/realtime/deviceSocket.ts"]
     HTTP --> API["Servidor REST /api"]
     WS --> SIGNAL["Servidor /ws/signal"]
 ```
 
-| MÛdulo | Responsabilidad | No debe hacer |
+| M√≥dulo | Responsabilidad | No debe hacer |
 |---|---|---|
 | `config/env.ts` | Normalizar `VITE_*` y calcular `apiBase/wsBase`. | Llamar a la API. |
-| `lib/endpoints.ts` | Cat·logo ˙nico de rutas REST/WS y nombres de comando. | Ejecutar peticiones. |
-| `services/http/client.ts` | Axios con `Bearer`, timeout y refresh de `401`. | Conocer reglas de UI. |
-| `services/realtime/deviceSocket.ts` | ConexiÛn WS, suscripciÛn, correlaciÛn por `request_id`. | Interpretar comandos. |
+| `lib/endpoints.ts` | Cat√°logo √∫nico de rutas REST/WS y nombres de comando. | Ejecutar peticiones. |
+| `services/http/client.ts` | Axios con `Bearer`, refresh proactivo/single-flight y desconexi√≥n ante servidor ca√≠do. | Conocer reglas de UI. |
+| `services/auth/session.ts` + `services/auth/redirect.ts` | Fachada √∫nica de cierre de sesi√≥n y redirecci√≥n a `/login`. | Duplicar limpieza en componentes. |
+| `services/realtime/deviceSocket.ts` | Conexi√≥n WS, `reopen`/`close`, suscripci√≥n, correlaci√≥n por `request_id`. | Interpretar comandos. |
 | `services/device/commands.ts` | Wrappers de comandos y conversiones Base64/Range. | Acceder a stores de UI. |
-| `store/auth.ts` | SesiÛn persistida. | Validar JWT contra el servidor. |
-| `store/devices.ts` | Lista/selecciÛn de dispositivos. | Decidir permisos. |
-| `store/family.ts` | Ajustes familiares locales de vista previa. | Aplicar control en el telÈfono. |
+| `hooks/useSessionSync.ts` | Hidrataci√≥n, refresco de perfil/rol, sync multi-pesta√±a y eventos de red. | Autorizar rutas por s√≠ mismo. |
+| `store/auth.ts` | Sesi√≥n persistida con `expiresAt` y `isAuthed()`/`isTokenExpiringSoon()`. | Validar JWT contra el servidor. |
+| `store/devices.ts` | Lista/selecci√≥n de dispositivos. | Decidir permisos. |
+| `store/family.ts` | Ajustes familiares locales de vista previa. | Aplicar control en el tel√©fono. |
+| `lib/notifications.ts` + `store/confirm.ts` + `app/GlobalConfirmDialog.tsx` | Fachada global `notify.*`/`notifyFromError` sobre `toast.add` y cola de confirmaci√≥n sobre `AlertDialog`. | Lanzar toasts duplicados desde el interceptor HTTP ni usar `window.confirm`. |
+| `components/ui/*` | Primitivas shadcn (`base-luma`, Base UI; `render`, no `asChild`), incl. `toast.tsx`, `alert.tsx`, `alert-dialog.tsx`. | Ser borradas en fase 2; mezclar Radix. |
 | `hooks/useRemoteStream.ts` | Oferta WebRTC, ICE, watchdog y respaldo. | Reenviar comandos fuera de stream. |
-| `pages/admin/*` | UI de administraciÛn consumiendo `/api/admin/*`. | Duplicar reglas del servidor. |
+| `pages/admin/*` | UI de administraci√≥n consumiendo `/api/admin/*`. | Duplicar reglas del servidor. |
+| `pages/admin/components/AdminDataTable.tsx` + `AdminTableConfig.ts` | Patr√≥n data-table de shadcn sobre `@tanstack/react-table` v9 y primitivas `Table`/`DropdownMenu`/`Tooltip`. | Duplicar paginaci√≥n o b√∫squeda de servidor en cada p√°gina. |
 
 ## 2. Estructura de directorios
 
 ```text
 TrustLinkControl-web/
 +-- src/
-¶   +-- main.tsx                    # entrada: migraciÛn + tema + React root
-¶   +-- index.css / styles/         # estilos globales y tema claro
-¶   +-- app/                        # App, rutas, providers, guardas
-¶   +-- config/                     # env y constantes
-¶   +-- lib/                        # endpoints, formato, migraciÛn, runtime visual
-¶   +-- services/                   # HTTP, WS, auth, devices, admin, webrtc
-¶   +-- store/                      # Zustand: auth, devices, family, theme
-¶   +-- hooks/                      # comandos, presencia, stream, facts, datos
-¶   +-- components/                 # UI base, brand, dashboard compartido
-¶   +-- pages/                      # landing, auth, dashboard, admin
-¶   +-- types/                      # tipos de dominio y API
-¶   +-- test/                       # setup y 2 pruebas
+¬¶   +-- main.tsx                    # entrada: migraci√≥n + tema + React root
+¬¶   +-- index.css / styles/         # estilos globales y tema claro
+¬¶   +-- app/                        # App, rutas, providers, guardas
+¬¶   +-- config/                     # env y constantes
+¬¶   +-- lib/                        # endpoints, formato, migraci√≥n, runtime visual
+¬¶   +-- services/                   # HTTP, WS, auth, devices, admin, webrtc
+¬¶   +-- store/                      # Zustand: auth, devices, family, theme
+¬¶   +-- hooks/                      # comandos, presencia, stream, facts, datos
+¬¶   +-- components/                 # UI base, brand, dashboard compartido
+¬¶   +-- pages/                      # landing, auth, dashboard, admin
+¬¶   +-- types/                      # tipos de dominio y API
+¬¶   +-- test/                       # setup y 6 archivos de pruebas (27 tests)
 +-- public/brand/                   # logos
 +-- index.html                      # script de tema antes de React
 +-- vite.config.ts / vitest.config.ts
 +-- package.json / pnpm-lock.yaml
-+-- doc/                            # documentaciÛn canÛnica
++-- doc/                            # documentaci√≥n can√≥nica
 ```
 
 ## 3. Orden de arranque
@@ -69,10 +77,10 @@ TrustLinkControl-web/
 2. `main.tsx` importa `storage-migration.ts` (copia `airdroid*` ? `trustlink*`).
 3. `initTheme()` sincroniza el DOM con el store.
 4. Se monta `App` en `#app`.
-5. `Providers` instala `ErrorBoundary`, `TooltipProvider` y `Toaster`.
-6. `AppRoutes` resuelve guardas y carga p·ginas con `lazy` + `Suspense`.
+5. `Providers` monta `useSessionSync()` e instala `ErrorBoundary`, `TooltipProvider` y `Toaster`.
+6. `AppRoutes` resuelve guardas (con espera de hidrataci√≥n) y carga p√°ginas con `lazy` + `Suspense`.
 
-No hay bootstrap remoto obligatorio: el panel renderiza aunque el servidor no responda; las llamadas fallan despuÈs.
+No hay bootstrap remoto obligatorio para renderizar, pero si el usuario tiene sesi√≥n y el servidor no responde, `useSessionSync()`/`client.ts` cierran la sesi√≥n y redirigen a `/login`.
 
 ## 4. Ciclo de una vista protegida
 
@@ -81,12 +89,12 @@ sequenceDiagram
     participant U as Usuario
     participant R as Router
     participant G as ProtectedRoute
-    participant P as P·gina
+    participant P as P√°gina
     participant H as Hook/Store
     participant S as Servicio
     U->>R: /dashboard/...
-    R->>G: Comprueba token
-    alt sin token
+    R->>G: Espera hidrataci√≥n + comprueba token vigente
+    alt sin token o caducado
         G-->>R: /login
     else con token
         G->>P: Renderiza
@@ -100,16 +108,16 @@ sequenceDiagram
 ## 5. Capas y reglas
 
 - **Rutas**: declarativas en `AppRoutes.tsx`; paths en `route-paths.ts`.
-- **P·ginas**: orquestan UI y llaman hooks/servicios; no construyen URLs a mano.
-- **Hooks**: encapsulan carga, polling, suscripciones y estado local (`useDeviceCommand`, `useRemoteStream`, `useDevicePresence`).
+- **P√°ginas**: orquestan UI y llaman hooks/servicios; no construyen URLs a mano.
+- **Hooks**: encapsulan carga, polling, suscripciones y estado local (`useSessionSync`, `useDeviceCommand`, `useRemoteStream`, `useDevicePresence`).
 - **Servicios**: traducen operaciones a `api`/`deviceSocket` y usan `endpoints.ts`.
-- **Stores**: Zustand con `persist` para sesiÛn/dispositivos/familia/tema.
+- **Stores**: Zustand con `persist` para sesi√≥n/dispositivos/familia/tema.
 - **Tipos**: `src/types/*` define contratos locales y respuestas esperadas.
 
-Reglas pr·cticas:
+Reglas pr√°cticas:
 - No escribir rutas/comandos literales fuera de `endpoints.ts`.
-- No meter lÛgica de autorizaciÛn en la UI m·s all· de guardas; el servidor manda.
-- No tratar el estado `family` como control real del telÈfono.
+- No meter l√≥gica de autorizaci√≥n en la UI m√°s all√° de guardas; el servidor manda.
+- No tratar el estado `family` como control real del tel√©fono.
 
 ## 6. Dependencias externas reales
 
@@ -121,17 +129,18 @@ Reglas pr·cticas:
 | `axios` 1.7 | HTTP. |
 | `tailwindcss` 4 + `@tailwindcss/vite` | Estilos. |
 | `@base-ui/react`, Radix, shadcn | Componentes UI. |
-| `maplibre-gl` 6.20 | Mapa de ubicaciÛn. |
+| `@tanstack/react-table` 9.3.7 | Data tables de `/admin` (ordenaci√≥n, filtros y visibilidad de columnas). |
+| `maplibre-gl` 6.20 | Mapa de ubicaci√≥n. |
 | `lucide-react`, `@remixicon/react` | Iconos. |
 | `vite` 5.4 | Dev/build. |
 | `vitest` 2.1 + jsdom + Testing Library | Pruebas. |
 | `typescript` 5.6 / `eslint` 10 | Tipado y lint. |
 
-## 7. LÌmites de la arquitectura
+## 7. L√≠mites de la arquitectura
 
-- No hay SSR ni generaciÛn est·tica: es una SPA.
-- No hay cachÈ de servidor (React Query/SWR); cada hook gestiona su carga.
-- El WS es un singleton global; no hay multiplexaciÛn por pestaÒa.
+- No hay SSR ni generaci√≥n est√°tica: es una SPA.
+- No hay cach√© de servidor (React Query/SWR); cada hook gestiona su carga.
+- El WS es un singleton global; no hay multiplexaci√≥n por pesta√±a.
 - La seguridad real depende del servidor; el cliente solo mejora UX.
-- El panel familiar mezcla datos reales y locales en la misma navegaciÛn.
+- El panel familiar mezcla datos reales y locales en la misma navegaci√≥n.
 - `background-runtime.ts` es un runtime visual grande cargado en la app; no participa en el dominio.

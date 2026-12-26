@@ -4,9 +4,13 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Breadcrumb, BreadcrumbButton, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Empty, EmptyDescription } from '@/components/ui/empty';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, type SelectOption } from '@/components/ui/select';
-import { toast } from '@/components/ui/toast';
+import { notify } from '@/lib/notifications';
+import { confirmAction } from '@/store/confirm';
 import { usePersistentState } from '@/hooks/usePersistentState';
 import { base64ToUrl, formatBytes, formatTimestamp, guessMime, rangeUrl, type FileEntry } from '@/services/device/commands';
 import { deviceSocket } from '@/services/realtime/deviceSocket';
@@ -109,7 +113,12 @@ export function FileBrowser({ deviceId, runCommand, online, gallery = false }: {
   const bulkDelete = async () => {
     if (!selectedKeys.size) return;
     const targets = files.filter((entry) => selectedKeys.has(fileKey(entry)));
-    if (!window.confirm(`¿Eliminar ${targets.length} elemento(s) del dispositivo?`)) return;
+    if (!(await confirmAction({
+      title: 'Eliminar elementos',
+      description: `¿Eliminar ${targets.length} elemento(s) del dispositivo?`,
+      confirmLabel: 'Eliminar',
+      destructive: true,
+    }))) return;
     for (const entry of targets) {
       await runCommand(entry.source === 'internal'
         ? 'file.delete'
@@ -118,7 +127,7 @@ export function FileBrowser({ deviceId, runCommand, online, gallery = false }: {
         : { uri: entry.uri }, `Eliminar ${entry.name}`);
     }
     setSelectedKeys(new Set());
-    toast.add({ title: 'Eliminación completada', description: `${targets.length} elemento(s)`, type: 'success', timeout: 4200 });
+    notify.success('Eliminación completada', `${targets.length} elemento(s)`);
     await load();
   };
 
@@ -303,10 +312,10 @@ export function FileBrowser({ deviceId, runCommand, online, gallery = false }: {
         <Select label="Orden" value={sortBy} onValueChange={setSortBy} options={sortOptions} />
         <Button variant="outline" size="sm" onClick={() => setSortDir((value) => value === 'asc' ? 'desc' : 'asc')} title="Cambiar sentido del orden"><ArrowDownUp size={15} /> {sortDir === 'asc' ? 'Asc.' : 'Desc.'}</Button>
         <Select label="Calidad de miniaturas" value={quality} onValueChange={setQuality} options={qualityOptions} />
-        <label className="flex h-[33px] min-w-[160px] flex-1 items-center gap-2 rounded-lg border border-border bg-background/60 px-2 text-muted-foreground">
+        <Label className="flex h-[33px] min-w-[160px] flex-1 items-center gap-2 rounded-lg border border-border bg-background/60 px-2 font-normal leading-none text-muted-foreground">
           <Search size={14} className="shrink-0" />
-          <input aria-label="Buscar archivos" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar archivos" className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground" />
-        </label>
+          <Input aria-label="Buscar archivos" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar archivos" className="h-full border-0 bg-transparent p-0 text-sm text-foreground placeholder:text-muted-foreground" />
+        </Label>
         <Button variant="outline" size="sm" onClick={() => void load()} disabled={!online || busy}><RefreshCw size={15} className={busy ? 'animate-spin' : ''} /> Actualizar</Button>
         <Button variant="outline" size="sm" onClick={() => void bulkDelete()} disabled={!online || busy || !selectedKeys.size} title="Eliminar seleccionados"><Trash2 size={15} /> {selectedKeys.size || ''}</Button>
         <Badge variant="outline" className="border-border text-muted-foreground">{access === null ? 'Acceso: consultando' : access ? `Acceso interno: ${root || 'sí'}` : 'Solo archivos compartidos'}</Badge>
@@ -345,8 +354,8 @@ export function FileBrowser({ deviceId, runCommand, online, gallery = false }: {
             <Badge variant="outline" className="border-border text-muted-foreground">{previewLabel}</Badge>
             <strong className="truncate text-sm text-foreground">{preview.name}</strong>
             <span className="text-sm text-muted-foreground">{formatBytes(preview.size)} / {formatBytes(preview.expected)}</span>
-            {preview.url && <button type="button" onClick={() => downloadUrl(preview.url, preview.name, false)} className="inline-flex items-center gap-1 text-sm text-[color:var(--primary)] hover:underline"><Download size={14} /> Descargar</button>}
-            <button type="button" onClick={() => downloadUrl(rangeHref(preview.entry), preview.name, true)} className="inline-flex items-center gap-1 text-sm text-[color:var(--primary)] hover:underline"><Download size={14} /> Descargar completo</button>
+            {preview.url && <Button variant="link" size="xs" type="button" onClick={() => downloadUrl(preview.url, preview.name, false)} className="h-auto gap-1 p-0 text-sm"><Download size={14} /> Descargar</Button>}
+            <Button variant="link" size="xs" type="button" onClick={() => downloadUrl(rangeHref(preview.entry), preview.name, true)} className="h-auto gap-1 p-0 text-sm"><Download size={14} /> Descargar completo</Button>
           </div>
           {preview.mime.startsWith('image/') && preview.url ? (
             <img src={preview.url} alt={preview.name} className="max-h-[420px] w-full rounded-md object-contain" />
@@ -375,13 +384,13 @@ export function FileBrowser({ deviceId, runCommand, online, gallery = false }: {
             const selected = selectedKeys.has(key);
             return (
               <li key={key} className={cn('flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted', selected && 'bg-[color-mix(in_srgb,var(--primary)_14%,transparent)]')}>
-                <input type="checkbox" aria-label={`Seleccionar ${entry.name}`} checked={selected} onChange={() => toggleSelected(key)} className="accent-[color:var(--primary)]" />
-                <button type="button" onClick={() => void open(entry)} title={`${entry.name}\n${formatTimestamp(entry.modified)}\n${guessMime(entry.name, entry.mime)}`} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                <Checkbox aria-label={`Seleccionar ${entry.name}`} checked={selected} onCheckedChange={() => toggleSelected(key)} />
+                <Button variant="ghost" type="button" onClick={() => void open(entry)} title={`${entry.name}\n${formatTimestamp(entry.modified)}\n${guessMime(entry.name, entry.mime)}`} className="h-auto min-w-0 flex-1 justify-start gap-2 whitespace-normal rounded-none p-0 text-left font-normal">
                   {entryIcon(entry)}
                   <span className="min-w-0 flex-1 truncate text-foreground">{entry.name}</span>
                   <Badge variant="outline" className="border-border text-muted-foreground">{entry.source}</Badge>
                   <span className="text-muted-foreground">{entry.is_directory ? '-' : formatBytes(entry.size)}</span>
-                </button>
+                </Button>
               </li>
             );
           })}
@@ -397,11 +406,11 @@ export function FileBrowser({ deviceId, runCommand, online, gallery = false }: {
             const selected = selectedKeys.has(key);
             return (
               <div key={key} className={cn('relative', selected && 'ring-2 ring-[color:var(--primary)] rounded-lg')}>
-                <input type="checkbox" aria-label={`Seleccionar ${entry.name}`} checked={selected} onChange={() => toggleSelected(key)} className="absolute right-2 top-2 z-10 h-4 w-4 accent-[color:var(--primary)]" />
-                <button type="button" onClick={() => void open(entry)}
+                <Checkbox aria-label={`Seleccionar ${entry.name}`} checked={selected} onCheckedChange={() => toggleSelected(key)} className="absolute right-2 top-2 z-10" />
+                <Button variant="ghost" type="button" onClick={() => void open(entry)}
                   className={view === 'grid'
-                    ? 'flex w-full flex-col gap-1 overflow-hidden rounded-lg border border-border bg-muted/20 p-2 text-left hover:border-[color:var(--primary)]'
-                    : 'flex w-full min-w-0 items-start gap-1.5 overflow-hidden rounded-md border border-border bg-muted/20 p-1.5 text-left hover:border-[color:var(--primary)]'}>
+                    ? 'flex h-auto w-full flex-col gap-1 justify-start overflow-hidden whitespace-normal rounded-lg border border-border bg-muted/20 p-2 text-left font-normal hover:border-[color:var(--primary)]'
+                    : 'flex h-auto w-full min-w-0 items-start justify-start gap-1.5 overflow-hidden whitespace-normal rounded-md border border-border bg-muted/20 p-1.5 text-left font-normal hover:border-[color:var(--primary)]'}>
                   {!entry.is_directory && thumb ? (
                     <span className={cn('relative block overflow-hidden rounded', view === 'grid' ? 'w-full' : 'h-9 w-9 shrink-0')}>
                       <img src={thumb.url} alt="" className={view === 'grid' ? 'aspect-square w-full rounded object-cover' : 'h-9 w-9 rounded object-cover'} />
@@ -426,7 +435,7 @@ export function FileBrowser({ deviceId, runCommand, online, gallery = false }: {
                       <Badge variant="outline" className="ml-auto shrink-0 border-border px-1 py-0 text-[9px] leading-4 text-muted-foreground">{entry.source === 'internal' ? 'interno' : 'SAF'}</Badge>
                     </span>
                   </span>
-                </button>
+                </Button>
               </div>
             );
           })}

@@ -1,6 +1,6 @@
 # TrustLinkControl-web — Documentación canónica
 
-> **Última verificación:** 2026-12-23
+> **Última verificación:** 2026-12-26
 > **Fuente de verdad:** el código de `src/` en esta carpeta. Si este documento y el
 > código discrepan, el código gana y hay que corregir el documento en el mismo cambio.
 
@@ -18,7 +18,7 @@ por sí mismo: los envía a la APK a través del servidor.
 | [negocio/02-reglas.md](negocio/02-reglas.md) | Reglas verificables de negocio, permisos y estados |
 | [negocio/03-glosario.md](negocio/03-glosario.md) | Términos con la semántica real del código |
 | [flujos/NEGOCIO.md](flujos/NEGOCIO.md) | Flujos de negocio `W-B01`…`W-B30` |
-| [flujos/SISTEMA.md](flujos/SISTEMA.md) | Flujos técnicos `W-S01`…`W-S17` |
+| [flujos/SISTEMA.md](flujos/SISTEMA.md) | Flujos técnicos `W-S01`…`W-S18` |
 | [ingenieria/01-arquitectura.md](ingenieria/01-arquitectura.md) | Módulos, capas, arranque y enrutado |
 | [ingenieria/02-datos-y-estado.md](ingenieria/02-datos-y-estado.md) | Stores, `localStorage`, claves y migración |
 | [ingenieria/03-api-y-protocolo.md](ingenieria/03-api-y-protocolo.md) | REST, `/ws/signal`, comandos y eventos consumidos |
@@ -28,7 +28,7 @@ por sí mismo: los envía a la APK a través del servidor.
 | [ingenieria/07-observabilidad-y-errores.md](ingenieria/07-observabilidad-y-errores.md) | Toasts, consola, timeouts, reintentos y diagnóstico |
 | [ingenieria/08-convenciones.md](ingenieria/08-convenciones.md) | Estructura, nombres, imports y reglas de cambio |
 | [ingenieria/09-deuda-tecnica.md](ingenieria/09-deuda-tecnica.md) | Brechas, docs obsoletas y funciones locales |
-| [decisiones/](decisiones/) | ADR-001…ADR-004 |
+| [decisiones/](decisiones/) | ADR-001…ADR-006 |
 
 Apps hermanas:
 
@@ -52,7 +52,7 @@ Apps hermanas:
 | Flujo | Server | APK | Web |
 |---|---|---|---|
 | Registro y Parent ID | S-B01 | — | W-B02 |
-| Login y sesión | S-B02, S-S03 | — | W-B03, W-S03 |
+| Login y sesión | S-B02, S-S03 | — | W-B03, W-S03, W-S18 |
 | Vinculación | S-B04, S-S04 | A-B02, A-S03 | W-B06 |
 | Presencia | S-B05, S-S08 | A-B06, A-S06 | W-S08 |
 | Comando remoto | S-B06, S-S06, S-S07 | A-S07 | W-S06, W-S07 |
@@ -69,6 +69,7 @@ Apps hermanas:
 | Acceso admin auditado | S-B08, S-B09, S-S11 | — | W-B24 |
 | Administración | S-B10…S-B15 | — | W-B22…W-B28 |
 | APK y reapertura | S-B16 | A-B05, A-S14, A-S17 | W-B30 |
+| Comentarios del landing | S-B18 | — | W-B01 |
 | ICE/TURN | S-S15 | A-S16 | W-S09 |
 | Tiempo/Web local | — | — | W-B18 (brecha) |
 | Controles parentales reales | — (genérico) | A-B23/A-B24 | W-B31 (brecha) |

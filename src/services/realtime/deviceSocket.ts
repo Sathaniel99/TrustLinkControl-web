@@ -201,6 +201,13 @@ export class DeviceSocket {
     clearTimeout(this.reconnectTimer ?? undefined);
     this.ws?.close();
   }
+
+  /** Habilita de nuevo la reconexión tras un login o una sincronización entre pestañas. */
+  reopen() {
+    this.reconnect = true;
+    this.subscribed.clear();
+    this.subscribeRefs.clear();
+  }
 }
 
 export const deviceSocket = new DeviceSocket();
