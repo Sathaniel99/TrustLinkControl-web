@@ -1,4 +1,4 @@
-import { Activity, ArrowLeft, Database, Download, FileClock, LayoutDashboard, MonitorSmartphone, ShieldCheck, SlidersHorizontal, Users } from 'lucide-react';
+import { Activity, ArrowLeft, Database, Download, FileClock, LayoutDashboard, MessageSquareText, MonitorSmartphone, ShieldCheck, SlidersHorizontal, Users } from 'lucide-react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { DashboardUserMenu } from '@/components/dashboard/DashboardUserMenu';
@@ -13,6 +13,7 @@ import { API_ENDPOINTS } from '@/lib/endpoints';
 const tabs = [
   { to: '/admin', label: 'Resumen', icon: LayoutDashboard, end: true },
   { to: '/admin/users', label: 'Usuarios', icon: Users },
+  { to: '/admin/comments', label: 'Comentarios', icon: MessageSquareText },
   { to: '/admin/devices', label: 'Dispositivos', icon: MonitorSmartphone },
   { to: '/admin/sessions', label: 'Sesiones', icon: Activity },
   { to: '/admin/audit', label: 'Auditoría', icon: FileClock },

@@ -17,7 +17,7 @@ por sí mismo: los envía a la APK a través del servidor.
 | [negocio/01-descripcion.md](negocio/01-descripcion.md) | Problema, propuesta de valor, actores y alcance |
 | [negocio/02-reglas.md](negocio/02-reglas.md) | Reglas verificables de negocio, permisos y estados |
 | [negocio/03-glosario.md](negocio/03-glosario.md) | Términos con la semántica real del código |
-| [flujos/NEGOCIO.md](flujos/NEGOCIO.md) | Flujos de negocio `W-B01`…`W-B30` |
+| [flujos/NEGOCIO.md](flujos/NEGOCIO.md) | Flujos de negocio `W-B01`…`W-B32` |
 | [flujos/SISTEMA.md](flujos/SISTEMA.md) | Flujos técnicos `W-S01`…`W-S18` |
 | [ingenieria/01-arquitectura.md](ingenieria/01-arquitectura.md) | Módulos, capas, arranque y enrutado |
 | [ingenieria/02-datos-y-estado.md](ingenieria/02-datos-y-estado.md) | Stores, `localStorage`, claves y migración |
@@ -69,7 +69,7 @@ Apps hermanas:
 | Acceso admin auditado | S-B08, S-B09, S-S11 | — | W-B24 |
 | Administración | S-B10…S-B15 | — | W-B22…W-B28 |
 | APK y reapertura | S-B16 | A-B05, A-S14, A-S17 | W-B30 |
-| Comentarios del landing | S-B18 | — | W-B01 |
+| Comentarios del landing | S-B18 | — | W-B01, W-B32 |
 | ICE/TURN | S-S15 | A-S16 | W-S09 |
 | Tiempo/Web local | — | — | W-B18 (brecha) |
 | Controles parentales reales | — (genérico) | A-B23/A-B24 | W-B31 (brecha) |

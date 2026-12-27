@@ -1,6 +1,6 @@
 # Pruebas y verificación del panel web
 
-> **Última verificación:** 2026-12-26 (typecheck/lint/test/build, `record.js --check`, `detect.js`, axe en navegador y E2E de `Contact.tsx` con mocks tras el guardado de comentarios del landing)
+> **Última verificación:** 2026-12-26 (typecheck/lint/test/build web y server; E2E Contact.tsx previo con mocks; AdminComments verificado por typecheck/build; E2E de pestañas admin pendiente contra servidor real/entorno navegador estable)
 
 ## 1. Scripts reales (`package.json`)
 

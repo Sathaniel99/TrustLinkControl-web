@@ -57,3 +57,23 @@ export type ImportResult = {
   tables: number;
   rows: number;
 };
+
+export type LandingCommentStatus = 'nuevo' | 'visto' | 'archivado';
+
+export type LandingComment = {
+  id: string;
+  name: string;
+  email: string;
+  message: string;
+  created_at: string;
+  status: LandingCommentStatus;
+  visto_at: string | null;
+};
+
+export type LandingCommentsResponse = {
+  comments: LandingComment[];
+  total: number;
+  limit: number;
+  offset: number;
+  counts: { nuevo: number; visto: number; archivado: number };
+};

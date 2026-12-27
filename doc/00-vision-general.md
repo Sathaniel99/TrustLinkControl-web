@@ -55,7 +55,7 @@ canal es `/ws/signal`, donde envía `command` y recibe `response`, `event`,
 - Descarga de archivos por HTTP `Range` con `?token=`.
 - Señalización WebRTC: oferta, answer, ICE, indicador de estado y respaldo JPEG.
 - Sesiones remotas: inicio, reutilización tras recarga y fin.
-- Administración: resumen, usuarios, dispositivos, acceso auditado, sesiones,
+- Administración: resumen, usuarios, comentarios del landing, dispositivos, acceso auditado, sesiones,
   auditoría, configuración y base de datos; alta de usuarios desde `/admin/users`
   (`AdminCreateUserDialog.tsx`) con `parent_id` generado por el servidor y
   mostrado una sola vez; tablas de datos con ordenación, filtrado y visibilidad

@@ -7,6 +7,7 @@ export { AdminDatabaseSqlConsole } from '@/pages/admin/components/AdminDatabaseS
 
 export { default as AdminOverview } from '@/pages/admin/pages/AdminOverview';
 export { default as AdminUsers } from '@/pages/admin/pages/AdminUsers';
+export { default as AdminComments } from '@/pages/admin/pages/AdminComments';
 export { default as AdminDevices } from '@/pages/admin/pages/AdminDevices';
 export { default as AdminSessions } from '@/pages/admin/pages/AdminSessions';
 export { default as AdminAudit } from '@/pages/admin/pages/AdminAudit';

@@ -21,6 +21,7 @@ const Profile = lazy(() => import('@/pages/dashboard/pages/Profile'));
 const Device = lazy(() => import('@/pages/dashboard/Device'));
 const AdminOverview = lazy(() => import('@/pages/admin/pages/AdminOverview'));
 const AdminUsers = lazy(() => import('@/pages/admin/pages/AdminUsers'));
+const AdminComments = lazy(() => import('@/pages/admin/pages/AdminComments'));
 const AdminDevices = lazy(() => import('@/pages/admin/pages/AdminDevices'));
 const AdminSessions = lazy(() => import('@/pages/admin/pages/AdminSessions'));
 const AdminAudit = lazy(() => import('@/pages/admin/pages/AdminAudit'));
@@ -59,6 +60,7 @@ export function AppRoutes() {
             <Route element={<AdminLayout />}>
               <Route index element={<AdminOverview />} />
               <Route path="users" element={<AdminUsers />} />
+              <Route path="comments" element={<AdminComments />} />
               <Route path="devices" element={<AdminDevices />} />
               <Route path="sessions" element={<AdminSessions />} />
               <Route path="audit" element={<AdminAudit />} />

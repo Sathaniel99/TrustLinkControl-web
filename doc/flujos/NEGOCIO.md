@@ -1926,7 +1926,67 @@ flowchart TD
     J[Landing] -.->|No ofrece descarga| H
 ```
 
-### W-B31 — Controles parentales reales (brecha, no implementada)
+### W-B32 — Admin: comentarios del landing
+
+**Estado:** Implementado
+**Objetivo:** revisar de forma privada los comentarios/recomendaciones enviados desde `#contacto`, con estado de gestion.
+**Actores:** administrador.
+**Precondiciones:** sesion admin; servidor con `landing_comments` migrado (`status`, `visto_at`).
+
+**Disparador:** `/admin/comments`.
+
+**Pasos:**
+1. Carga `GET /api/admin/landing/comments?status=nuevo&limit=25&offset=0`; muestra contadores por estado en 3 pestanas.
+2. Pestanas: **No vistos** (`nuevo`, por defecto), **Archivados** (`archivado`), **Vistos** (`visto`). Cambiar pestana reinicia offset y filtro local.
+3. La tabla (AdminDataTable/TanStack) muestra fecha, nombre, email, comentario (truncado con tooltip) y estado.
+4. Acciones por fila: ver detalle (Dialog con mensaje completo), copiar email, marcar visto/no visto, archivar/restaurar. Eliminar solo desde el detalle y con `confirmAction`.
+5. `PATCH /api/admin/landing/comments/:id` actualiza estado (reversible, sin confirmacion); `DELETE` requiere confirmacion.
+
+**Interno (codigo):**
+- `src/pages/admin/pages/AdminComments.tsx` — `AdminComments`, pestanas, tabla, detalle, acciones.
+- `src/pages/admin/layout/AdminLayout.tsx` / `src/app/AppRoutes.tsx` / `src/pages/admin/index.ts` — ruta y navegacion.
+- `src/lib/endpoints.ts` — `admin.landingComments`, `admin.landingComment`.
+- `src/types/api/admin.ts` — `LandingComment`, `LandingCommentsResponse`.
+- `src/lib/notifications.ts`, `src/store/confirm.ts`, `src/hooks/useAdminResource.ts`.
+
+**Datos y estado:** servidor `landing_comments` (S-B18). UI local: pestana activa, offset, filtro de pagina, comentario en detalle. Sin PII en logs del servidor.
+
+**Mensajes, endpoints o eventos:**
+- `GET /api/admin/landing/comments?status&limit&offset` -> `{ comments,total,limit,offset,counts }`.
+- `PATCH /api/admin/landing/comments/:id` body `{status}` -> `{ comment }`.
+- `DELETE /api/admin/landing/comments/:id` -> `{ ok:true }`.
+
+**Resultado:** el admin revisa y organiza comentarios; los cambios quedan auditados por status en servidor.
+
+**Errores y codigos:**
+| Caso | Respuesta | Efecto |
+|---|---|---|
+| 401/403 | sesion/rol invalido | `notifyFromError`/flujo de sesion existente |
+| 404 | comentario inexistente | `notifyFromError`, recargar |
+| 4xx/5xx | error API | `notifyFromError`, conserva vista |
+
+**Limites y casos borde:** la busqueda filtra la pagina cargada (no envia PII en query). Eliminar es irreversible (confirmado). No hay respuesta por correo automatica; "Responder" abre `mailto:` local.
+
+**Evidencia / pruebas:** `npm.cmd run typecheck`, `npm.cmd run lint` (0 errores), `npm.cmd run test` (27/27), `npm.cmd run build` web; server typecheck/build (2026-12-26). E2E navegador/admin pendiente.
+
+```mermaid
+flowchart TD
+    A[Admin abre /admin/comments] --> B[GET comments?status=nuevo]
+    B --> C{Pestana}
+    C -->|No vistos| D[Lista nuevo]
+    C -->|Archivados| E[Lista archivado]
+    C -->|Vistos| F[Lista visto]
+    D --> G[Ver detalle / copiar / marcar visto / archivar]
+    G --> H[PATCH status]
+    H --> B
+    G --> I[Eliminar + confirmAction]
+    I --> J[DELETE]
+    J --> B
+```
+
+---
+
+## W-B31 — Controles parentales reales (brecha, no implementada)
 
 **Estado:** Brecha
 **Objetivo:** ofrecer UI para `policy.sync`, `device.lock`, geofences y SOS.

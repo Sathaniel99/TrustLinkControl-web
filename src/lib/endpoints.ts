@@ -71,6 +71,15 @@ export const API_ENDPOINTS = {
     endSession: (id: string) => `/api/admin/sessions/${encodeURIComponent(id)}/end`,
     audit: (limit = 100) => `/api/admin/audit?limit=${limit}`,
     config: '/api/admin/config',
+    landingComments: (params?: { status?: 'nuevo' | 'visto' | 'archivado'; limit?: number; offset?: number }) => {
+      const query = new URLSearchParams();
+      if (params?.status) query.set('status', params.status);
+      if (params?.limit != null) query.set('limit', String(params.limit));
+      if (params?.offset != null) query.set('offset', String(params.offset));
+      const suffix = query.toString();
+      return `/api/admin/landing/comments${suffix ? `?${suffix}` : ''}`;
+    },
+    landingComment: (id: string) => `/api/admin/landing/comments/${encodeURIComponent(id)}`,
     db: {
       tables: '/api/admin/db/tables',
       table: (name: string) => `/api/admin/db/table/${encodeURIComponent(name)}`,

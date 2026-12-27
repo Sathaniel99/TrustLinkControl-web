@@ -22,6 +22,13 @@
 |---|---|---|---|
 | POST | `/api/landing/comments` | Guarda `name`, `email`, `message` del formulario `#contacto`; `201 { message, id, created_at }`, `400 { error, details }`, `429` (5/10 min por IP). | `Contact.tsx` (`onSubmit`), `API_ENDPOINTS.landing.comments` |
 
+### Admin landing comments
+| Método | Ruta | Uso en web | Código |
+|---|---|---|---|
+| GET | `/api/admin/landing/comments?status&limit&offset` | Lista por pestaña (`nuevo`/`visto`/`archivado`) con `counts`. | `AdminComments.tsx`, `API_ENDPOINTS.admin.landingComments` |
+| PATCH | `/api/admin/landing/comments/:id` | Cambia estado (no visto/visto/archivado). | `AdminComments.tsx` |
+| DELETE | `/api/admin/landing/comments/:id` | Elimina comentario (confirmado). | `AdminComments.tsx` |
+
 ### Auth
 | Método | Ruta | Uso en web | Código |
 |---|---|---|---|
