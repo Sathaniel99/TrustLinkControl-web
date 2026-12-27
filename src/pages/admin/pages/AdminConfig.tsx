@@ -1,11 +1,13 @@
-import type { ReactNode } from 'react';
-import { Download, LockKeyhole } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Download, LockKeyhole, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AdminError, AdminLoading, AdminPanel } from '@/pages/admin/components/AdminUI';
 import { useAdminResource } from '@/hooks/useAdminResource';
+import api from '@/services/http/client';
 import { formatBytes, formatDate } from '@/lib/format';
 import { API_ENDPOINTS } from '@/lib/endpoints';
-import type { AdminConfig as Config } from '@/types/admin';
+import { notify, notifyFromError } from '@/lib/notifications';
+import type { AdminConfig as Config, ApkUpdateResponse } from '@/types/admin';
 import { isAdminConfig } from '@/pages/admin/lib/adminResponse';
 
 const secondaryButtonClass = 'min-h-[33px] rounded-lg border-border bg-card px-[13px] text-sm font-medium text-foreground shadow-none hover:bg-muted';
@@ -16,6 +18,20 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
 
 export default function AdminConfig() {
   const { data, error, loading, reload } = useAdminResource<Config>(API_ENDPOINTS.admin.config, isAdminConfig);
+  const [updatingApk, setUpdatingApk] = useState(false);
+
+  const updateApk = async () => {
+    setUpdatingApk(true);
+    try {
+      const res = await api.post<ApkUpdateResponse>(API_ENDPOINTS.admin.apkUpdate);
+      notify.success('APK actualizada', res.data.message || `Release ${res.data.release?.tag || 'latest'}`);
+      reload();
+    } catch (err) {
+      notifyFromError(err, 'No se pudo actualizar la APK');
+    } finally {
+      setUpdatingApk(false);
+    }
+  };
 
   if (loading && !data) return <AdminLoading />;
   if (error && !data) return <AdminError message={error} />;
@@ -40,16 +56,32 @@ export default function AdminConfig() {
           <Row label="APK disponible" value={data.apk.available ? 'Sí' : 'No'} />
           <Row label="Tamaño de la APK" value={formatBytes(data.apk.size)} />
           <Row label="Modificada" value={formatDate(data.apk.modified_at)} />
-          <Row label="Descarga" value={
-            <Button variant="link" size="xs" nativeButton={false} render={<a href={data.apk.url} download="androidaccessgame.apk" />} className="h-auto p-0 gap-1 text-sm">
-              <Download size={14} /> {API_ENDPOINTS.download.apk}
-            </Button>
-          } />
+          <Row label="Origen GitHub" value={data.apk.github_sync_configured ? (data.apk.github_repo || 'Configurado') : 'No configurado'} />
+          <Row
+            label="Descarga"
+            value={
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <Button variant="link" size="xs" nativeButton={false} render={<a href={data.apk.url} download="androidaccessgame.apk" />} className="h-auto p-0 gap-1 text-sm">
+                  <Download size={14} /> Descargar
+                </Button>
+                <Button
+                  variant="outline"
+                  size="xs"
+                  onClick={() => void updateApk()}
+                  disabled={updatingApk || !data.apk.github_sync_configured}
+                  title={data.apk.github_sync_configured ? 'Descarga la última release desde GitHub y actualiza el archivo del servidor' : 'Configura GITHUB_APK_TOKEN (o GITHUB_FULL_ACCESS_TOKEN_CLASSIC) en el servidor'}
+                >
+                  <RefreshCw size={14} className={updatingApk ? 'animate-spin' : ''} />
+                  {updatingApk ? 'Actualizando…' : 'Actualizar desde GitHub'}
+                </Button>
+              </div>
+            }
+          />
         </AdminPanel>
       </div>
 
       <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
-        <LockKeyhole size={15} className="shrink-0" /> Los secretos JWT, la ruta de la base de datos y las credenciales TURN nunca se envían al panel.
+        <LockKeyhole size={15} className="shrink-0" /> Los secretos JWT, la ruta de la base de datos, las credenciales TURN y el token de GitHub nunca se envían al panel.
       </div>
     </div>
   );

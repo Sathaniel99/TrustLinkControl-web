@@ -1870,121 +1870,54 @@ flowchart TD
 
 ---
 
-## W-B30 — Descarga de la APK y página de reapertura
+## W-B30 - Descarga y actualizacion de APK + pagina de reapertura
 
-**Estado:** Parcial
-**Objetivo:** facilitar la instalación de la APK y volver a abrirla desde el navegador.
+**Estado:** Implementado (actualizacion depende de token GitHub configurado en servidor)
+**Objetivo:** facilitar instalacion de la APK, abrirla desde el navegador y permitir al admin actualizar el archivo servido por el backend desde la ultima release privada de GitHub.
 **Actores:** administrador, tutor.
 
-**Disparador:** `/admin` (enlace de la APK) o «Abrir APK en el móvil» del menú de usuario.
+**Disparador:** `/admin/config` (descarga/actualizacion) o "Abrir APK en el movil" del menu de usuario.
 
 **Pasos:**
-1. `AdminOverview` muestra el estado de la APK y enlaza `data.apk.url` (`/api/download/apk`); `AdminConfig` repite el enlace con `download="androidaccessgame.apk"`.
-2. `filesService.apkDownloadUrl()` construye la misma URL, pero **ninguna pantalla la usa** actualmente.
-3. «Abrir APK en el móvil»: en Android navega a `trustlink://open`; en escritorio copia y abre `${apiBase}/openkids` en una pestaña nueva.
-4. El aviso recuerda el enlace `/openkids` y el código `*#*#247543#*#*` como alternativas.
-5. La landing **no** ofrece descarga de APK.
-
-**Interno (código):**
-- `src/pages/admin/pages/AdminOverview.tsx` — panel de APK y descarga.
-- `src/pages/admin/pages/AdminConfig.tsx` — enlace `/api/download/apk`.
-- `src/components/dashboard/dahsboard-usermenu.tsx` — `openApkInBrowser`.
-- `src/services/devices/filesService.ts` — `apkDownloadUrl`.
-- `src/lib/endpoints.ts` — `API_ENDPOINTS.download.apk`.
-
-**Datos y estado:**
-- Sin estado persistido; la URL se deriva de `env.apiBase` o del origen actual.
-
-**Mensajes, endpoints o eventos:**
-- `GET /api/download/apk` (servida por el servidor).
-- `GET /openkids` (página del servidor, fuera de este repositorio).
-- Esquema `trustlink://open` (intent de la APK).
-
-**Resultado:** el administrador descarga la APK y el tutor puede reabrirla en el teléfono.
-
-**Errores y códigos:**
-| Caso | Respuesta | Efecto |
-|---|---|---|
-| APK ausente en servidor | `apk.available:false` o `404` | Aviso de copiar a `public/Downloads` |
-| Esquema no registrado | El navegador no abre | Se sugiere `/openkids` o el código |
-| Portapapeles bloqueado | `writeText` rechaza | Se ignora; la pestaña igualmente se abre |
-| `apiBase` vacío | Se usa `window.location.origin` | URL del propio panel |
-
-**Límites y casos borde:** la descarga de APK solo se ofrece dentro del panel admin; no hay enlace público en la landing ni verificación de firma/versión. La reapertura depende de que la APK esté instalada y registre el esquema; en iOS no aplica. `/openkids` es una página del servidor (S-B16) y puede no existir si el despliegue no la incluye. El código `*#*#247543#*#*` es un intent oculto de la APK.
-
-**Evidencia / pruebas:** lectura de `AdminOverview.tsx`, `AdminConfig.tsx`, `dahsboard-usermenu.tsx` y `filesService.ts`; contraste con S-B16, A-B05 y A-S14.
-
-```mermaid
-flowchart TD
-    A[Menú de usuario] --> B{¿Android?}
-    B -- Sí --> C[trustlink://open]
-    C --> D{¿Esquema registrado?}
-    D -- No --> E[Sugerencia /openkids o código]
-    B -- No --> F[Copia y abre /openkids]
-    G[/admin/] --> H[apk.url → /api/download/apk]
-    H --> I[Descarga androidaccessgame.apk]
-    J[Landing] -.->|No ofrece descarga| H
-```
-
-### W-B32 — Admin: comentarios del landing
-
-**Estado:** Implementado
-**Objetivo:** revisar de forma privada los comentarios/recomendaciones enviados desde `#contacto`, con estado de gestion.
-**Actores:** administrador.
-**Precondiciones:** sesion admin; servidor con `landing_comments` migrado (`status`, `visto_at`).
-
-**Disparador:** `/admin/comments`.
-
-**Pasos:**
-1. Carga `GET /api/admin/landing/comments?status=nuevo&limit=25&offset=0`; muestra contadores por estado en 3 pestanas.
-2. Pestanas: **No vistos** (`nuevo`, por defecto), **Archivados** (`archivado`), **Vistos** (`visto`). Cambiar pestana reinicia offset y filtro local.
-3. La tabla (AdminDataTable/TanStack) muestra fecha, nombre, email, comentario (truncado con tooltip) y estado.
-4. Acciones por fila: ver detalle (Dialog con mensaje completo), copiar email, marcar visto/no visto, archivar/restaurar. Eliminar solo desde el detalle y con `confirmAction`.
-5. `PATCH /api/admin/landing/comments/:id` actualiza estado (reversible, sin confirmacion); `DELETE` requiere confirmacion.
+1. `AdminConfig` muestra estado de la APK (`available/size/modified_at`, origen GitHub configurado) y enlaza `/api/download/apk`.
+2. Boton "Actualizar desde GitHub" llama `POST /api/admin/apk/update` (admin). El servidor descarga la ultima release del repo privado y reemplaza el archivo en `APK_DIR`; la UI recarga config y muestra toast.
+3. "Abrir APK en el movil": en Android navega a `trustlink://open`; en escritorio copia y abre `${apiBase}/openkids`.
+4. La landing no ofrece descarga de APK.
 
 **Interno (codigo):**
-- `src/pages/admin/pages/AdminComments.tsx` — `AdminComments`, pestanas, tabla, detalle, acciones.
-- `src/pages/admin/layout/AdminLayout.tsx` / `src/app/AppRoutes.tsx` / `src/pages/admin/index.ts` — ruta y navegacion.
-- `src/lib/endpoints.ts` — `admin.landingComments`, `admin.landingComment`.
-- `src/types/api/admin.ts` — `LandingComment`, `LandingCommentsResponse`.
-- `src/lib/notifications.ts`, `src/store/confirm.ts`, `src/hooks/useAdminResource.ts`.
+- `src/pages/admin/pages/AdminConfig.tsx` - estado APK, descarga y accion de actualizacion.
+- `src/components/dashboard/dahsboard-usermenu.tsx` - `openApkInBrowser`.
+- `src/services/devices/filesService.ts` - `apkDownloadUrl`.
+- `src/lib/endpoints.ts` - `API_ENDPOINTS.download.apk`, `API_ENDPOINTS.admin.apkUpdate`.
+- `src/types/admin.ts` - `ApkInfo`, `ApkUpdateResponse`.
 
-**Datos y estado:** servidor `landing_comments` (S-B18). UI local: pestana activa, offset, filtro de pagina, comentario en detalle. Sin PII en logs del servidor.
+**Datos y estado:** sin persistencia local; metadatos desde `GET /api/admin/config`.
 
 **Mensajes, endpoints o eventos:**
-- `GET /api/admin/landing/comments?status&limit&offset` -> `{ comments,total,limit,offset,counts }`.
-- `PATCH /api/admin/landing/comments/:id` body `{status}` -> `{ comment }`.
-- `DELETE /api/admin/landing/comments/:id` -> `{ ok:true }`.
-
-**Resultado:** el admin revisa y organiza comentarios; los cambios quedan auditados por status en servidor.
+- `GET /api/admin/config` (metadatos APK).
+- `POST /api/admin/apk/update` (sincroniza desde GitHub; admin).
+- `GET /api/download/apk` (descarga publica del archivo servido por backend).
 
 **Errores y codigos:**
 | Caso | Respuesta | Efecto |
 |---|---|---|
-| 401/403 | sesion/rol invalido | `notifyFromError`/flujo de sesion existente |
-| 404 | comentario inexistente | `notifyFromError`, recargar |
-| 4xx/5xx | error API | `notifyFromError`, conserva vista |
+| Token GitHub no configurado | 400 | boton deshabilitado/mensaje; no cambia APK |
+| GitHub/release falla | 502/4xx | `notifyFromError`, conserva APK actual |
+| APK ausente | 404 al descargar | enlace descarga falla |
 
-**Limites y casos borde:** la busqueda filtra la pagina cargada (no envia PII en query). Eliminar es irreversible (confirmado). No hay respuesta por correo automatica; "Responder" abre `mailto:` local.
+**Limites y casos borde:** la descarga real la sirve el backend (archivo local en `APK_DIR`), no GitHub directo. El token de GitHub vive solo en el servidor; la web solo ve `github_sync_configured`. Requiere que el server tenga permisos de escritura en `APK_DIR` y token con acceso al repo privado.
 
-**Evidencia / pruebas:** `npm.cmd run typecheck`, `npm.cmd run lint` (0 errores), `npm.cmd run test` (27/27), `npm.cmd run build` web; server typecheck/build (2026-12-26). E2E navegador/admin pendiente.
+**Evidencia / pruebas:** `npm.cmd run typecheck`, `npm.cmd run lint` (0 errores), `npm.cmd run build` (2026-12-26). E2E real requiere backend con token configurado.
 
 ```mermaid
 flowchart TD
-    A[Admin abre /admin/comments] --> B[GET comments?status=nuevo]
-    B --> C{Pestana}
-    C -->|No vistos| D[Lista nuevo]
-    C -->|Archivados| E[Lista archivado]
-    C -->|Vistos| F[Lista visto]
-    D --> G[Ver detalle / copiar / marcar visto / archivar]
-    G --> H[PATCH status]
-    H --> B
-    G --> I[Eliminar + confirmAction]
-    I --> J[DELETE]
-    J --> B
+    A[Admin abre /admin/config] --> B[GET /api/admin/config]
+    B --> C[Mostrar APK + Descargar]
+    C --> D[POST /api/admin/apk/update]
+    D --> E[Server descarga release GitHub]
+    E --> B
+    C --> F[GET /api/download/apk]
 ```
-
----
 
 ## W-B31 — Controles parentales reales (brecha, no implementada)
 

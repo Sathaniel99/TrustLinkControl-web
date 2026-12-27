@@ -98,6 +98,16 @@ export type ApkInfo = {
   modified_at: string | null;
   file: string;
   url: string;
+  github_sync_configured?: boolean;
+  github_repo?: string;
+  asset_name?: string;
+};
+
+export type ApkUpdateResponse = {
+  ok: boolean;
+  message: string;
+  release: { tag: string; asset: string; bytes: number };
+  apk: ApkInfo;
 };
 
 export type AdminOverview = {

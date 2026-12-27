@@ -122,23 +122,35 @@ export default function AdminComments() {
     columnHelper.accessor('created_at', {
       header: ({ column }) => <AdminColumnHeader column={column} title="Fecha" />,
       meta: { label: 'Fecha' },
-      cell: ({ row }) => <span className="text-muted-foreground whitespace-nowrap">{formatDate(row.original.created_at)}</span>,
+      cell: ({ row }) => <span className="whitespace-nowrap text-muted-foreground">{formatDate(row.original.created_at)}</span>,
     }),
     columnHelper.accessor('name', {
       header: ({ column }) => <AdminColumnHeader column={column} title="Nombre" />,
       meta: { label: 'Nombre' },
-      cell: ({ getValue }) => <CellTooltip label={getValue()} className="max-w-[180px] font-medium text-foreground">{getValue()}</CellTooltip>,
+      cell: ({ getValue }) => (
+        <CellTooltip label={getValue()} className="max-w-[170px] font-medium text-foreground">
+          {getValue()}
+        </CellTooltip>
+      ),
     }),
     columnHelper.accessor('email', {
       header: ({ column }) => <AdminColumnHeader column={column} title="Email" />,
       meta: { label: 'Email' },
-      cell: ({ getValue }) => <CellTooltip label={getValue()} className="max-w-[220px] text-muted-foreground">{getValue()}</CellTooltip>,
+      cell: ({ getValue }) => (
+        <CellTooltip label={getValue()} className="max-w-[220px] text-muted-foreground">
+          {getValue()}
+        </CellTooltip>
+      ),
     }),
     columnHelper.accessor('message', {
       header: ({ column }) => <AdminColumnHeader column={column} title="Comentario" />,
       meta: { label: 'Comentario' },
       enableSorting: false,
-      cell: ({ getValue }) => <CellTooltip label={getValue()} className="max-w-[360px] text-muted-foreground">{getValue()}</CellTooltip>,
+      cell: ({ getValue }) => (
+        <CellTooltip label={getValue()} className="max-w-[360px] text-muted-foreground">
+          {getValue()}
+        </CellTooltip>
+      ),
     }),
     columnHelper.accessor('status', {
       header: ({ column }) => <AdminColumnHeader column={column} title="Estado" />,
@@ -147,7 +159,7 @@ export default function AdminComments() {
     }),
     columnHelper.display({
       id: 'actions',
-      header: 'Acciones',
+      header: () => <div className="text-right">Acciones</div>,
       meta: { label: 'Acciones' },
       enableSorting: false,
       enableHiding: false,
@@ -155,7 +167,7 @@ export default function AdminComments() {
         const c = row.original;
         const disabled = busy === c.id;
         return (
-          <div className="flex flex-wrap gap-1">
+          <div className="flex items-center justify-end gap-1 whitespace-nowrap">
             <IconActionButton variant="outline" label="Ver detalle" disabled={disabled} onClick={() => setDetail(c)}>
               <Eye size={14} />
             </IconActionButton>
@@ -214,11 +226,25 @@ export default function AdminComments() {
             setFilter('');
           }}
         >
-          <TabsList variant="line" className="mb-4">
-            <TabsTrigger value="nuevo">No vistos ({counts.nuevo})</TabsTrigger>
-            <TabsTrigger value="archivado">Archivados ({counts.archivado})</TabsTrigger>
-            <TabsTrigger value="visto">Vistos ({counts.visto})</TabsTrigger>
-          </TabsList>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <TabsList variant="line" className="w-full justify-start border-b border-border sm:w-auto sm:min-w-[420px]">
+              <TabsTrigger value="nuevo">
+                No vistos
+                <Badge variant="secondary" className="ml-1.5 px-1.5 py-0 text-[11px] tabular-nums">{counts.nuevo}</Badge>
+              </TabsTrigger>
+              <TabsTrigger value="archivado">
+                Archivados
+                <Badge variant="secondary" className="ml-1.5 px-1.5 py-0 text-[11px] tabular-nums">{counts.archivado}</Badge>
+              </TabsTrigger>
+              <TabsTrigger value="visto">
+                Vistos
+                <Badge variant="secondary" className="ml-1.5 px-1.5 py-0 text-[11px] tabular-nums">{counts.visto}</Badge>
+              </TabsTrigger>
+            </TabsList>
+            <span className="text-xs text-muted-foreground">
+              {rows.length} {rows.length === 1 ? 'resultado' : 'resultados'} en esta página
+            </span>
+          </div>
 
           {loading && !data ? (
             <AdminLoading />
@@ -233,7 +259,7 @@ export default function AdminComments() {
               columns={columns}
               data={rows}
               getRowId={(row) => row.id}
-              minWidth="min-w-[980px]"
+              minWidth="min-w-[920px]"
             />
           )}
 

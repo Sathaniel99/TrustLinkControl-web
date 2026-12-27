@@ -71,6 +71,7 @@ export const API_ENDPOINTS = {
     endSession: (id: string) => `/api/admin/sessions/${encodeURIComponent(id)}/end`,
     audit: (limit = 100) => `/api/admin/audit?limit=${limit}`,
     config: '/api/admin/config',
+    apkUpdate: '/api/admin/apk/update',
     landingComments: (params?: { status?: 'nuevo' | 'visto' | 'archivado'; limit?: number; offset?: number }) => {
       const query = new URLSearchParams();
       if (params?.status) query.set('status', params.status);
