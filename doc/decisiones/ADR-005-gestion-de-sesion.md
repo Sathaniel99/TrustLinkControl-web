@@ -1,6 +1,6 @@
 # ADR-005 - Gestión de sesión en cliente y desconexión ante servidor caído
 
-- **Estado:** Aceptada
+- **Estado:** Parcialmente supersedida por `ADR-007-sesion-resiliente.md` (punto 5)
 - **Fecha:** 2026-12-24
 - **Ámbito:** `TrustLinkControl-web`
 
@@ -33,10 +33,10 @@ El servidor ya expone `expires_in` en `/api/auth/login`, `/api/auth/register` y
    `POST /api/auth/logout` de forma best-effort (solo si hay red) y redirige a `/login`
    mediante `goToLogin()` (`src/services/auth/redirect.ts`). Un guard `terminating`
    evita reentradas y `resetSessionTermination()` permite un nuevo login sin recargar.
-5. **Servidor inalcanzable = desconectar:** `401`/`403 Cuenta bloqueada`, fallo de refresh
-   y respuestas sin red o `502/503/504` terminan la sesión (`reason: 'offline'` sin
-   revoke) en lugar de mostrar datos cacheados. El evento `offline` del navegador hace
-   lo mismo.
+5. **Servidor inalcanzable = desconectar (SUPERSEDIDA por ADR-007, 2026-12-28):** los
+   puntos 1–4 siguen vigentes; la desconexión ante `502/503/504`, sin red o evento
+   `offline` se sustituyó por aviso `degraded` sin logout y reintentos automáticos.
+   Solo `401` de refresh revocado/expirado y `403 Cuenta bloqueada` cierran sesión.
 
 ## Consecuencias
 
@@ -49,7 +49,9 @@ El servidor ya expone `expires_in` en `/api/auth/login`, `/api/auth/register` y
 **Negativas / riesgos**
 - Sigue habiendo tokens en `localStorage` y token en query de WS/Range (deuda P0 vigente).
 - Cookies HttpOnly/BFF requieren cambios de servidor y se posponen; esta ADR no los sustituye.
-- Un servidor caído provoca cierre de sesión y nueva autenticación al recuperarse.
+- ~~Un servidor caído provoca cierre de sesión y nueva autenticación al recuperarse.~~
+  Revertido por `ADR-007`: ahora avisa y mantiene la sesión hasta recuperar el servidor
+  o hasta un rechazo definitivo del refresh.
 
 ## Alternativas consideradas
 

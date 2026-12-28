@@ -1,6 +1,6 @@
 # Pruebas y verificación del panel web
 
-> **Última verificación:** 2026-12-26 (typecheck/lint/test/build web y server; E2E Contact.tsx previo con mocks; AdminComments verificado por typecheck/build; E2E de pestañas admin pendiente contra servidor real/entorno navegador estable)
+> **Última verificación:** 2026-12-28 (typecheck/lint/test/build web tras `ADR-007`; E2E Contact.tsx previo con mocks; AdminComments verificado por typecheck/build; E2E de pestañas admin pendiente contra servidor real/entorno navegador estable)
 
 ## 1. Scripts reales (`package.json`)
 
@@ -9,10 +9,10 @@
 | `dev` | `vite` | ✅ 2026-12-24 (`--host 127.0.0.1 --port 4173 --strictPort`) para inspección local sin desplegar. |
 | `build` | `tsc && vite build` | ✅ Ejecutado 2026-12-25 (avisos de chunk `index`/`maps`). |
 | `preview` | `vite preview` | No ejecutado. |
-| `typecheck` | `tsc --noEmit` | ✅ 2026-12-25. |
-| `lint` | `eslint .` | ✅ 2026-12-25 (0 errores; 13 warnings `react-refresh/only-export-components` en `components/ui/*` y `FooterParts.tsx`). |
+| `typecheck` | `tsc --noEmit` | ✅ 2026-12-28. |
+| `lint` | `eslint .` | ✅ 2026-12-28 (0 errores; warnings `react-refresh/only-export-components` preexistentes). |
 | `format` | `prettier --write .` | No ejecutado (modificaría archivos). |
-| `test` | `vitest run` | ✅ 2026-12-25 (6 archivos, 27 tests). |
+| `test` | `vitest run` | ✅ 2026-12-28 (8 archivos, 36 tests). |
 | `check` | typecheck + lint + test + build | Parcialmente ejecutado por pasos; build validado aparte. |
 
 ## 2. Pruebas automatizadas existentes
@@ -24,10 +24,12 @@
 | `src/test/adminResponse.test.ts` | Validadores/normalización de respuestas admin y `shortRowid`. | Llamadas HTTP reales. |
 | `src/test/recordFileName.test.ts` | Generación de nombre de grabación. | IO de archivos/WA. |
 | `src/test/authSession.test.ts` | `computeExpiresAt`, `expiresAt`/`isAuthed`/`isTokenExpiringSoon`, hidratación de sesiones previas, `clearDeviceSessionStorage`, `terminateSession` (revoke, offline, idempotencia). | WS real, redirección real del navegador. |
-| `src/test/httpClientSession.test.ts` | Interceptor: single-flight ante `401`, `403 Cuenta bloqueada`, `503` → offline, refresh proactivo, fallo de red en refresh y `reopen`/`connect` del WS. | `useSessionSync` con React montado, WS real. |
+| `src/test/httpClientSession.test.ts` | Interceptor: single-flight ante `401`, `403 Cuenta bloqueada`, `503` sin logout + `degraded`, refresh proactivo, reintentos transitorios, recuperación, `401` definitivo y expiración de access con refresh válido. | `useSessionSync` con React montado, WS real. |
+| `src/test/sessionResilience.test.tsx` | `ProtectedRoute` con access caducado + refresh (sin redirect) y sin refresh (redirect); `sessionKeepAlive` en éxito e indisponibilidad. | `useSessionSync` montado, servidor real. |
+| `src/test/deviceSocketSession.test.ts` | `FakeWebSocket`: conservación de suscripciones al renovar token y reacción a cierre `4001` sin logout. | WS real. |
 | `src/test/setup.ts` | Carga `@testing-library/jest-dom/vitest`. | — |
 
-Cobertura real: **media-baja** (utilidades, validadores, sesión e interceptor HTTP). No hay pruebas de componentes, rutas, sockets reales, WebRTC ni sincronización multi-pestaña con React montado.
+Cobertura real: **media** (utilidades, validadores, sesión, interceptor HTTP, guarda y WS simulado). No hay pruebas de sockets reales, WebRTC ni sincronización multi-pestaña con React montado.
 
 ## 3. Verificación manual recomendada (cuando haya backend)
 
@@ -58,7 +60,7 @@ Cobertura real: **media-baja** (utilidades, validadores, sesión e interceptor H
 - Para la inspección visual del dashboard se usó una sesión local con datos ficticios y llamadas `/api/**` simuladas (sin credenciales ni datos reales); la mirada fresca con modelo de visión no pudo realizarse porque el modelo no admite entrada de imágenes.
 - Pasada de fase 2 (2026-12-24, `agent-browser` con Edge local + axe-core 4.12.1): **0 violaciones** en landing, `/login`, `/dashboard` y `/admin`, tanto en tema claro como oscuro (landing: 44 passes, 1 `incomplete` de contraste por capas superpuestas; rutas autenticadas: 37-38 passes). Sin desbordamiento horizontal en landing (`scrollWidth === clientWidth = 1256` en claro y oscuro). Se corrigieron en esta pasada: `alt` del logo en `LandingPage.tsx`, `--muted-foreground` `#56677c` → `#4b5c70` en `src/index.css` (contraste ≥4.5:1 sobre fondos teñidos) y opacidad de pasos inactivos `0.35` → `0.88` en `ScrollStory.tsx`.
 - Tras renombrar archivos a PascalCase se re-registró la línea base de wiring con `record.js`: **11/11 enlaces, 0/0 campos, 363/363 handlers, 0/0 test ids, 38/38 ids, 22/22 rutas, 195/195 archivos**; `detect.js` reporta 112 hallazgos residuales de estilo (principalmente `status-dot`, `tracked-caps-label`, `off-grid-spacing` y `focus-removed` en primitivas `components/ui/*`).
-- Pruebas funcionales de sesión en navegador con `agent-browser` (datos ficticios y `network route` simulando `/api/auth/me` y `/api/devices`): (a) `set offline on` con sesión activa en `/dashboard` → `terminateSession({ reason: 'offline', revoke: false })` limpia `trustlink-auth-v1` y redirige a `/login`; (b) `/api/auth/me` con perfil modificado actualiza `user`/`display_name`/`is_pro` en store y `localStorage` sin recargar la página.
+- Pruebas funcionales de sesión en navegador con `agent-browser` (datos ficticios y `network route` simulando `/api/auth/me` y `/api/devices`) **hasta 2026-12-24**: (a) `set offline on` con sesión activa en `/dashboard` → `terminateSession({ reason: 'offline', revoke: false })` limpiaba `trustlink-auth-v1` y redirigía a `/login`; (b) `/api/auth/me` con perfil modificado actualiza `user`/`display_name`/`is_pro` en store y `localStorage` sin recargar la página. **Desde `ADR-007` (2026-12-28), (a) cambió:** `set offline on` o un `503` muestran el banner «Servidor no disponible» y conservan `trustlink-auth-v1` (sin redirect); verificar en navegador junto con la recuperación `online` y el botón «Renovar sesión».
 - Pasada de menú de usuario, tooltips y data tables (2026-12-24, `agent-browser` con mocks de `/api/**`, sin backend real): menú de cuenta anclado al trigger en `/`, `/dashboard` y `/admin/users` (`right edge` 1180/1218/1232 = borde del botón; antes `top:0 left:0 opacity:0` por falta de `forwardRef` en `button.tsx`); menú «Columnas» y menú de ordenación de `AdminColumnHeader` abren anclados y permiten ocultar/mostrar columnas (`Parent ID` desaparece y reaparece en `thead`); tooltips de `IconActionButton` (`Quitar Pro`, `Editar fila`, …) y `CellTooltip` muestran únicamente su etiqueta al hacer hover; las 6 tablas de `/admin` (`AdminUsers`, `AdminDevices`, `AdminSessions`, `AdminAudit`, `AdminDatabase` y resultados SQL de `AdminDatabaseSqlConsole`) renderizan cabeceras, filas y acciones de solo icono con `aria-label`.
 - `axe-core` 4.12.1 vía `agent-browser a11y --json`: **0 violaciones** en `/`, `/login`, `/dashboard`, `/admin/users`, `/admin/devices`, `/admin/sessions`, `/admin/audit` y `/admin/database` (44/37/38/44/44/44/41/46 passes).
 - `record.js --check`: 11/11 enlaces, 362/363 handlers, 38/38 ids, 22/22 rutas, 195/195 archivos; el único handler ausente (`onClick terminateSession` en `AdminLayout.tsx`) es una consolidación intencionada: el header admin ahora reutiliza `DashboardUserMenu` y el cierre de sesión queda centralizado en `src/components/dashboard/DashboardUserMenu.tsx`.

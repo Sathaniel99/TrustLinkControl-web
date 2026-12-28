@@ -16,6 +16,7 @@ import { useSelectedDevice } from '@/store/devices';
 import { useDeviceSettings, useFamilyStore } from '@/store/family';
 import { sectionDetails } from '@/components/dashboard/dashboard-types';
 import { IconTile, PageHeader } from '@/components/dashboard/DashboardUi';
+import { MockDataBadge } from '@/components/dashboard/MockDataBadge';
 import { useDashboardUI } from '@/pages/dashboard/layout/DashboardLayout';
 import { cardClass, cardContentClass, cardHeaderClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/SectionStyles';
 
@@ -177,7 +178,7 @@ export function StorageSection() {
               <CardContent className={cardContentClass}>
                 <div className="flex min-h-[60px] items-center justify-between gap-[15px] border-b border-border py-[11px] last:border-b-0">
                   <Label htmlFor="storage-access" className="flex min-w-0 flex-col gap-[5px]">
-                    <span className="text-base font-semibold text-foreground">Compartir archivos</span>
+                    <span className="flex flex-wrap items-center gap-2 text-base font-semibold text-foreground">Compartir archivos <MockDataBadge compact /></span>
                     <span className="text-sm leading-[1.45] text-muted-foreground">Permite ver el resumen multimedia en el panel</span>
                   </Label>
                   <Switch id="storage-access" aria-label="Compartir archivos" checked={settings.storageAccess} onCheckedChange={(value) => updateSettings(device.id, { storageAccess: value }, { title: value ? 'Acceso a archivos habilitado' : 'Acceso a archivos deshabilitado', detail: device.name || device.model || 'Dispositivo familiar', tone: value ? 'mint' : 'amber' })} />
@@ -207,7 +208,10 @@ export function StorageSection() {
                 {filterOptions.map(({ id, label, icon: Icon }) => (
                   <Button key={id} type="button" variant="outline" size="sm" role="tab" aria-selected={filter === id} onClick={() => setFilter(id)} className={cn('h-auto min-h-[29px] gap-[6px] rounded-[7px] border-transparent bg-transparent px-[9px] text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', filter === id && 'border-border bg-muted text-foreground')}>
                     <Icon size={15} /> {label}
-                    <span className="grid min-w-4 place-items-center rounded-[5px] bg-background px-1 text-sm text-muted-foreground">{id === 'all' ? mediaItems.length : counts[id]}</span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="grid min-w-4 place-items-center rounded-[5px] bg-background px-1 text-sm text-muted-foreground">{id === 'all' ? mediaItems.length : counts[id]}</span>
+                      {id === 'favorites' && <MockDataBadge compact />}
+                    </span>
                   </Button>
                 ))}
               </div>

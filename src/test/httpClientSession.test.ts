@@ -18,6 +18,7 @@ vi.mock('@/services/realtime/deviceSocket', () => ({
 const { terminateSession: terminateSessionMock, reopen: reopenMock, connect: connectMock } = mocks;
 
 import api, { ensureFreshToken, refreshAccessToken } from '@/services/http/client';
+import { getSessionStatus, resetSessionStatus } from '@/services/auth/sessionStatus';
 import { useAuthStore } from '@/store/auth';
 import type { User } from '@/types/auth';
 
@@ -65,6 +66,7 @@ describe('interceptor HTTP de sesión', () => {
     terminateSessionMock.mockClear();
     reopenMock.mockClear();
     connectMock.mockClear();
+    resetSessionStatus();
     vi.restoreAllMocks();
     vi.spyOn(axios, 'post');
   });
@@ -110,13 +112,15 @@ describe('interceptor HTTP de sesión', () => {
     expect(terminateSessionMock).toHaveBeenCalledWith({ reason: 'blocked', revoke: false });
   });
 
-  it('desconecta al usuario cuando el servidor responde 503', async () => {
-    useAuthStore.getState().setTokens('access-1', 600);
+  it('avisa y conserva la sesión cuando el servidor responde 503', async () => {
+    useAuthStore.getState().setSession(demoUser, 'access-1', 'refresh-1', 600);
     currentAdapter = async (config) => {
       throw httpError(503, config);
     };
     await expect(api.get('/api/devices')).rejects.toMatchObject({ response: { status: 503 } });
-    expect(terminateSessionMock).toHaveBeenCalledWith({ reason: 'offline', revoke: false });
+    expect(terminateSessionMock).not.toHaveBeenCalled();
+    expect(getSessionStatus().connectivity).toBe('degraded');
+    expect(useAuthStore.getState().refreshToken).toBe('refresh-1');
   });
 
   it('renueva proactivamente si el token está a punto de caducar y no renueva si está fresco', async () => {
@@ -135,16 +139,41 @@ describe('interceptor HTTP de sesión', () => {
     expect(axios.post).toHaveBeenCalledTimes(1);
   });
 
-  it('cierra la sesión como offline si el refresco falla sin respuesta del servidor', async () => {
-    useAuthStore.getState().setTokens('access-1', 600);
+  it('conserva la sesión y avisa si el refresco falla sin respuesta del servidor', async () => {
+    useAuthStore.getState().setSession(demoUser, 'access-1', 'refresh-1', 600);
     vi.mocked(axios.post).mockRejectedValue(new Error('Network Error'));
-    useAuthStore.getState().setSession(
-      demoUser,
-      'access-1',
-      'refresh-1',
-      600
-    );
     expect(await refreshAccessToken()).toBeNull();
-    expect(terminateSessionMock).toHaveBeenCalledWith({ reason: 'offline', revoke: false });
+    expect(vi.mocked(axios.post)).toHaveBeenCalledTimes(3);
+    expect(terminateSessionMock).not.toHaveBeenCalled();
+    expect(getSessionStatus().connectivity).toBe('degraded');
+    expect(useAuthStore.getState().refreshToken).toBe('refresh-1');
+  });
+
+  it('recupera la sesión si un reintento de refresco transitorio tiene éxito', async () => {
+    useAuthStore.getState().setSession(demoUser, 'access-1', 'refresh-1', 600);
+    vi.mocked(axios.post)
+      .mockRejectedValueOnce(new Error('Network Error'))
+      .mockResolvedValueOnce({ data: { access_token: 'access-nuevo', expires_in: 900 } });
+    expect(await refreshAccessToken()).toBe('access-nuevo');
+    expect(terminateSessionMock).not.toHaveBeenCalled();
+    expect(getSessionStatus().connectivity).toBe('online');
+    expect(useAuthStore.getState().token).toBe('access-nuevo');
+  });
+
+  it('cierra la sesión si el refresco es rechazado de forma definitiva (401)', async () => {
+    useAuthStore.getState().setSession(demoUser, 'access-1', 'refresh-1', 600);
+    vi.mocked(axios.post).mockRejectedValue(httpError(401, {} as never, { error: 'Sesión revocada o inválida' }));
+    expect(await refreshAccessToken()).toBeNull();
+    expect(vi.mocked(axios.post)).toHaveBeenCalledTimes(1);
+    expect(terminateSessionMock).toHaveBeenCalledWith({ reason: 'unauthorized', revoke: false });
+  });
+
+  it('renueva aunque expiresAt ya haya pasado si el refresh token sigue vigente', async () => {
+    useAuthStore.getState().setSession(demoUser, 'access-viejo', 'refresh-1', 600);
+    useAuthStore.setState({ expiresAt: Date.now() - 1_000 });
+    vi.mocked(axios.post).mockResolvedValue({ data: { access_token: 'access-nuevo', expires_in: 900 } });
+    expect(await ensureFreshToken()).toBe('access-nuevo');
+    expect(terminateSessionMock).not.toHaveBeenCalled();
+    expect(getSessionStatus().connectivity).toBe('online');
   });
 });

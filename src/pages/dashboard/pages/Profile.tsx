@@ -24,6 +24,7 @@ import { changePassword, updateProfile } from '@/services/auth/authService';
 import { useAuthStore } from '@/store/auth';
 import { sectionDetails } from '@/components/dashboard/dashboard-types';
 import { IconTile, PageHeader } from '@/components/dashboard/DashboardUi';
+import { MockDataBadge } from '@/components/dashboard/MockDataBadge';
 
 const cardClass = 'min-w-0 rounded-[10px] border border-border bg-card !shadow-none [--card-spacing:--spacing(3)]';
 const cardHeaderClass = 'flex min-h-[46px] flex-row items-center justify-between gap-[12px] px-[15px] pb-[3px] pt-[12px]';
@@ -246,7 +247,7 @@ export default function Profile() {
             <div className="flex min-w-0 items-center gap-2">
               <IconTile tone={isPro ? 'violet' : 'amber'} className="h-7 w-7 rounded-lg"><Sparkles size={14} /></IconTile>
               <div className="min-w-0">
-                <CardTitle className="text-base font-semibold tracking-tight text-foreground">Tu plan</CardTitle>
+                <div className="flex flex-wrap items-center gap-2"><CardTitle className="text-base font-semibold tracking-tight text-foreground">Tu plan</CardTitle><MockDataBadge compact /></div>
                 <CardDescription className="mt-0.5 text-sm text-muted-foreground">Prestaciones de tu cuenta TrustLink Control</CardDescription>
               </div>
             </div>
@@ -317,7 +318,7 @@ export default function Profile() {
             <div className="flex min-w-0 items-center gap-2">
               <IconTile tone="blue" className={cn('h-7 w-7 rounded-lg', !isPro && 'opacity-60 saturate-50')}><Users size={14} /></IconTile>
               <div className="min-w-0">
-                <CardTitle className="text-base font-semibold tracking-tight text-foreground">Plan familiar</CardTitle>
+                <div className="flex flex-wrap items-center gap-2"><CardTitle className="text-base font-semibold tracking-tight text-foreground">Plan familiar</CardTitle><MockDataBadge compact /></div>
                 <CardDescription className="mt-0.5 text-sm text-muted-foreground">
                   {isPro ? 'Crea o añade miembros a tu cuenta' : 'Disponible al activar el Plan Pro'}
                 </CardDescription>
@@ -411,7 +412,7 @@ export default function Profile() {
             <DialogHeader className="gap-0">
               <IconTile tone="violet" className="mb-4 h-10 w-10 rounded-xl"><Sparkles size={20} strokeWidth={1.7} /></IconTile>
               <p className="mb-1 text-sm font-medium text-muted-foreground">Mejora tu panel</p>
-              <DialogTitle className="text-2xl font-semibold tracking-tight text-foreground">Plan Pro</DialogTitle>
+              <div className="flex flex-wrap items-center gap-2"><DialogTitle className="text-2xl font-semibold tracking-tight text-foreground">Plan Pro</DialogTitle><MockDataBadge compact /></div>
               <DialogDescription className="mb-4 mt-1.5 text-sm leading-relaxed text-muted-foreground">
                 Todas las herramientas para acompañar a tu familia sin límites, con estadísticas y rutinas avanzadas.
               </DialogDescription>

@@ -17,11 +17,12 @@ import { DeviceSelector } from '@/components/dashboard/DeviceSelector';
 import { sectionDetails } from '@/components/dashboard/dashboard-types';
 import { useDashboardUI } from '@/pages/dashboard/layout/DashboardLayout';
 import { PageHeader } from '@/components/dashboard/DashboardUi';
+import { MockDataBadge } from '@/components/dashboard/MockDataBadge';
 import { Separator } from '@/components/ui/separator';
 import { cardClass, cardContentClass, cardHeaderClass, primaryButtonClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/SectionStyles';
 
 type WeeklyChart = { day: string; minutes: number }[];
-type Stat = { label: string; value: string; note: string };
+type Stat = { label: string; value: string; note: string; mock?: boolean };
 
 function OverviewStats({
   selectedDevice,
@@ -49,13 +50,14 @@ function OverviewStats({
       label: 'Tiempo de pantalla',
       value: selectedDevice ? formatMinutes(todayMinutes ?? settings.usageMinutes) : '-',
       note: selectedDevice && todayMinutes == null ? 'Esperando datos reales' : `Límite local ${formatMinutes(settings.dailyLimitMinutes)}`,
+      mock: !selectedDevice || todayMinutes == null,
     },
     {
       label: 'Dispositivos conectados',
       value: `${online} de ${devices.length || 0}`,
       note: devices.length ? 'Estado en tiempo real' : 'Sin dispositivos',
     },
-    { label: 'Reglas en vista previa', value: String(activeRules), note: 'Solo en el panel, no en el teléfono' },
+    { label: 'Reglas en vista previa', value: String(activeRules), note: 'Solo en el panel, no en el teléfono', mock: true },
     {
       label: 'Almacenamiento usado',
       value: storage?.available && storage.percent != null ? `${storage.percent}%` : '-',
@@ -67,10 +69,13 @@ function OverviewStats({
 
   return (
     <section aria-label="Resumen de hoy" className="grid grid-cols-4 gap-3 max-[1120px]:grid-cols-2 max-[560px]:gap-2">
-      {stats.map(({ label, value, note }) => (
+      {stats.map(({ label, value, note, mock }) => (
         <Card key={label} className={cn(cardClass, 'gap-0 py-0')}>
           <CardContent className="p-4">
-            <p className="text-sm font-medium text-muted-foreground">{label}</p>
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-sm font-medium text-muted-foreground">{label}</p>
+              {mock && <MockDataBadge compact />}
+            </div>
             <strong className="mt-2 block text-2xl font-semibold tabular-nums tracking-tight text-foreground">{value}</strong>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{note}</p>
           </CardContent>
@@ -203,6 +208,7 @@ function FamilyDevicesPanel({
         <div className="flex items-center gap-2 pt-3 text-sm text-muted-foreground">
           <MapPin size={15} className="text-chart-2" />
           <span>Ubicación {locationSharing ? 'compartida' : 'privada'}</span>
+          <MockDataBadge compact className="ml-1" />
           <span className="ml-auto text-primary">{locationSharing ? 'Activa' : 'Configurable'}</span>
         </div>
       </CardContent>
@@ -218,7 +224,10 @@ function RoutinesPanel({ selectedDevice, settings, onNavigate }: { selectedDevic
   return (
     <Card className={cardClass}>
       <CardHeader className={cardHeaderClass}>
-        <div className="min-w-0"><CardTitle className="text-lg font-semibold tracking-tight text-foreground">Rutinas de hoy</CardTitle><CardDescription className="mt-1 text-base text-muted-foreground">{description}</CardDescription></div>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2"><CardTitle className="text-lg font-semibold tracking-tight text-foreground">Rutinas de hoy</CardTitle><MockDataBadge compact /></div>
+          <CardDescription className="mt-1 text-base text-muted-foreground">{description}</CardDescription>
+        </div>
         <Button variant="link" onClick={onNavigate} className="h-auto gap-1.5 p-0 text-base text-primary hover:underline">Ver rutinas <ArrowRight size={14} /></Button>
       </CardHeader>
       <CardContent className={cn(cardContentClass, 'flex flex-col')}>

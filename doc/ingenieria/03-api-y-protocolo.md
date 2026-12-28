@@ -1,6 +1,6 @@
 # API y protocolo consumidos por el panel web
 
-> **Última verificación:** 2026-12-26
+> **Última verificación:** 2026-12-28
 > La fuente canónica de rutas y nombres es `src/lib/endpoints.ts`. El panel no
 > define el contrato: lo consume del servidor.
 
@@ -10,9 +10,10 @@
 - La APK `10`/`3.3.0` acepta `policy.sync`, `policy.status`, `policy.clear`,
   `device.lock`, `geofence.sync`, `geofence.status` y `sos.trigger` por WS; el panel
   aún no los incluye en su catálogo (brecha X-02).
-- Auth: `Authorization: Bearer <access_token>` en cada request excepto las rutas de `PUBLIC_ENDPOINTS` en `src/services/http/client.ts` (`login`, `register`, `refresh`, `logout` y `POST /api/landing/comments`); estas tampoco disparan refresh ni `terminateSession` ante `401`/`403` o `502/503/504`.
-- Renovación proactiva si `isTokenExpiringSoon()` (margen 60 s); `401`: refresh único compartido (`refreshing`, single-flight) y reintento 1 vez; si falla o el servidor no responde, `terminateSession()` y `goToLogin()` (`/login` respetando `BASE_URL`).
-- `403` con `{ error: 'Cuenta bloqueada' }` y errores sin respuesta o `502/503/504`: `terminateSession({ reason: 'blocked'|'offline', revoke: false })`.
+- Auth: `Authorization: Bearer <access_token>` en cada request excepto las rutas de `PUBLIC_ENDPOINTS` en `src/services/http/client.ts` (`login`, `register`, `refresh`, `logout` y `POST /api/landing/comments`); estas tampoco disparan refresh, aviso de indisponibilidad ni `terminateSession` ante `401`/`403` o `502/503/504`.
+- Renovación proactiva si `isTokenExpiringSoon()` o `!isAuthed()` con `refreshToken` (margen `SESSION_REFRESH_SKEW_MS` = 5 min, programación desde `expiresAt - skew` + foco/visibilidad/`pageshow`); `401`: refresh único compartido (`refreshing`, single-flight) con timeout 10 s y hasta 3 intentos ante fallos transitorios sin borrar tokens. Solo un refresh rechazado de forma definitiva (`401` revocado/expirado) llama a `terminateSession()` y `goToLogin()` (`/login` respetando `BASE_URL`).
+- `403` con `{ error: 'Cuenta bloqueada' }` cierra la sesión (`terminateSession({ reason: 'blocked', revoke: false })`). Errores sin respuesta, timeout o `502/503/504`: `markSessionDegraded()` notifica y conserva la sesión, con sonda automática cada 20 s (`ADR-007`).
+- Acción manual «Renovar sesión»: `sessionKeepAlive()` reutiliza `POST /api/auth/refresh` y `GET /api/auth/me` sin endpoints nuevos.
 - Errores: `services/http/errors.ts` extrae `message|error|detail`.
 
 ## 2. REST consumido

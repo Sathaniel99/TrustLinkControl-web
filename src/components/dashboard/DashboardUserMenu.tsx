@@ -1,4 +1,5 @@
-import { HelpCircle, LayoutDashboard, LogOut, Settings2, Shield, Smartphone, User } from "lucide-react";
+import { useState } from "react";
+import { HelpCircle, LayoutDashboard, LogOut, RefreshCw, Settings2, Shield, Smartphone, User } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   DropdownMenu,
@@ -16,11 +17,13 @@ import { ADMIN_ROUTES, DASHBOARD_SECTION_PATHS } from "@/app/route-paths";
 import { env } from "@/config/env";
 import { API_ENDPOINTS } from "@/lib/endpoints";
 import { terminateSession } from "@/services/auth/session";
+import { sessionKeepAlive } from "@/services/auth/keepAlive";
 import { useAuthStore } from "@/store/auth";
 
 export function DashboardUserMenu() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
+  const [renewing, setRenewing] = useState(false);
   const initials = (user?.display_name || user?.email || 'AD').slice(0, 2).toUpperCase();
 
   /**
@@ -100,6 +103,17 @@ export function DashboardUserMenu() {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
 
+        <DropdownMenuItem
+          className="cursor-pointer rounded-md transition-all"
+          disabled={renewing}
+          onClick={() => {
+            setRenewing(true);
+            void sessionKeepAlive().finally(() => setRenewing(false));
+          }}
+        >
+          <RefreshCw className={`size-4 ${renewing ? 'animate-spin' : ''}`} />
+          {renewing ? 'Verificando sesión…' : 'Renovar sesión'}
+        </DropdownMenuItem>
         <DropdownMenuItem
           className="cursor-pointer rounded-md transition-all"
           variant="destructive"

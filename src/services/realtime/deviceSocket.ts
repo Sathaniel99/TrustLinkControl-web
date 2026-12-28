@@ -1,5 +1,5 @@
 import { env } from '@/config/env';
-import { RECONNECT_DELAY_MS } from '@/config/constants';
+import { RECONNECT_DELAY_MS, RECONNECT_MAX_DELAY_MS } from '@/config/constants';
 import { WS_ENDPOINTS } from '@/lib/endpoints';
 import { useAuthStore } from '@/store/auth';
 import type { SignalMessage } from '@/types/websocket';
@@ -28,20 +28,65 @@ export class DeviceSocket {
   private waiters = new Map<string, Waiter>();
   reconnect = true;
   reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  reconnectAttempts = 0;
   subscribed = new Map<string, string | undefined>();
   // Varios hooks pueden suscribirse al mismo dispositivo; solo nos damos de
   // baja en el servidor cuando el último deja de necesitarlo.
   private subscribeRefs = new Map<string, number>();
   connectionHandlers = new Set<(connected: boolean) => void>();
+  authRequiredHandlers = new Set<() => void>();
+
+  /** Registra la renovación de token cuando el servidor rechaza el access (4001/4003). */
+  onAuthRequired(handler: () => void): () => void {
+    this.authRequiredHandlers.add(handler);
+    return () => {
+      this.authRequiredHandlers.delete(handler);
+    };
+  }
+
+  private emitAuthRequired(): void {
+    for (const handler of this.authRequiredHandlers) handler();
+  }
+
+  private failWaiters(reason: string): void {
+    for (const [requestId, waiter] of this.waiters) {
+      clearTimeout(waiter.timer);
+      waiter.reject(new Error(reason));
+      this.waiters.delete(requestId);
+    }
+  }
 
   connect() {
     const token = useAuthStore.getState().token;
-    if (!token || this.ws?.readyState === WebSocket.OPEN || this.ws?.readyState === WebSocket.CONNECTING) return;
-    this.url = `${env.wsBase}${WS_ENDPOINTS.signal}?token=${encodeURIComponent(token)}`;
-    const ws = new WebSocket(this.url);
+    if (!token) return;
+    const url = `${env.wsBase}${WS_ENDPOINTS.signal}?token=${encodeURIComponent(token)}`;
+    if (
+      this.url === url &&
+      this.ws &&
+      (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)
+    ) {
+      return;
+    }
+    clearTimeout(this.reconnectTimer ?? undefined);
+    this.reconnectTimer = null;
+
+    // Al cambiar el token (refresh), sustituye el socket anterior sin disparar
+    // su reconexión ni borrar las suscripciones activas.
+    const previous = this.ws;
+    if (previous) {
+      previous.onclose = null;
+      previous.onerror = null;
+      if (previous.readyState === WebSocket.OPEN || previous.readyState === WebSocket.CONNECTING) {
+        previous.close();
+        this.failWaiters('Token renovado');
+      }
+    }
+    this.url = url;
+    const ws = new WebSocket(url);
     this.ws = ws;
 
     ws.onopen = () => {
+      this.reconnectAttempts = 0;
       for (const [deviceId, accessSessionId] of this.subscribed) {
         this.send(this.subscribePayload(deviceId, accessSessionId));
       }
@@ -65,17 +110,19 @@ export class DeviceSocket {
         /* noop */
       }
     };
-    ws.onclose = () => {
+    ws.onclose = (ev) => {
       if (this.ws === ws) this.ws = null;
       this.emitConnection(false);
-      for (const [requestId, waiter] of this.waiters) {
-        clearTimeout(waiter.timer);
-        waiter.reject(new Error('WebSocket desconectado'));
-        this.waiters.delete(requestId);
-      }
+      this.failWaiters('WebSocket desconectado');
+      if (ev.code === 4001 || ev.code === 4003) this.emitAuthRequired();
       if (this.reconnect) {
+        const delay = Math.min(
+          RECONNECT_DELAY_MS * 2 ** this.reconnectAttempts,
+          RECONNECT_MAX_DELAY_MS
+        );
+        this.reconnectAttempts += 1;
         clearTimeout(this.reconnectTimer ?? undefined);
-        this.reconnectTimer = setTimeout(() => this.connect(), RECONNECT_DELAY_MS);
+        this.reconnectTimer = setTimeout(() => this.connect(), delay);
       }
     };
     ws.onerror = () => ws.close();
@@ -199,14 +246,22 @@ export class DeviceSocket {
   close() {
     this.reconnect = false;
     clearTimeout(this.reconnectTimer ?? undefined);
+    this.reconnectTimer = null;
+    this.reconnectAttempts = 0;
+    this.url = '';
+    this.resetSubscriptions();
     this.ws?.close();
   }
 
-  /** Habilita de nuevo la reconexión tras un login o una sincronización entre pestañas. */
-  reopen() {
-    this.reconnect = true;
+  /** Limpia suscripciones solo en logout/cierre real de sesión. */
+  private resetSubscriptions(): void {
     this.subscribed.clear();
     this.subscribeRefs.clear();
+  }
+
+  /** Habilita de nuevo la reconexión tras un login o una renovación de token. */
+  reopen() {
+    this.reconnect = true;
   }
 }
 

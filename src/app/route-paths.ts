@@ -2,6 +2,7 @@ export const ROUTES = {
   home: '/',
   login: '/login',
   register: '/register',
+  termsConditions: '/terms-conditions',
 } as const;
 
 export const DASHBOARD_SECTION_PATHS = {

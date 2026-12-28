@@ -4,6 +4,7 @@ import { LOGOUT_REQUEST_TIMEOUT_MS } from '@/config/constants';
 import { API_ENDPOINTS } from '@/lib/endpoints';
 import { notify } from '@/lib/notifications';
 import { goToLogin } from '@/services/auth/redirect';
+import { resetSessionStatus } from '@/services/auth/sessionStatus';
 import { deviceSocket } from '@/services/realtime/deviceSocket';
 import { useAuthStore } from '@/store/auth';
 
@@ -51,6 +52,7 @@ export async function terminateSession(options: TerminateSessionOptions = {}): P
   deviceSocket.close();
   useAuthStore.getState().logout();
   clearDeviceSessionStorage();
+  resetSessionStatus();
 
   // El servidor ya tiene POST /api/auth/logout y revoca auth_sessions por `sid`.
   // Se llama con axios directo para no reentrar en el interceptor de `api`.

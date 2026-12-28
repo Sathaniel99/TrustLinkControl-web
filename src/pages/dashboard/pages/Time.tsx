@@ -15,6 +15,7 @@ import { useDeviceSettings, useFamilyStore } from '@/store/family';
 import { DeviceSelector } from '@/components/dashboard/DeviceSelector';
 import { sectionDetails } from '@/components/dashboard/dashboard-types';
 import { IconTile, PageHeader } from '@/components/dashboard/DashboardUi';
+import { MockDataBadge } from '@/components/dashboard/MockDataBadge';
 import { cardClass, cardContentClass, cardHeaderClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/SectionStyles';
 
 export function TimeSection() {
@@ -54,7 +55,7 @@ export function TimeSection() {
           <div className="grid grid-cols-2 gap-[14px] max-[820px]:grid-cols-1">
             <Card className={cardClass}>
               <CardHeader className={cardHeaderClass}>
-                <div className="min-w-0"><CardTitle className="text-lg font-semibold tracking-tight text-foreground">Límite diario de pantalla</CardTitle><CardDescription className="mt-1 text-base text-muted-foreground">{device.name || device.model || 'Dispositivo'} · de lunes a viernes</CardDescription></div>
+                <div className="min-w-0"><div className="flex items-center gap-2"><CardTitle className="text-lg font-semibold tracking-tight text-foreground">Límite diario de pantalla</CardTitle><MockDataBadge compact /></div><CardDescription className="mt-1 text-base text-muted-foreground">{device.name || device.model || 'Dispositivo'} · de lunes a viernes</CardDescription></div>
                 <IconTile tone="mint" className="h-[33px] w-[33px] rounded-[9px]"><Clock3 size={18} /></IconTile>
               </CardHeader>
               <CardContent className={cardContentClass}>
@@ -76,6 +77,7 @@ export function TimeSection() {
                   <span>Hoy · {facts.usage?.available ? 'UsageStatsManager' : 'sin datos reales'}</span>
                   <span className="flex items-center gap-2">
                     <strong className="font-medium text-foreground">{formatMinutes(used)} usados</strong>
+                    {facts.usage?.available !== true && <MockDataBadge compact />}
                     <Button variant="outline" className={secondaryButtonClass} disabled={!facts.canSend || facts.busy} onClick={() => void facts.refresh()}><RefreshCw size={13} /> Actualizar</Button>
                   </span>
                 </div>
@@ -88,7 +90,7 @@ export function TimeSection() {
 
             <Card className={cardClass}>
               <CardHeader className={cardHeaderClass}>
-                <div className="min-w-0"><CardTitle className="text-lg font-semibold tracking-tight text-foreground">Rutinas programadas</CardTitle><CardDescription className="mt-1 text-base text-muted-foreground">Pausas que se repiten cada semana</CardDescription></div>
+                <div className="min-w-0"><div className="flex items-center gap-2"><CardTitle className="text-lg font-semibold tracking-tight text-foreground">Rutinas programadas</CardTitle><MockDataBadge compact /></div><CardDescription className="mt-1 text-base text-muted-foreground">Pausas que se repiten cada semana</CardDescription></div>
                 <IconTile tone="violet" className="h-[33px] w-[33px] rounded-[9px]"><Activity size={18} /></IconTile>
               </CardHeader>
               <CardContent className={cn(cardContentClass, 'flex flex-col')}>
@@ -120,7 +122,7 @@ export function TimeSection() {
 
           <Card className={cardClass}>
             <CardHeader className={cardHeaderClass}>
-              <div className="min-w-0"><CardTitle className="text-lg font-semibold tracking-tight text-foreground">Horario semanal</CardTitle><CardDescription className="mt-1 text-base text-muted-foreground">Ventanas configuradas para {device.name || device.model || 'este dispositivo'}</CardDescription></div>
+              <div className="min-w-0"><div className="flex items-center gap-2"><CardTitle className="text-lg font-semibold tracking-tight text-foreground">Horario semanal</CardTitle><MockDataBadge compact /></div><CardDescription className="mt-1 text-base text-muted-foreground">Ventanas configuradas para {device.name || device.model || 'este dispositivo'}</CardDescription></div>
             </CardHeader>
             <CardContent className={cardContentClass}>
               {chart.length ? <div className="grid grid-cols-7 gap-[10px] max-[560px]:gap-[5px]">
@@ -142,8 +144,8 @@ export function TimeSection() {
                 </Empty>
               )}
               <div className="flex flex-wrap gap-[17px] pt-[6px]">
-                <span className="flex items-center gap-[6px] text-sm text-muted-foreground"><i className="h-2 w-2 rounded-[2px] bg-[color:var(--chart-2)]" /> Tiempo de estudio</span>
-                <span className="flex items-center gap-[6px] text-sm text-muted-foreground"><i className="h-2 w-2 rounded-[2px] bg-[color:var(--chart-3)]" /> Descanso</span>
+                <span className="flex items-center gap-[6px] text-sm text-muted-foreground"><i className="h-2 w-2 rounded-[2px] bg-[color:var(--chart-2)]" /> Tiempo de estudio <MockDataBadge compact /></span>
+                <span className="flex items-center gap-[6px] text-sm text-muted-foreground"><i className="h-2 w-2 rounded-[2px] bg-[color:var(--chart-3)]" /> Descanso <MockDataBadge compact /></span>
               </div>
             </CardContent>
           </Card>

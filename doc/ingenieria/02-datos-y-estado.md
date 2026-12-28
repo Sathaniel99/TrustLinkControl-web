@@ -1,6 +1,6 @@
 # Datos y estado del panel web
 
-> **Última verificación:** 2026-12-25
+> **Última verificación:** 2026-12-28
 > El panel no tiene base de datos propia. Su estado vive en memoria, Zustand
 > persistido y `localStorage` puntual.
 
@@ -15,6 +15,8 @@ flowchart LR
     UI --> LS["localStorage directo"]
     AUTH --> API["Servidor /api"]
     AUTH <--> SYNC["useSessionSync + storage events"]
+    SYNC <--> STATUS["sessionStatus (memoria: online/degraded/restoring)"]
+    STATUS --> BANNER["SessionStatusBanner + useSessionStatus"]
     SYNC --> API
     DEV --> API
     UI --> WS["WS /ws/signal (memoria)"]
@@ -25,7 +27,8 @@ flowchart LR
 
 | Store | Clave | Persiste | Contenido |
 |---|---|---|---|
-| `useAuthStore` (`src/store/auth.ts`) | `trustlink-auth-v1` | `user`, `token`, `refreshToken`, `expiresAt` | Sesión. `merge` deriva `expiresAt` de `expires_in` o claim `exp`; `isAuthed()` exige token vigente; `userSyncing` no se persiste; `setTokens` no rota refresh; `logout` limpia. |
+| `useAuthStore` (`src/store/auth.ts`) | `trustlink-auth-v1` | `user`, `token`, `refreshToken`, `expiresAt` | Sesión. `merge` deriva `expiresAt` de `expires_in` o claim `exp`; `isAuthed()` describe solo vigencia del access (con `refreshToken` presente se renueva en lugar de cerrar); `userSyncing` no se persiste; `setTokens` no rota refresh; `logout` limpia. |
+| `sessionStatus` (`src/services/auth/sessionStatus.ts`) | En memoria (sin clave) | No | `connectivity` (`online`/`degraded`/`restoring`), `lastVerifiedAt`, `lastErrorAt`; expuesto con `useSyncExternalStore` (`useSessionStatus`); solo `terminateSession()` lo reinicia. |
 | `useDeviceStore` (`src/store/devices.ts`) | `trustlink-devices-v1` | `devices`, `selectedId` | Lista y selección. `upsert` reemplaza objetos; `renameDevice`/`setMinor` solo actualizan si el servidor responde. |
 | `useFamilyStore` (`src/store/family.ts`) | `trustlink-family-v1` | `settingsByDevice`, `activityByDevice`, `requestsByDevice` | **Local/preview**. `sessions` existe en memoria pero no se persiste. |
 | `useThemeStore` (`src/store/theme.ts`) | `trustlink-theme` (legado `airdroid-theme`) | tema | `dark` por defecto; aplica `data-theme` y clase `dark`. |

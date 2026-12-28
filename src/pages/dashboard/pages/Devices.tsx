@@ -17,6 +17,7 @@ import { useDeviceStore } from '@/store/devices';
 import { useFamilyStore } from '@/store/family';
 import { sectionDetails } from '@/components/dashboard/dashboard-types';
 import { PageHeader } from '@/components/dashboard/DashboardUi';
+import { MockDataBadge } from '@/components/dashboard/MockDataBadge';
 import { useDashboardUI } from '@/pages/dashboard/layout/DashboardLayout';
 import { cardClass, primaryButtonClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/SectionStyles';
 import { DASHBOARD_SECTION_PATHS } from '@/app/route-paths';
@@ -120,7 +121,7 @@ export function DevicesSection() {
                     </div>
                     <p className="flex min-w-0 items-center gap-1 truncate text-xs text-muted-foreground" title={`${device.brand || ''} ${device.model || ''} · Android ${device.android_version || '-'}`}>
                       <i className={cn('h-[6px] w-[6px] shrink-0 rounded-full', device.online ? 'bg-[color:var(--primary)]' : 'bg-muted-foreground')} />
-                      {device.online ? 'En línea' : formatRelativeTime(device.last_seen_at)} · {battery} · {formatMinutes(used)} · Android {device.android_version || '-'}
+                      {device.online ? 'En línea' : formatRelativeTime(device.last_seen_at)} · {battery} · <span className="inline-flex items-center gap-1">{formatMinutes(used)} <MockDataBadge compact /></span> · Android {device.android_version || '-'}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-0.5">
@@ -139,13 +140,13 @@ export function DevicesSection() {
                       <DropdownMenu.Portal>
                         <DropdownMenu.Content align="end" sideOffset={5} className="z-50 min-w-[200px] rounded-lg border border-border bg-popover p-1 text-sm text-popover-foreground shadow-xl">
                           <DropdownMenu.Item disabled={revoked || busyId === device.id} onSelect={() => updateSettings(device.id, { paused: !paused }, { title: paused ? 'Acceso reanudado' : 'Acceso pausado', detail, tone: paused ? 'mint' : 'amber' })} className="flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50 data-[disabled]:cursor-not-allowed">
-                            {paused ? <Play size={14} /> : <Pause size={14} />} {paused ? 'Reanudar acceso' : 'Pausar acceso'}
+                            {paused ? <Play size={14} /> : <Pause size={14} />} {paused ? 'Reanudar acceso' : 'Pausar acceso'} <MockDataBadge compact className="ml-1" />
                           </DropdownMenu.Item>
                           <DropdownMenu.Item disabled={busyId === device.id} onSelect={() => { setDraftName(device.name || device.model || ''); setNameError(null); setEditingId(device.id); }} className="flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50">
                             <Pencil size={14} /> Renombrar
                           </DropdownMenu.Item>
                           <DropdownMenu.Item disabled={revoked} onSelect={() => updateSettings(device.id, { locationSharing: !locationSharing }, { title: locationSharing ? 'Ubicación desactivada' : 'Ubicación compartida', detail, tone: locationSharing ? 'amber' : 'mint' })} className="flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50">
-                            <MapPin size={14} /> {locationSharing ? 'Ocultar ubicación' : 'Compartir ubicación'}
+                            <MapPin size={14} /> {locationSharing ? 'Ocultar ubicación' : 'Compartir ubicación'} <MockDataBadge compact className="ml-1" />
                           </DropdownMenu.Item>
                           {!revoked && (
                             <>

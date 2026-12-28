@@ -1,17 +1,19 @@
 # Reglas de negocio verificables del panel web
 
-> **Última verificación:** 2026-12-25
+> **Última verificación:** 2026-12-28
 
 ## Sesión y roles
 
 | Regla | Evidencia |
 |---|---|
-| Sin `token` vigente (`expiresAt > Date.now()`) no se abre ninguna ruta protegida; se redirige a `/login`. Mientras el store persistido se hidrata se muestra un `Spinner`, no un redirect prematuro. | `src/app/guards/ProtectedRoute.tsx`, `src/store/auth.ts` (`isAuthed`), `src/hooks/useSessionSync.ts` (`useAuthHydrated`) |
+| Sin `token` vigente (`expiresAt > Date.now()`) y sin `refreshToken` no se abre ninguna ruta protegida; se redirige a `/login`. Si el access caducó pero hay `refreshToken`, se muestra `Spinner` y `ensureFreshToken()` renueva sin redirigir. Mientras el store persistido se hidrata se muestra `Spinner`, no un redirect prematuro. | `src/app/guards/ProtectedRoute.tsx`, `src/store/auth.ts` (`isAuthed`), `src/services/http/client.ts` (`ensureFreshToken`), `src/hooks/useSessionSync.ts` (`useAuthHydrated`) |
 | `/admin` exige `user.role === 'admin'`; si no, vuelve a `/dashboard`. El rol se refresca sin recargar la página. | `src/app/guards/AdminGuard.tsx`, `src/hooks/useSessionSync.ts` |
 | El store de auth guarda `user`, `token`, `refreshToken` y `expiresAt` en `trustlink-auth-v1`; `user.role` es opcional por compatibilidad con sesiones antiguas y `expiresAt` se calcula desde `expires_in` o el claim `exp` del JWT. | `src/store/auth.ts` (`computeExpiresAt`, `merge`) |
-| Todo cierre de sesión pasa por `terminateSession()`: cierra el WS, borra `trustlink-session-*`, revoca el refresh en `/api/auth/logout` si hay red y redirige a `/login`. | `src/services/auth/session.ts`, `src/services/auth/redirect.ts` |
-| Si el servidor no está en línea (sin respuesta, `502/503/504`, fallo de refresh o evento `offline`), se desconecta al usuario sin revocar; ante `401` se renueva una sola vez y se reintenta; ante `403 Cuenta bloqueada` se cierra la sesión. | `src/services/http/client.ts`, `src/hooks/useSessionSync.ts` |
-| El perfil/rol/plan se actualiza desde `/api/auth/me` al arrancar, al volver a la pestaña, al recuperar la red, cada 60 s y ante cambios de token; los eventos `storage` sincronizan login/logout entre pestañas. | `src/hooks/useSessionSync.ts`, `src/app/Providers.tsx` |
+| Todo cierre de sesión definitivo pasa por `terminateSession()`: cierra el WS, borra `trustlink-session-*`, revoca el refresh en `/api/auth/logout` si hay red y redirige a `/login`. | `src/services/auth/session.ts`, `src/services/auth/redirect.ts` |
+| Si el servidor no está en línea (sin respuesta, timeout, `502/503/504` o evento `offline`), se avisa con estado `degraded` y se **conserva la sesión**, reintentando automáticamente (20 s) sin logout; el refresh transitorio reintenta hasta 3 veces sin borrar tokens. Solo un refresh rechazado (`401` revocado/expirado) o `403 Cuenta bloqueada` cierra la sesión. | `ADR-007`, `src/services/http/client.ts`, `src/services/auth/sessionStatus.ts`, `src/hooks/useSessionSync.ts`, `src/components/auth/SessionStatusBanner.tsx` |
+| El access se renueva proactivamente con 5 min de margen (`SESSION_REFRESH_SKEW_MS`), con temporizador dedicado y refuerzo en foco/visibilidad/`pageshow`; el perfil/rol/plan se actualiza desde `/api/auth/me` al arrancar, al volver a la pestaña, al recuperar la red, cada 60 s (20 s si `degraded`) y ante cambios de token; los eventos `storage` sincronizan login/logout entre pestañas. | `src/config/constants.ts`, `src/hooks/useSessionSync.ts`, `src/app/Providers.tsx` |
+| «Renovar sesión» (`sessionKeepAlive`) ejecuta `ensureFreshToken()` + `/api/auth/me` bajo demanda y confirma el estado al usuario, sin ampliar el TTL del servidor ni añadir endpoints. | `src/services/auth/keepAlive.ts`, `src/components/dashboard/DashboardUserMenu.tsx`, `src/components/auth/SessionStatusBanner.tsx` |
+| El WS conserva las suscripciones al renovar el token; un cierre `4001/4003` dispara `refreshAccessToken()` antes de reconectar y nunca cierra la sesión por sí solo. | `src/services/realtime/deviceSocket.ts`, `src/hooks/useSessionSync.ts` (`onAuthRequired`) |
 | `changePassword` guarda el nuevo par de tokens con `setSession`; la sesión actual sigue activa. | `src/pages/dashboard/pages/Profile.tsx` |
 
 ## Dispositivos
@@ -44,6 +46,7 @@
 | `dailyLimitMinutes` se mueve entre 60 y 360 en pasos de 15; cambiarlo solo escribe en el store y añade actividad local. | `src/pages/dashboard/pages/time.tsx` |
 | Las solicitudes web se sintetizan desde eventos del dispositivo cuyo tipo/detail coincide con web/sitio/url; aprobarlas o rechazarlas no envía nada a la APK. | `src/pages/dashboard/pages/web.tsx` |
 | Crear/invitar miembros y comprar Pro son vistas previas con toast informativo. | `src/pages/dashboard/pages/Profile.tsx` |
+| Los datos locales/preview del dashboard y sus variantes llevan el distintivo «Datos de prueba» (`src/components/dashboard/MockDataBadge.tsx`); nunca se aplica a dispositivos/presencia, uso/almacenamiento reales, eventos del servidor ni identidad/cuenta. | `src/pages/dashboard/pages/{OverviewSection,Time,Web,Storage,Activity,Devices,Profile}.tsx` |
 
 ## Preferencias y tema
 

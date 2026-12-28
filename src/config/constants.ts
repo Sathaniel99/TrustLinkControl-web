@@ -11,8 +11,18 @@ export const CAMERA_TIMEOUT_MS = 40_000;
 export const LOCATION_TIMEOUT_MS = 35_000;
 
 export const RECONNECT_DELAY_MS = 2_000;
-// Margen para renovar el access token antes de que caduque.
-export const SESSION_REFRESH_SKEW_MS = 60_000;
+export const RECONNECT_MAX_DELAY_MS = 30_000;
+// Margen amplio para renovar el access token antes de que caduque (evita
+// quedarse sin access si la pestaña estuvo en segundo plano o hubo un corte).
+export const SESSION_REFRESH_SKEW_MS = 5 * 60_000;
+// Renovación del access: timeout corto y reintentos acotados ante fallos transitorios.
+export const SESSION_REFRESH_TIMEOUT_MS = 10_000;
+export const SESSION_REFRESH_MAX_ATTEMPTS = 3;
+export const SESSION_REFRESH_RETRY_BASE_MS = 500;
+// Sonda mientras el servidor está indisponible y límites de avisos/acciones manuales.
+export const SESSION_DEGRADED_PROBE_MS = 20_000;
+export const SESSION_DEGRADED_NOTIFY_MIN_MS = 30_000;
+export const SESSION_KEEP_ALIVE_MIN_MS = 5_000;
 // Frecuencia de refresco del perfil/rol y mínimo entre refrescos por foco/visibilidad.
 export const USER_REFRESH_INTERVAL_MS = 60_000;
 export const USER_REFRESH_MIN_INTERVAL_MS = 10_000;

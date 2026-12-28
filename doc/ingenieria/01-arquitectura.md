@@ -1,6 +1,6 @@
 # Arquitectura del panel web
 
-> **Última verificación:** 2026-12-25
+> **Última verificación:** 2026-12-28
 > Este documento describe la estructura **real** de `src/`.
 
 ## 1. Vista de módulos
@@ -14,6 +14,7 @@ flowchart TD
     APP --> ROUTES["app/AppRoutes.tsx"]
     APP --> PROV["app/Providers.tsx"]
     PROV --> SYNC["hooks/useSessionSync.ts"]
+    PROV --> BANNER["components/auth/SessionStatusBanner.tsx"]
     PROV --> ERR["app/ErrorBoundary.tsx"]
     ROUTES --> GUARDS["app/guards/*"]
     ROUTES --> PAGES["pages/*"]
@@ -33,11 +34,13 @@ flowchart TD
 |---|---|---|
 | `config/env.ts` | Normalizar `VITE_*` y calcular `apiBase/wsBase`. | Llamar a la API. |
 | `lib/endpoints.ts` | Catálogo único de rutas REST/WS y nombres de comando. | Ejecutar peticiones. |
-| `services/http/client.ts` | Axios con `Bearer`, refresh proactivo/single-flight y desconexión ante servidor caído. | Conocer reglas de UI. |
-| `services/auth/session.ts` + `services/auth/redirect.ts` | Fachada única de cierre de sesión y redirección a `/login`. | Duplicar limpieza en componentes. |
-| `services/realtime/deviceSocket.ts` | Conexión WS, `reopen`/`close`, suscripción, correlación por `request_id`. | Interpretar comandos. |
+| `services/http/client.ts` | Axios con `Bearer`, refresh proactivo/single-flight con reintentos acotados y aviso `degraded` sin logout ante servidor caído (`ADR-007`). | Conocer reglas de UI. |
+| `services/auth/session.ts` + `services/auth/redirect.ts` | Fachada única de cierre de sesión definitivo y redirección a `/login`. | Duplicar limpieza en componentes. |
+| `services/auth/sessionStatus.ts` + `hooks/useSessionStatus.ts` | Estado de conectividad en memoria (`online`/`degraded`/`restoring`), aviso limitado y verificación manual. | Persistir estado en `localStorage` ni cerrar sesión por indisponibilidad. |
+| `services/auth/keepAlive.ts` | Acción manual «Renovar sesión» (`ensureFreshToken()` + `/api/auth/me`). | Ampliar TTL del servidor ni contener lógica de UI. |
+| `services/realtime/deviceSocket.ts` | Conexión WS, `reopen`/`close`, suscripción conservada en renovación, `onAuthRequired`, correlación por `request_id`. | Interpretar comandos ni cerrar sesión. |
 | `services/device/commands.ts` | Wrappers de comandos y conversiones Base64/Range. | Acceder a stores de UI. |
-| `hooks/useSessionSync.ts` | Hidratación, refresco de perfil/rol, sync multi-pestaña y eventos de red. | Autorizar rutas por sí mismo. |
+| `hooks/useSessionSync.ts` | Hidratación, renovación programada, refresco de perfil/rol, sync multi-pestaña, sonda `degraded` y eventos de red. | Autorizar rutas por sí mismo. |
 | `store/auth.ts` | Sesión persistida con `expiresAt` y `isAuthed()`/`isTokenExpiringSoon()`. | Validar JWT contra el servidor. |
 | `store/devices.ts` | Lista/selección de dispositivos. | Decidir permisos. |
 | `store/family.ts` | Ajustes familiares locales de vista previa. | Aplicar control en el teléfono. |

@@ -1,6 +1,6 @@
 # Seguridad y permisos del panel web
 
-> **Última verificación:** 2026-12-24
+> **Última verificación:** 2026-12-28
 > La seguridad real la aplica el servidor. El panel implementa controles de UX
 > (guardas, ocultación de rutas) y manejo de sesión.
 
@@ -10,14 +10,15 @@
 - El access token y `expiresAt` se guardan en Zustand persistido (`trustlink-auth-v1`) y el token se envía como `Authorization: Bearer`.
 - El refresh token también se guarda en `localStorage` (en claro) y se usa solo en `POST /api/auth/refresh`.
 - El refresh **no rota** el refresh token; `setTokens` reemplaza el access token y `expiresAt`.
-- Ante `401` se renueva una sola vez (single-flight) y se reintenta; si falla, si la cuenta está bloqueada (`403 Cuenta bloqueada`) o si el servidor no responde (sin red, timeout, `502/503/504`), `terminateSession()` cierra la sesión y redirige a `/login`.
-- `terminateSession()` revoca el refresh token en `POST /api/auth/logout` de forma best-effort cuando hay conectividad (no reintenta si `offline`).
+- Renovación proactiva con margen de 5 min (`SESSION_REFRESH_SKEW_MS`); ante `401` se comparte un único refresh (single-flight, hasta 3 intentos ante fallos transitorios sin borrar tokens). Solo un refresh rechazado de forma definitiva (`401` revocado/expirado) o `403 Cuenta bloqueada` llama a `terminateSession()` y redirige a `/login`.
+- Si el servidor no responde (sin red, timeout, `502/503/504`), `markSessionDegraded()` avisa y **conserva la sesión** con reintentos automáticos (`ADR-007`); no se escribe ni se borra `trustlink-auth-v1`, por lo que un corte en una pestaña no cierra las demás.
+- `terminateSession()` revoca el refresh token en `POST /api/auth/logout` de forma best-effort cuando hay conectividad (no reintenta si `offline`).Si el access ya expiró, `/api/auth/logout` exige `requireUser` y no revoca en servidor (deuda registrada en `09-deuda-tecnica.md`).
 
 ## 2. Autorización en UI
 
 | Control | Implementación | Límite |
 |---|---|---|
-| Ruta privada | `ProtectedRoute` espera hidratación (`useAuthHydrated`) y exige `isAuthed()` (token + `expiresAt` vigente). | No valida la firma del token; el servidor confirma. |
+| Ruta privada | `ProtectedRoute` espera hidratación (`useAuthHydrated`) y muestra `Spinner` mientras `!isAuthed()` pero haya `refreshToken`; solo redirige si no hay sesión restaurable o `terminateSession()` la cerró. | No valida la firma del token; el servidor confirma. |
 | Ruta admin | `AdminGuard` exige `user.role === 'admin'`, refrescado por `useSessionSync` desde `/api/auth/me`. | Confía en el último estado local; el servidor confirma con `403`. |
 | Acceso admin a dispositivo | `access_session_id` en URL + endpoints con `accessSessionId`. | Solo funciona si el servidor emitió la sesión. |
 | Revocación visual | Botones llaman API; no ocultan por permiso fino. | El servidor decide. |
@@ -62,7 +63,7 @@ La web envía comandos, pero los permisos Android los concede la APK en el telé
 | # | Brecha | Impacto | Mitigación actual |
 |---|---|---|---|
 | 1 | Tokens en `localStorage` y en query (`Range`/WS). | Exposición ante XSS/logs. | No hay secretos en VITE; refresh compartido; usar HTTPS/WSS. Cookies HttpOnly/BFF quedan en `ADR-005`. |
-| 2 | `revoke: false` en cierres por servidor caído. | El refresh local ya se borró; la sesión del servidor se revoca al expirar o en logout explícito. | `terminateSession` llama a `/api/auth/logout` en logout voluntario; no reintenta sin red. |
+| 2 | `revoke: false` en cierres por refresh definitivamente rechazado (`401`) o bloqueo (`403`). | El refresh local ya se borró; la sesión del servidor se revoca al expirar o en logout explícito. | Ante servidor caído ya no se cierra la sesión (`ADR-007`); `terminateSession` llama a `/api/auth/logout` en logout voluntario. |
 | 3 | `AdminGuard` mira estado local, pero se refresca vía `/api/auth/me`. | UI engañosa durante la ventana de refresco si el rol cambió. | El servidor devuelve 403 y se cierra la sesión si es bloqueo. |
 | 4 | Sin CSP definida por la web (la sirve el backend). | Depende del backend. | Ver servidor. |
 | 5 | Sin confirmación fuerte para acciones sensibles en algunas rutas. | Borrado/revocación accidental. | Algunas acciones usan `confirm()`. |

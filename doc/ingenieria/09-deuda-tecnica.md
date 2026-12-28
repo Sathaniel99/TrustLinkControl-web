@@ -1,6 +1,6 @@
 # Deuda técnica del panel web
 
-> **Última verificación:** 2026-12-25
+> **Última verificación:** 2026-12-28
 > Prioridad: **P0** seguridad/despliegue; **P1** correctitud/contrato; **P2** mantenibilidad; **P3** mejora.
 
 ## 1. Crítica (P0)
@@ -8,7 +8,8 @@
 | # | Brecha | Evidencia | Impacto | Acción |
 |---|---|---|---|---|
 | 1 | Tokens en `localStorage` y token en URL de WS/Range. | `store/auth.ts`, `deviceSocket.ts`, `endpoints.ts fileRangeUrl` | Robo de sesión ante XSS o fuga por logs/historial. | Mover a cookies HttpOnly/BFF o reducir exposición; pospuesto en `ADR-005-gestion-de-sesion.md` (requiere servidor). |
-| 2 | Refresh token no rota; la revocación al cerrar sesión es best-effort y se omite si no hay red. | `client.ts` (`setTokens`), `services/auth/session.ts` (`terminateSession`) | Reutilización hasta caducidad si falla `POST /api/auth/logout`. | Rotación en servidor y revocación consistente en logout forzado. |
+| 2 | Refresh token no rota; la revocación al cerrar sesión es best-effort, se omite si no hay red y `/api/auth/logout` exige `requireUser` (con access caducado no revoca). | `client.ts` (`setTokens`), `services/auth/session.ts` (`terminateSession`), `../TrustLinkControl-server/src/routes/auth.ts` (`logout`, solo lectura) | Reutilización hasta caducidad si falla `POST /api/auth/logout`; un logout voluntario con access expirado deja la sesión viva en servidor. | Rotación en servidor y revocación consistente en logout forzado (cambio de contrato fuera del alcance de `ADR-007`). |
+| 33 | `ADR-005` exigía logout ante servidor caído; `ADR-007` lo revierte en la web, pero la sesión sigue expirando en el servidor tras 30 días / revocación / rotación de `JWT_*_SECRET`. | `ADR-007`, `../TrustLinkControl-server/src/config.ts` | Tras una caída prolongada o un despliegue que rote secretos, el siguiente refresh `401` cierra sesión; no hay renovación deslizante del refresh (solo lectura del servidor). | Comprobar historial de despliegues ante desconexiones masivas; evaluar sesión deslizante en servidor si se necesita. |
 | 3 | `pnpm.cmd` falla en este entorno por estado de `node_modules`/TTY (`ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY`), aunque existen dependencias. | ejecución 2026-12-15 | Fricción de CI/dev en Windows. | Documentar uso de `npm.cmd`/`CI=true` o normalizar instalación pnpm. |
 
 ## 2. Correctitud y contrato (P1)
@@ -41,7 +42,7 @@
 
 | # | Brecha | Evidencia |
 |---|---|---|
-| 16 | Cobertura de tests acotada (6 archivos, 27 tests): falta UI, guardas, WS y `useSessionSync` montado. | `src/test/*` |
+| 16 | Cobertura de tests acotada (8 archivos, 36 tests): hay guarda y WS simulado, pero falta `useSessionSync` montado con React y E2E de red/WS real. | `src/test/*` |
 | 17 | Warnings de lint `react-refresh/only-export-components` en UI y `FooterParts.tsx`. | `components/ui/*`, `FooterParts.tsx` |
 | 18 | Bundle grande (`index` 767.06 kB tras integrar primitivas Base UI y data tables, `maps` 1,125.77 kB, chunk lazy `AdminDataTable` 54.48 kB). | build 2026-12-25 |
 | 32 | Desbordamiento horizontal de 6 px en la landing a 768 px (`document.documentElement.scrollWidth = 774`). | `src/pages/landing/components/Header.tsx` (`nav` con anclas `md:flex`, `ThemeToggle` y botones «Iniciar sesión»/«Crear cuenta»); medición 2026-12-25 | Ajustar el hueco de la barra en `md` sin ocultar acciones. |
@@ -55,7 +56,7 @@
 
 | # | Mejora |
 |---|---|
-| 24 | Añadir tests de rutas/guardas, `useSessionSync` montado y `deviceSocket.request` (ya se añadieron `authSession.test.ts` y `httpClientSession.test.ts`). |
+| 24 | Añadir tests de rutas, `useSessionSync` montado y `deviceSocket.request` (ya se añadieron `authSession.test.ts`, `httpClientSession.test.ts`, `sessionResilience.test.tsx` y `deviceSocketSession.test.ts`). |
 | 25 | Añadir pruebas E2E con backend simulado. |
 | 26 | Unificar guards y catálogo de enlaces públicos. |
 | 27 | Limpiar `localStorage` por dispositivo al revocar/borrar. |

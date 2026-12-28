@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, MapPin, ShieldCheck, Smartphone, Timer, Users } from 'lucide-react';
 import { useThemeStore } from '@/store/theme';
+import { ROUTES } from '@/app/route-paths';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuthStore } from '@/store/auth';
@@ -228,7 +229,7 @@ export default function LandingPage() {
         //   },
         // ]}
 
-        // legalLinks={[{ label: "Privacy", href: "/privacy" }, { label: "Terms", href: "/terms" }]}
+        legalLinks={[{ label: "Términos y condiciones", href: ROUTES.termsConditions }]}
 
         accent={theme == "dark" ? 'var(--chart-3)' : 'var(--foreground)'}
         tone='auto'

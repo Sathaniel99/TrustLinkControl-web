@@ -13,6 +13,7 @@ import { useDeviceActivity } from '@/store/family';
 import { DeviceSelector } from '@/components/dashboard/DeviceSelector';
 import { sectionDetails } from '@/components/dashboard/dashboard-types';
 import { IconTile, PageHeader } from '@/components/dashboard/DashboardUi';
+import { MockDataBadge } from '@/components/dashboard/MockDataBadge';
 import { cardClass, cardContentClass, cardHeaderClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/SectionStyles';
 
 type TimelineItem = {
@@ -24,6 +25,7 @@ type TimelineItem = {
   tone: 'mint' | 'blue' | 'violet' | 'amber';
   icon: ElementType;
   createdAt: string;
+  mock?: boolean;
 };
 
 function eventPresentation(type: string): Pick<TimelineItem, 'tone' | 'icon' | 'title'> {
@@ -59,6 +61,7 @@ export function ActivitySection() {
       title: entry.title,
       detail: entry.detail,
       meta: 'Cambio desde el panel',
+      mock: true,
       time: formatRelativeTime(entry.createdAt),
       tone: entry.tone,
       icon: entry.title.toLowerCase().includes('ubicación') ? MapPin : ShieldCheck,
@@ -98,7 +101,7 @@ export function ActivitySection() {
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <strong className="text-base font-semibold">{item.title}</strong>
                   <span className="text-sm text-muted-foreground">{item.detail}</span>
-                  <small className="text-sm text-muted-foreground">{item.meta}</small>
+                  <small className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">{item.meta}{item.mock && <MockDataBadge compact />}</small>
                 </span>
                 <time className="whitespace-nowrap text-sm text-muted-foreground">{item.time}</time>
               </article>

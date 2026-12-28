@@ -1,6 +1,6 @@
 # Flujos de negocio del panel web
 
-> **Última verificación:** 2026-12-26
+> **Última verificación:** 2026-12-28
 > Plantilla: estado, objetivo, actores, precondiciones, disparador, pasos, código,
 > datos, mensajes, resultado, errores, límites, evidencia y diagrama.
 > Leyenda de estados en [`doc/README.md`](../README.md#leyenda-de-estados).
@@ -158,15 +158,17 @@ sequenceDiagram
 2. Recibe `{ access_token, refresh_token, user }` y ejecuta `login(user, token, refreshToken)` en el store.
 3. El store persiste `user`, `token` y `refreshToken` en `localStorage.trustlink-auth-v1`.
 4. Navega a `/dashboard`; `ProtectedRoute` solo comprueba la presencia de `token`.
-5. Ante un `401`, el cliente HTTP intenta un refresh una sola vez; si falla, hace `logout()` y redirige a `/login`.
-6. «Cerrar sesión» ejecuta `logout()`, limpia el store y navega a `/login`. **No llama a `/api/auth/logout`.**
+5. `useSessionSync()` renueva el access proactivamente (`SESSION_REFRESH_SKEW_MS` = 5 min, programado desde `expiresAt - skew`, reforzado en foco/visibilidad/pageshow) y refresca perfil/rol/plan desde `/api/auth/me`. Si el access caducó pero hay `refreshToken`, `ProtectedRoute` muestra el `Spinner` y `ensureFreshToken()` renueva sin redirigir.
+6. Ante un `401`, el cliente HTTP comparte un único refresh (single-flight) con hasta 3 intentos ante fallos transitorios; si el servidor rechaza el refresh de forma definitiva, `terminateSession()` limpia la sesión y redirige a `/login`. Si el servidor está caído (`502/503/504`, sin red, timeout), `markSessionDegraded()` notifica y **conserva la sesión**, reintentando automáticamente (`ADR-007`).
+7. «Cerrar sesión» y «Renovar sesión» están en `DashboardUserMenu.tsx`: el primero llama a `terminateSession({ reason: 'logout' })` (limpia store, cierra WS, borra `trustlink-session-*` y revoca en `/api/auth/logout` best-effort); el segundo llama a `sessionKeepAlive()` (`ensureFreshToken()` + `/api/auth/me`).
 
 **Interno (código):**
 - `src/pages/auth/Login.tsx`, `src/pages/auth/components/LoginForm.tsx`.
 - `src/store/auth.ts` — `useAuthStore.login`, `logout`, `isAuthed`, `persist`.
-- `src/app/guards/ProtectedRoute.tsx` — comprueba `token`.
-- `src/services/http/client.ts` — interceptor de request con `Bearer` y refresh compartido.
-- `src/components/dashboard/dahsboard-usermenu.tsx` — cierre de sesión.
+- `src/app/guards/ProtectedRoute.tsx` — espera hidratación y conserva la ruta si hay `refreshToken`.
+- `src/services/http/client.ts` — `refreshAccessToken`, `ensureFreshToken`, interceptores de `Bearer` y refresh.
+- `src/services/auth/session.ts` — `terminateSession`; `src/services/auth/sessionStatus.ts` — `markSessionDegraded`/`markSessionVerified`; `src/services/auth/keepAlive.ts` — `sessionKeepAlive`.
+- `src/hooks/useSessionSync.ts`, `src/hooks/useSessionStatus.ts`, `src/components/auth/SessionStatusBanner.tsx`, `src/components/dashboard/DashboardUserMenu.tsx`.
 
 **Datos y estado:**
 - `localStorage.trustlink-auth-v1` (Zustand persist).
@@ -175,9 +177,10 @@ sequenceDiagram
 **Mensajes, endpoints o eventos:**
 - `POST /api/auth/login` → `{ access_token, refresh_token, expires_in, user }`.
 - `POST /api/auth/refresh` → `{ access_token, expires_in, user }`.
-- `POST /api/auth/logout` existe en el servidor, pero la web **no lo invoca**.
+- `POST /api/auth/logout` → `{ ok: true }`; la web lo llama de forma best-effort desde `terminateSession({ revoke: true })` al cerrar sesión voluntariamente.
+- `GET /api/auth/me` → `User` (verificación manual y sincronización de perfil/rol).
 
-**Resultado:** sesión persistente mientras el refresh sea válido y la cuenta esté activa.
+**Resultado:** sesión persistente mientras el refresh sea válido y la cuenta esté activa; ante caída del servidor se notifica sin desconectar.
 
 **Errores y códigos:**
 | Caso | Respuesta | Efecto |
@@ -185,12 +188,12 @@ sequenceDiagram
 | Credenciales incorrectas | `401` | Mensaje; no se guarda sesión |
 | Cuenta bloqueada | `403` | Mensaje; no se guarda sesión |
 | Rate limit | `429` | Mensaje de espera |
-| Refresh inválido | `401` en refresh | `logout()` + `location.href = '/login'` |
-| Sin red | Error de axios | Mensaje; sesión previa intacta |
+| Refresh revocado/expirado | `401` en refresh | `terminateSession()` → `/login` |
+| Sin red / timeout / `502/503/504` | Error de axios | Aviso `degraded`, sesión local intacta, reintentos automáticos; sin logout |
 
-**Límites y casos borde:** el refresh **no rota**; el token vive en `localStorage` (expuesto a XSS). `ProtectedRoute` no valida el rol ni la expiración del token en cliente; el servidor es quien rechaza. El logout local deja el refresh válido en el servidor hasta su caducidad porque no se revoca.
+**Límites y casos borde:** el refresh **no rota**; el token vive en `localStorage` (expuesto a XSS). `ProtectedRoute` no valida el rol ni la firma del token; el servidor es quien rechaza. Un logout con access caducado puede no revocar en servidor porque `/api/auth/logout` exige `requireUser`. Si el servidor sigue caído hasta la expiración real del refresh, el siguiente refresh `401` cierra la sesión.
 
-**Evidencia / pruebas:** lectura de `LoginForm.tsx`, `store/auth.ts`, `client.ts` y `ProtectedRoute.tsx`; login/refresh probados contra el servidor.
+**Evidencia / pruebas:** `src/test/httpClientSession.test.ts`, `src/test/sessionResilience.test.tsx`, `src/test/authSession.test.ts`; login/refresh probados contra el servidor.
 
 ```mermaid
 sequenceDiagram
@@ -208,8 +211,10 @@ sequenceDiagram
     alt refresh válido
         S-->>W: access nuevo
         W->>S: reintenta petición original
-    else refresh inválido
-        W->>W: logout + /login
+    else servidor inalcanzable
+        W-->>U: Aviso "Servidor no disponible" + reintentos (sesión intacta)
+    else refresh revocado/expirado
+        W->>W: terminateSession + /login
     end
 ```
 
@@ -1141,9 +1146,9 @@ flowchart TD
 | Sin permiso de uso | `permission:false` | Enlace a ajustes del teléfono |
 | `localStorage` lleno | Excepción de persist | Cambio en memoria; se pierde al recargar |
 
-**Límites y casos borde:** **brecha de negocio**: la interfaz sugiere control parental efectivo, pero el código no lo aplica. Los textos «30 min al día», «después de deberes» y «siempre permitido» son etiquetas, no reglas ejecutadas. Aprobar una solicitud no desbloquea el sitio en la APK. Debe presentarse como configuración local/preview mientras no exista contrato con la APK.
+**Límites y casos borde:** **brecha de negocio**: la interfaz sugiere control parental efectivo, pero el código no lo aplica. Los textos «30 min al día», «después de deberes» y «siempre permitido» son etiquetas, no reglas ejecutadas. Aprobar una solicitud no desbloquea el sitio en la APK. Debe presentarse como configuración local/preview mientras no exista contrato con la APK. Los datos locales/preview de `/dashboard` y sus variantes se marcan visualmente con `MockDataBadge` («Datos de prueba»); las métricas reales de `usage.stats`, `storage.stats`, dispositivos, eventos del servidor y cuenta no se marcan.
 
-**Evidencia / pruebas:** lectura de `time.tsx`, `web.tsx` y `store/family.ts`; búsqueda de comandos confirma que no se envía nada.
+**Evidencia / pruebas:** lectura de `time.tsx`, `web.tsx` y `store/family.ts`; `src/components/dashboard/MockDataBadge.tsx` y su uso en `OverviewSection.tsx`, `Time.tsx`, `Web.tsx`, `Storage.tsx`, `Activity.tsx`, `Devices.tsx` y `Profile.tsx`; búsqueda de comandos confirma que no se envía nada.
 
 ```mermaid
 flowchart TD

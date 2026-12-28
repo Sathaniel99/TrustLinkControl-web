@@ -13,8 +13,9 @@ import { WebSection } from '@/pages/dashboard/pages/Web';
 import Login from '@/pages/auth/Login';
 import Register from '@/pages/auth/Register';
 import LandingPage from '@/pages/landing/LandingPage';
+import TermsPage from '@/pages/legal/TermsPage';
 import { Spinner } from '@/components/ui/spinner';
-import { DASHBOARD_SECTION_PATHS } from './route-paths';
+import { DASHBOARD_SECTION_PATHS, ROUTES } from './route-paths';
 
 const Dashboard = lazy(() => import('@/pages/dashboard/pages/Dashboard'));
 const Profile = lazy(() => import('@/pages/dashboard/pages/Profile'));
@@ -43,6 +44,7 @@ export function AppRoutes() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path={ROUTES.termsConditions} element={<TermsPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<DashboardLayout />}>
             <Route index element={<Dashboard />} />

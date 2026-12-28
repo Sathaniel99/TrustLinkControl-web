@@ -1,6 +1,6 @@
 # TrustLinkControl-web — Documentación canónica
 
-> **Última verificación:** 2026-12-26
+> **Última verificación:** 2026-12-28
 > **Fuente de verdad:** el código de `src/` en esta carpeta. Si este documento y el
 > código discrepan, el código gana y hay que corregir el documento en el mismo cambio.
 
@@ -28,7 +28,7 @@ por sí mismo: los envía a la APK a través del servidor.
 | [ingenieria/07-observabilidad-y-errores.md](ingenieria/07-observabilidad-y-errores.md) | Toasts, consola, timeouts, reintentos y diagnóstico |
 | [ingenieria/08-convenciones.md](ingenieria/08-convenciones.md) | Estructura, nombres, imports y reglas de cambio |
 | [ingenieria/09-deuda-tecnica.md](ingenieria/09-deuda-tecnica.md) | Brechas, docs obsoletas y funciones locales |
-| [decisiones/](decisiones/) | ADR-001…ADR-006 |
+| [decisiones/](decisiones/) | ADR-001…ADR-007 |
 
 Apps hermanas:
 
@@ -52,7 +52,7 @@ Apps hermanas:
 | Flujo | Server | APK | Web |
 |---|---|---|---|
 | Registro y Parent ID | S-B01 | — | W-B02 |
-| Login y sesión | S-B02, S-S03 | — | W-B03, W-S03, W-S18 |
+| Login y sesión | S-B02, S-S03 | — | W-B03, W-S03, W-S04, W-S06, W-S18 (`ADR-007`) |
 | Vinculación | S-B04, S-S04 | A-B02, A-S03 | W-B06 |
 | Presencia | S-B05, S-S08 | A-B06, A-S06 | W-S08 |
 | Comando remoto | S-B06, S-S06, S-S07 | A-S07 | W-S06, W-S07 |

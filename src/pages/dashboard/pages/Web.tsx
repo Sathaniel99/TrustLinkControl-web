@@ -14,6 +14,7 @@ import { useDeviceRequests, useDeviceSettings, useFamilyStore, type AccessReques
 import { DeviceSelector } from '@/components/dashboard/DeviceSelector';
 import { sectionDetails } from '@/components/dashboard/dashboard-types';
 import { IconTile, PageHeader } from '@/components/dashboard/DashboardUi';
+import { MockDataBadge } from '@/components/dashboard/MockDataBadge';
 import { cardClass, cardContentClass, cardHeaderClass, secondaryButtonClass } from '@/pages/dashboard/components/sections/SectionStyles';
 
 export function WebSection() {
@@ -65,7 +66,7 @@ export function WebSection() {
           <div className="grid grid-cols-2 gap-[14px] max-[820px]:grid-cols-1">
             <Card className={cardClass}>
               <CardHeader className={cardHeaderClass}>
-                <div className="min-w-0"><CardTitle className="text-lg font-semibold tracking-tight text-foreground">Navegación segura</CardTitle><CardDescription className="mt-1 text-base text-muted-foreground">Filtros y revisión familiar</CardDescription></div>
+                <div className="min-w-0"><div className="flex items-center gap-2"><CardTitle className="text-lg font-semibold tracking-tight text-foreground">Navegación segura</CardTitle><MockDataBadge compact /></div><CardDescription className="mt-1 text-base text-muted-foreground">Filtros y revisión familiar</CardDescription></div>
                 <IconTile tone="blue" className="h-[33px] w-[33px] rounded-[9px]"><Globe2 size={18} /></IconTile>
               </CardHeader>
               <CardContent className={cn(cardContentClass, 'flex flex-col')}>
@@ -94,7 +95,7 @@ export function WebSection() {
             </Card>
             <Card className={cardClass}>
               <CardHeader className={cardHeaderClass}>
-                <div className="min-w-0"><CardTitle className="text-lg font-semibold tracking-tight text-foreground">Límites por categoría</CardTitle><CardDescription className="mt-1 text-base text-muted-foreground">Reglas familiares revisables</CardDescription></div>
+                <div className="min-w-0"><div className="flex items-center gap-2"><CardTitle className="text-lg font-semibold tracking-tight text-foreground">Límites por categoría</CardTitle><MockDataBadge compact /></div><CardDescription className="mt-1 text-base text-muted-foreground">Reglas familiares revisables</CardDescription></div>
                 <IconTile tone="violet" className="h-[33px] w-[33px] rounded-[9px]"><AppWindow size={18} /></IconTile>
               </CardHeader>
               <CardContent className={cn(cardContentClass, 'flex flex-col')}>
@@ -125,7 +126,7 @@ export function WebSection() {
 
           <Card className={cardClass}>
             <CardHeader className={cardHeaderClass}>
-              <div className="min-w-0"><CardTitle className="text-lg font-semibold tracking-tight text-foreground">Solicitudes recientes</CardTitle><CardDescription className="mt-1 text-base text-muted-foreground">Decisiones pendientes de {device.name || device.model || 'este dispositivo'}</CardDescription></div>
+              <div className="min-w-0"><div className="flex items-center gap-2"><CardTitle className="text-lg font-semibold tracking-tight text-foreground">Solicitudes recientes</CardTitle><MockDataBadge compact /></div><CardDescription className="mt-1 text-base text-muted-foreground">Decisiones pendientes de {device.name || device.model || 'este dispositivo'}</CardDescription></div>
               <span className="rounded-md bg-[color-mix(in_srgb,var(--chart-4)_17%,var(--background))] px-2 py-[5px] text-sm text-[color:var(--chart-4)]">{pending.length} {pending.length === 1 ? 'pendiente' : 'pendientes'}</span>
             </CardHeader>
             <CardContent className={cn(cardContentClass, 'flex flex-col')}>
