@@ -30,6 +30,12 @@ export const LOGOUT_REQUEST_TIMEOUT_MS = 3_000;
 export const DEVICE_EVENTS_LIMIT = 50;
 export const REMOTE_SESSIONS_LIMIT = 20;
 export const AUDIT_LIMIT = 100;
+// Analítica de almacenamiento (storage.stats): refresco automático, timeout por
+// petición y sondeo del refresco en segundo plano tras un force_refresh.
+export const STORAGE_POLL_INTERVAL_MS = 60_000;
+export const STORAGE_REQUEST_TIMEOUT_MS = 14_000;
+export const STORAGE_REFRESH_POLL_MS = 2_500;
+export const STORAGE_REFRESH_MAX_WAIT_MS = 40_000;
 
 export const MAP_DEFAULT_CENTER: [number, number] = [-3.7038, 40.4168];
 export const MAP_DEFAULT_ZOOM = 13;

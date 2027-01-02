@@ -1,19 +1,19 @@
 # Pruebas y verificación del panel web
 
-> **Última verificación:** 2026-12-28 (typecheck/lint/test/build web tras `ADR-007`; E2E Contact.tsx previo con mocks; AdminComments verificado por typecheck/build; E2E de pestañas admin pendiente contra servidor real/entorno navegador estable)
+> **Última verificación:** 2027-01-01 (analítica de almacenamiento `storage.stats` en `OverviewStoragePanel` + `useStorageAnalytics`: 20 tests nuevos, 56/56 en verde; typecheck con 6 `TS6133` preexistentes y 0 nuevos; lint 0 errores; `npx vite build` OK y `npm run build` detenido por los `TS6133`; sin E2E físico/PG real)
 
 ## 1. Scripts reales (`package.json`)
 
 | Script | Comando | Estado verificado |
 |---|---|---|
 | `dev` | `vite` | ✅ 2026-12-24 (`--host 127.0.0.1 --port 4173 --strictPort`) para inspección local sin desplegar. |
-| `build` | `tsc && vite build` | ✅ Ejecutado 2026-12-25 (avisos de chunk `index`/`maps`). |
+| `build` | `tsc && vite build` | ⚠️ 2027-01-01: `npm.cmd run build` se detiene en `tsc` por los 6 `TS6133` preexistentes (ajenos a este cambio); `npx.cmd vite build` ✅ (avisos de chunk `index`/`maps`). |
 | `preview` | `vite preview` | No ejecutado. |
-| `typecheck` | `tsc --noEmit` | ✅ 2026-12-28. |
-| `lint` | `eslint .` | ✅ 2026-12-28 (0 errores; warnings `react-refresh/only-export-components` preexistentes). |
+| `typecheck` | `tsc --noEmit` | ❌ 2027-01-01: exactamente 6 `TS6133` preexistentes (`LoginForm.tsx` `Eye`/`EyeOff`; `DashboardSidebar.tsx` `familyName`/`isProfile`; `OverviewSection.tsx` `MapPin`/`locationSharing`); 0 errores nuevos. |
+| `lint` | `eslint .` | ✅ 2027-01-01: 0 errores, 22 warnings preexistentes (react-refresh/only-export-components y los 6 no-unused-vars); los archivos nuevos no añaden warnings. |
 | `format` | `prettier --write .` | No ejecutado (modificaría archivos). |
-| `test` | `vitest run` | ✅ 2026-12-28 (8 archivos, 36 tests). |
-| `check` | typecheck + lint + test + build | Parcialmente ejecutado por pasos; build validado aparte. |
+| `test` | `vitest run` | ✅ 2027-01-01 (10 archivos, 56 tests: 36 previos + 20 nuevos de almacenamiento). |
+| `check` | typecheck + lint + test + build | No ejecutado completo: se corrieron por pasos; `tsc` falla por los 6 `TS6133` preexistentes y `vite build` se validó aparte. |
 
 ## 2. Pruebas automatizadas existentes
 
@@ -27,9 +27,11 @@
 | `src/test/httpClientSession.test.ts` | Interceptor: single-flight ante `401`, `403 Cuenta bloqueada`, `503` sin logout + `degraded`, refresh proactivo, reintentos transitorios, recuperación, `401` definitivo y expiración de access con refresh válido. | `useSessionSync` con React montado, WS real. |
 | `src/test/sessionResilience.test.tsx` | `ProtectedRoute` con access caducado + refresh (sin redirect) y sin refresh (redirect); `sessionKeepAlive` en éxito e indisponibilidad. | `useSessionSync` montado, servidor real. |
 | `src/test/deviceSocketSession.test.ts` | `FakeWebSocket`: conservación de suscripciones al renovar token y reacción a cierre `4001` sin logout. | WS real. |
+| `src/test/storageAnalytics.test.tsx` | `useStorageAnalytics` (10 tests): consulta al montar con `force_refresh:false`; polling 60 s solo visible y `visibilitychange`; `force_refresh:true` + sondeo 2,5 s hasta `computed_at` nuevo/`stale:false`; corte a 40 s; legacy sin `refreshing` no sondea; errores timeout/sin suscripción/`payload.error` y `storageErrorMessage`; offline/sin socket no consulta y `refresh()` no hace nada; `AbortError` silencioso; cambio de dispositivo aborta y descarta respuestas fuera de orden; respuesta automática vieja no pisa un «Actualizar». | APK/servidor reales, temporizadores reales, WS real. |
+| `src/test/overviewStoragePanel.test.tsx` | `OverviewStoragePanel` (10 tests): respuesta v2 con desglose, antigüedad e indicadores y sin `MockDataBadge`; «Acceso parcial» en imágenes/vídeos + aviso `coverage:'partial'`; `available:false` nunca como `0 B`; `query_available:false` con `StatFs` + `warning`; `available:false` sin `breakdown`/`total` como error; error de transporte con reintento; legacy con aviso de actualización/falsos `0 B`; legacy `media_available:false`/`other_bytes:-1`; `stale`/`refreshing`/sin conexión; empty states sin dispositivo/offline. | Integración con el hook real y WS; legacy con datos reales de APK antigua. |
 | `src/test/setup.ts` | Carga `@testing-library/jest-dom/vitest`. | — |
 
-Cobertura real: **media** (utilidades, validadores, sesión, interceptor HTTP, guarda y WS simulado). No hay pruebas de sockets reales, WebRTC ni sincronización multi-pestaña con React montado.
+Cobertura real: **media** (utilidades, validadores, sesión, interceptor HTTP, guarda, WS simulado y analítica de almacenamiento con contrato v2/legacy y estados degradados). No hay pruebas de sockets reales, WebRTC, APK/servidor en vivo ni sincronización multi-pestaña con React montado.
 
 ## 3. Verificación manual recomendada (cuando haya backend)
 
@@ -42,6 +44,7 @@ Cobertura real: **media** (utilidades, validadores, sesión, interceptor HTTP, g
 7. Admin: usuarios/dispositivos/sesiones/auditoría/config/BD.
 8. Acceso admin con `?access_session=`.
 9. `/openkids` y enlace `trustlink://open`.
+10. Almacenamiento en `/dashboard`: APK `11`/`3.4.0` con y sin `manage_all` (`breakdown`, «Acceso parcial», `coverage:'partial'`), `query_available:false` con `StatFs`, `force_refresh` + refresco en segundo plano (sondeo hasta `computed_at` nuevo), APK legacy ≤ `10`/`3.3.0` y errores de suscripción/offline/timeout.
 
 - Guardado de comentarios del landing (2026-12-26, `agent-browser` + Edge con script de init que simula `XMLHttpRequest` para `POST /api/landing/comments`): `201` muestra `Alert` «Comentario guardado» + `notify.success` y limpia campos; `400`, `429` y `503` conservan los valores y emiten `notifyFromError` con el mensaje del servidor sin cerrar sesión ni solicitar refresh; consola vacía (sin PII); `axe-core` 4.12.1 **0 violaciones** en `#contacto` (15 passes, 0 incomplete); `npm.cmd run typecheck`, `lint` (0 errores, 13 warnings), `test` 27/27 y `build` en verde. Servidor verificado con `npm.cmd run typecheck`, `npm.cmd run build` y `app.inject` (`400`/`201`/`429`).
 
@@ -70,6 +73,12 @@ Cobertura real: **media** (utilidades, validadores, sesión, interceptor HTTP, g
 - Pasada de rediseño de `AlertsStep.tsx` como feed de avisos (2026-12-26, `agent-browser` con Edge local): se sustituyó la campana gigante `NotificationBell` (`count={100}`, `animate-pulse`, `inert`) por `StepPanel` (cabecera `BellRing` · «Alertas» · «En tiempo real»), tres tarjetas «Intento de acceso / Ahora / Bloqueado», «Tiempo agotado / Hace 5 min / 21:00» y «Sitio bloqueado / Ayer / Registrado», y la fila «Notificaciones activas» + `StaticToggle`. Los `Badge` `destructive`/`success` requirieron ajustes de contraste AA a 10 px (`bg-destructive text-destructive-foreground dark:bg-destructive`, `text-emerald-800 dark:text-emerald-300`) para pasar `axe-core` en claro y oscuro; `NotificationBell.tsx` se conserva sin cambios para la cabecera real. En los 7 pasos a 320, 375, 640, 768 y 1280 px, claro y oscuro: `overflow === 0`, 0 recortes y 0 enfocables en el paso 7 (altura 253 px), `axe-core` 4.12.1 **0 violaciones** (44 passes, 1 `incomplete` preexistente) en ambos temas y persistencia de la brecha #32 (6 px en `Header.tsx` a 768 px). `npm.cmd run typecheck`, `lint` (0 errores, 13 warnings), `test` (27/27), `build`, `record.js --check` (362/363, sin cambios) y `detect.js` (106 hallazgos, 1 menos que los 107 anteriores, 0 en `AlertsStep.tsx`) en verde.
 - Pasada de visuales de los 7 pasos de `ComoFunciona.tsx` (2026-12-25, `agent-browser` con Edge local): se crearon `StepPanel.tsx` (marco y controles estáticos `StaticToggle`/`StaticCheck`), `RulesStep.tsx`, `ScreenTimeStep.tsx`, `WebFilterStep.tsx` y `ActivityStep.tsx`, se migró `CreateAccountStep.tsx` a `StepPanel`, se eliminó `StepVisual` y `Step.visual` pasó a ser obligatorio; se añadió `inert` y `motion-reduce:animate-none` en `AlertsStep.tsx` (eliminando la violación de foco bajo `aria-hidden`). Se recorrieron los 7 pasos a 320, 375, 640, 768 y 1280 px en claro y oscuro: `overflow === 0` en todos los paneles, sin recortes de contenido salvo el desplazamiento intencionado del `marquee` decorativo de `AlertsStep`, y `axe-core` 4.12.1 **0 violaciones** (44 passes, 1 `incomplete` de contraste preexistente). A 768 px persiste el desbordamiento de 6 px de `Header.tsx` (brecha #32). Corrección aplicada en la pasada: `ScreenTimeStep` usa `<Progress value={65} className="[&_[data-slot=progress-track]]:h-1.5" />` en lugar de anidar `ProgressTrack` (evitaba barra duplicada). `npm.cmd run typecheck`, `lint` (0 errores, 13 warnings fast-refresh), `test` (27/27), `build`, `record.js --check` (362/363, igual a la línea base) y `detect.js` (111 hallazgos, uno menos que la línea base de 112) en verde.
 - Pasada de alta de usuarios y notificaciones globales (2026-12-25, `agent-browser` con Edge local y mocks de `/api/**`, sin backend real): el botón `+` a la derecha de «Buscar» abre `AdminCreateUserDialog` con validación local; `POST /api/admin/users` simulado devuelve `201 { user, parent_id }`, el panel emite `notify.success`, pinta el `parent_id` una sola vez en `AdminNotice` + `CodeDisplay` (ocultar/copiar) y recarga la tabla; 409/respuestas inválidas muestran `Alert` en el modal y `notify.error`; `alert-dialog` global de confirmación abre y cancela correctamente; `axe-core` 4.12.1 devuelve **0 violaciones** en `/admin/users` con el banner de alta visible (45 passes, 1 `incomplete` de contraste por gradientes preexistentes). Se corrigió en esta pasada el contraste de `AdminNotice` en claro/oscuro y se añadió `motion-reduce:animate-none` en `components/ui/alert-dialog.tsx`. `pnpm.cmd run typecheck`, `lint` (0 errores, 13 warnings), `test` (27/27), `build`, `record.js --check` (idéntico a la línea base) y `detect.js` (112 hallazgos de estilo residuales en primitivas y vistas preexistentes) ejecutados el 2026-12-25; `npm.cmd run typecheck` del servidor en verde. La inspección visual se realizó por snapshot accesible y no por imagen, porque el modelo no admite entrada de imágenes.
+- Comprobación 2027-01-01 de analítica de almacenamiento (`storage.stats`, sin dispositivo físico ni PostgreSQL local):
+  - `npm.cmd run typecheck` → salida con exactamente 6 `TS6133` preexistentes y ninguno en `useStorageAnalytics.ts`, `types/device/storage.ts`, tests o helpers nuevos; `OverviewSection.tsx` mantiene solo `MapPin` y `locationSharing` (líneas desplazadas, mismos símbolos).
+  - `npm.cmd run lint` → 0 errores, 22 warnings preexistentes (ningún warning en archivos nuevos).
+  - `npm.cmd run test` → **10 archivos / 56 tests en verde** (`storageAnalytics.test.tsx` 10 y `overviewStoragePanel.test.tsx` 10 nuevos; los 36 previos siguen pasando).
+  - `npx.cmd vite build` → ✅ `built in 15.58s` (avisos de chunk >500 kB preexistentes); `npm.cmd run build` no supera `tsc` por los 6 `TS6133` preexistentes.
+  - Sin E2E con APK real (`adb devices` vacío, Mobilerun 0 dispositivos) ni servidor local contra PostgreSQL (`127.0.0.1:5432` sin escucha; `pg-protocol/dist` ausente, deuda #47 del servidor). El contrato se verificó por código Kotlin/servidor y pruebas simuladas del hook/panel.
 
 ## 5. Riesgos no cubiertos
 
@@ -77,4 +86,5 @@ Cobertura real: **media** (utilidades, validadores, sesión, interceptor HTTP, g
 - Flujos admin destructivos (DB import/delete).
 - Migración de `localStorage` en navegadores con cuotas/privacidad estricta.
 - Compatibilidad móvil real de escritorio de ventanas.
-- Contrato de comandos con versiones antiguas de APK.
+- Contrato de comandos con versiones antiguas de APK; en almacenamiento falta E2E físico con APK `11`/`3.4.0` y con legacy ≤ `10`/`3.3.0`, y contra servidor/PostgreSQL reales.
+- Dependencia de la suscripción WS de `useDeviceFacts` para los comandos de `useStorageAnalytics` (si se retira aquel hook, el nuevo debe suscribirse o reutilizar otro suscriptor activo).

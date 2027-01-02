@@ -1,6 +1,6 @@
 # Flujos de sistema del panel web
 
-> **Última verificación:** 2026-12-28
+> **Última verificación:** 2027-01-01
 > Cada flujo describe el comportamiento **real** de `src/`. Los identificadores
 > `W-Sxx` se usan en la tabla de trazabilidad de `doc/README.md`.
 > El panel **no interpreta** los comandos: los envía por `/ws/signal` y el
@@ -349,6 +349,8 @@ flowchart TD
 
 **Interno (código):**
 - `src/services/realtime/deviceSocket.ts` — `DeviceSocket`, `connect`, `subscribe`, `unsubscribe`, `onConnection`, `onAuthRequired`, `reopen`, `close`, `deviceSocket`.
+- `src/pages/dashboard/hooks/useDevicePresence.ts` — `useSocketConnected` (estado de conexión reutilizable por hooks como `useStorageAnalytics`, sin suscripción propia).
+- `src/hooks/useStorageAnalytics.ts` — consume `useSocketConnected` y `deviceCommands.storageStats`; no llama a `subscribe`/`unsubscribe` ni registra handlers `on` (se apoya en la suscripción activa de `useDeviceFacts` en `OverviewSection`).
 - `src/config/constants.ts` — `RECONNECT_DELAY_MS`, `RECONNECT_MAX_DELAY_MS`.
 - `src/lib/endpoints.ts` — `WS_ENDPOINTS.signal`.
 
@@ -373,9 +375,9 @@ flowchart TD
 | Servidor caído | Backoff 2 s → 30 s | Reintentos indefinidos, sesión intacta |
 | `4001`/`4003` (token inválido) | Cierre del WS | `onAuthRequired` → `refreshAccessToken()` y reconexión con token nuevo |
 
-**Límites y casos borde:** **no hay ping/pong de aplicación**; el navegador/proxy mantiene la conexión. El token va en la URL (`?token=`), por lo que puede quedar en logs. `subscribe` no reenvía el `access_session_id` salvo que cambie; si el servidor invalida el acceso, el cliente se entera por `access_expired`. Al reconectar se reenvían las suscripciones, pero no los comandos en vuelo (ya fueron rechazados). Si el refresh es rechazado de forma definitiva, `terminateSession()` cierra el socket y limpia las suscripciones. Ver `ADR-007`.
+**Límites y casos borde:** **no hay ping/pong de aplicación**; el navegador/proxy mantiene la conexión. El token va en la URL (`?token=`), por lo que puede quedar en logs. `subscribe` no reenvía el `access_session_id` salvo que cambie; si el servidor invalida el acceso, el cliente se entera por `access_expired` (frame `error` correlacionado por `request_id` desde `ADR-008` del servidor). Al reconectar se reenvían las suscripciones, pero no los comandos en vuelo (ya fueron rechazados). Si el refresh es rechazado de forma definitiva, `terminateSession()` cierra el socket y limpia las suscripciones. `unsubscribe` decrementa `subscribeRefs` y solo envía `unsubscribe` al llegar a cero; **no** rechaza los `waiters` en vuelo de ese dispositivo (siguen hasta respuesta, timeout o `AbortSignal`). `request` resuelve `response`/`file-chunk`/`webrtc*`/`error` por `request_id` (`msg.request_id || msg.id`). Ver `ADR-007`.
 
-**Evidencia / pruebas:** `src/test/deviceSocketSession.test.ts` (2 tests: conservación de suscripciones tras renovación y reacción a `4001`); lectura de `deviceSocket.ts`; conexión y reconexión manual con servidor.
+**Evidencia / pruebas:** `src/test/deviceSocketSession.test.ts` (2 tests: conservación de suscripciones tras renovación y reacción a `4001`); lectura de `deviceSocket.ts`, `useDevicePresence.ts` y `useStorageAnalytics.ts`; `src/test/storageAnalytics.test.tsx` (abort, reconexión/canSend y carreras); conexión y reconexión manual con servidor.
 
 ```mermaid
 stateDiagram-v2
@@ -412,7 +414,8 @@ stateDiagram-v2
 **Interno (código):**
 - `src/hooks/useDeviceCommand.ts` — `run`, `cancel`, `busy`, `error`.
 - `src/services/realtime/deviceSocket.ts` — `request`, `cancel`, `waiters`, `RESPONSE_TYPES`.
-- `src/services/device/commands.ts` — `deviceCommands`, timeouts por operación.
+- `src/services/device/commands.ts` — `deviceCommands`, `deviceCommands.storageStats`, `StorageStatsOptions`, timeouts por operación (`STORAGE_REQUEST_TIMEOUT_MS` = 14 s para `storage.stats`).
+- `src/hooks/useStorageAnalytics.ts` — `storageErrorMessage` mapea timeout/offline/sin suscripción y conserva el mensaje de `payload.error`; ignora `AbortError` y descarta respuestas fuera de orden.
 
 **Datos y estado:**
 - `waiters: Map<requestId, Waiter>`.
@@ -427,16 +430,18 @@ stateDiagram-v2
 **Errores y códigos:**
 | Caso | Respuesta | Efecto |
 |---|---|---|
-| Socket cerrado | «WebSocket no conectado» | No se envía |
+| Socket cerrado | `throw new Error('WebSocket no conectado')` síncrono | No se envía ni crea `waiter`; el hook async lo captura como error |
 | Sin dispositivo | «El dispositivo no está disponible» | No se envía |
 | Timeout | «Timeout esperando {command}» | Se libera el `waiter` |
-| `error` del dispositivo | `Error(payload.error)` | Se muestra al usuario |
-| Cancelación | `AbortError` | No se muestra como fallo |
+| `error` del servidor/dispositivo o `payload.error` en `response` | `Error(String(payload.error \|\| payload.message \|\| 'Error del dispositivo'))` | Se rechaza la promesa; `payload.code` se ignora |
+| Respuesta APK con `payload.error` (p. ej. `storage.stats` excepcional) | Llega como `response` pero `request` rechaza por `payload.error` | Se muestra el mensaje de la APK; no se resuelve como estadísticas |
+| Cancelación | `AbortError` (`DOMException`) | No se muestra como fallo |
+| Cancelación por timeout/abort | `clearTimeout`, elimina `waiter` y rechaza | En `useStorageAnalytics` se ignora `AbortError` |
 | Respuesta con otro `request_id` | Se ignora para esa espera | La resuelve su propio `waiter` |
 
-**Límites y casos borde:** `deviceCommands.cameraStop`, `streamCandidate`, `streamStop`, `streamStartSend` y los comandos de una sola vía usan `send`, no `request`, por lo que no esperan respuesta. El servidor **no reenvía** los `error` del dispositivo según el contrato del servidor, pero el cliente sí contempla `type:'error'`. Un `waiter` cancelado no debe dejar temporizador. No hay reintento automático de comandos (salvo WebRTC).
+**Límites y casos borde:** `deviceCommands.cameraStop`, `streamCandidate`, `streamStop`, `streamStartSend` y los comandos de una sola vía usan `send`, no `request`, por lo que no esperan respuesta. `request` es síncrono al lanzar si el WS no está abierto (`!isConnected()`); `waiters` se correlaciona por `msg.request_id || msg.id` en `RESPONSE_TYPES` (`response`, `file-chunk`, `webrtc`, `webrtc-answer`, `webrtc-ice`, `error`). El servidor **no reenvía** `type:'error'` de la APK, pero sí `response` con `payload.error`; el cliente rechaza ambos y no expone `payload.code`, solo el mensaje (deuda #48). `unsubscribe` no limpia waiters en vuelo. Un `waiter` cancelado no deja temporizador. No hay reintento automático de comandos (salvo WebRTC); `storage.stats` usa 14 s por petición y la web gestiona el sondeo de refresco en `useStorageAnalytics`. El servidor correlaciona `request_id` en sus errores previos al reenvío (`ADR-008` del servidor).
 
-**Evidencia / pruebas:** lectura de `useDeviceCommand.ts`, `deviceSocket.ts` y `commands.ts`; prueba manual de batería y archivos.
+**Evidencia / pruebas:** lectura de `useDeviceCommand.ts`, `deviceSocket.ts`, `commands.ts` y `useStorageAnalytics.ts`; `src/test/storageAnalytics.test.tsx` (timeout, sin suscripción, `payload.error`, abort silencioso, carrera/cambio de dispositivo) y `src/test/overviewStoragePanel.test.tsx` (estados degradados); prueba manual de batería y archivos.
 
 ```mermaid
 sequenceDiagram
@@ -986,7 +991,7 @@ flowchart TD
 
 **Límites y casos borde:** `ErrorBoundary` no captura errores asíncronos (promesas, `setTimeout`) ni errores en event handlers; esos deben capturarse localmente. Los toasts no se persisten ni se registran. No hay traducción automática de códigos HTTP; el mensaje depende del servidor. Un error de WebSocket se convierte en mensaje de comando, no en toast global. Al abrirse una nueva confirmación mientras hay otra pendiente, la anterior se resuelve como cancelada.
 
-**Evidencia / pruebas:** lectura de `notifications.ts`, `toast.tsx`, `alert-dialog.tsx`, `GlobalConfirmDialog.tsx`, `session.ts`, `ErrorBoundary.tsx` y `useAdminResource.ts`; `pnpm run test` (27 tests); acciones manuales.
+**Evidencia / pruebas:** lectura de `notifications.ts`, `toast.tsx`, `alert-dialog.tsx`, `GlobalConfirmDialog.tsx`, `session.ts`, `ErrorBoundary.tsx` y `useAdminResource.ts`; `npm.cmd run test` (10 archivos, 56 tests, 2027-01-01); `src/test/overviewStoragePanel.test.tsx` cubre avisos inline de almacenamiento; acciones manuales.
 
 ```mermaid
 flowchart TD
@@ -1017,13 +1022,13 @@ flowchart TD
 4. `build` ejecuta `tsc` y `vite build`; `manualChunks` separa react, mapas e iconos.
 5. `typecheck` es `tsc --noEmit`; `lint` es `eslint .`; `test` es `vitest run`.
 6. `check` encadena typecheck, lint, test y build.
-7. Vitest usa jsdom y `src/test/setup.ts`; las pruebas actuales son `smoke.test.ts`, `stale-device.test.ts`, `adminResponse.test.ts`, `recordFileName.test.ts`, `authSession.test.ts` y `httpClientSession.test.ts` (6 archivos, 27 tests).
+7. Vitest usa jsdom y `src/test/setup.ts`; las pruebas actuales (10 archivos, 56 tests, 2027-01-01) son `smoke.test.ts`, `stale-device.test.ts`, `adminResponse.test.ts`, `recordFileName.test.ts`, `authSession.test.ts`, `httpClientSession.test.ts`, `sessionResilience.test.tsx`, `deviceSocketSession.test.ts`, `storageAnalytics.test.tsx` y `overviewStoragePanel.test.tsx`.
 
 **Interno (código):**
 - `vite.config.ts` — alias, proxy, `manualChunks`.
 - `src/config/env.ts` — `env`.
 - `package.json` — scripts y dependencias.
-- `src/test/setup.ts`, `src/test/smoke.test.ts`, `src/test/stale-device.test.ts`, `src/test/adminResponse.test.ts`, `src/test/recordFileName.test.ts`, `src/test/authSession.test.ts`, `src/test/httpClientSession.test.ts`.
+- `src/test/setup.ts`, `src/test/smoke.test.ts`, `src/test/stale-device.test.ts`, `src/test/adminResponse.test.ts`, `src/test/recordFileName.test.ts`, `src/test/authSession.test.ts`, `src/test/httpClientSession.test.ts`, `src/test/sessionResilience.test.tsx`, `src/test/deviceSocketSession.test.ts`, `src/test/storageAnalytics.test.tsx`, `src/test/overviewStoragePanel.test.tsx`.
 - `.env.example`.
 
 **Datos y estado:**
@@ -1043,9 +1048,9 @@ flowchart TD
 | `VITE_API_BASE` localhost en prod | Se ignora | Usa el origen |
 | Proxy caído | `502` en dev | Peticiones fallan |
 
-**Límites y casos borde:** el proxy solo aplica en desarrollo; en producción el panel debe servirse desde el mismo origen o con `VITE_API_BASE`/`VITE_WS_BASE` correctos. Las variables `VITE_*` son **públicas** en el bundle: nunca deben contener secretos. `pnpm` no está declarado con `packageManager`; los scripts funcionan con npm. La cobertura de tests es mínima: dos archivos, sin pruebas de componentes ni de red.
+**Límites y casos borde:** el proxy solo aplica en desarrollo; en producción el panel debe servirse desde el mismo origen o con `VITE_API_BASE`/`VITE_WS_BASE` correctos. Las variables `VITE_*` son **públicas** en el bundle: nunca deben contener secretos. `pnpm` no está declarado con `packageManager`; los scripts funcionan con npm (en este entorno `npm.cmd`). La cobertura es **media** (10 archivos, 56 tests): hay componentes con Testing Library y WS simulado, pero no sockets reales ni E2E contra servidor/APK. **Limitación 2027-01-01:** `npm.cmd run typecheck` y `npm.cmd run build` fallan por 6 `TS6133` preexistentes ajenos al almacenamiento (`LoginForm.tsx`, `DashboardSidebar.tsx`, `OverviewSection.tsx`; ver `09-deuda-tecnica.md` #37); `npx.cmd vite build` sí compila.
 
-**Evidencia / pruebas:** ejecución de `pnpm.cmd run typecheck`, `lint`, `test` y `build` (ver `doc/ingenieria/06-pruebas-y-verificacion.md`).
+**Evidencia / pruebas:** ejecución de `npm.cmd run typecheck` (6 `TS6133` preexistentes, 0 nuevos), `npm.cmd run lint` (0 errores, 22 warnings preexistentes), `npm.cmd run test` (10 archivos, 56 tests en verde) y `npx.cmd vite build` (OK) el 2027-01-01 (ver `doc/ingenieria/06-pruebas-y-verificacion.md`).
 
 ```mermaid
 flowchart TD
@@ -1120,7 +1125,7 @@ flowchart TD
 
 **Límites y casos borde:** no hay cookies HttpOnly ni BFF (ver `ADR-005` y `ADR-007`). Un servidor caído mantiene la sesión local y avisa; si el rechazo del refresh llega a ser definitivo (30 días, revocación, bloqueo o rotación de secretos JWT en el servidor), se cierra sesión. La sincronización multi-pestaña depende de que el navegador emita `storage` (no se dispara en la misma pestaña).
 
-**Evidencia / pruebas:** `src/test/authSession.test.ts` (7 tests), `src/test/httpClientSession.test.ts` (8 tests), `src/test/sessionResilience.test.tsx` (4 tests), `src/test/deviceSocketSession.test.ts` (2 tests); `npm.cmd run typecheck`, `lint`, `test` (8 archivos, 36 tests) y `build` en verde (2026-12-28).
+**Evidencia / pruebas:** `src/test/authSession.test.ts` (7 tests), `src/test/httpClientSession.test.ts` (8 tests), `src/test/sessionResilience.test.tsx` (4 tests), `src/test/deviceSocketSession.test.ts` (2 tests), `src/test/storageAnalytics.test.tsx` (10 tests), `src/test/overviewStoragePanel.test.tsx` (10 tests); `npm.cmd run typecheck` (6 `TS6133` preexistentes, 0 nuevos), `npm.cmd run lint` (0 errores), `npm.cmd run test` (10 archivos, 56 tests) y `npx.cmd vite build` OK (2027-01-01); `npm.cmd run build` se detiene en `tsc` por los `TS6133` preexistentes #37.
 
 ```mermaid
 flowchart TD

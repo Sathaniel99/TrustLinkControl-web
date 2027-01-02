@@ -128,6 +128,7 @@ export const DEVICE_COMMANDS = {
   locationStatus: 'location.status',
   locationGet: 'location.get',
   locationEnable: 'location.enable',
+  storageStats: 'storage.stats',
   streamStatus: 'stream.status',
   streamStart: 'stream.start',
   streamCandidate: 'stream.candidate',

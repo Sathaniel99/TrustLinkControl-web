@@ -1,6 +1,6 @@
 # Deuda técnica del panel web
 
-> **Última verificación:** 2026-12-28
+> **Última verificación:** 2027-01-01
 > Prioridad: **P0** seguridad/despliegue; **P1** correctitud/contrato; **P2** mantenibilidad; **P3** mejora.
 
 ## 1. Crítica (P0)
@@ -23,12 +23,15 @@
 | 8 | Hay dos archivos `AdminGuard` (app y pages/admin/layout). | `app/guards/AdminGuard.tsx` (canónico), `pages/admin/layout/AdminGuard.tsx` (re-export de compatibilidad) | Duplicación de archivo, sin deriva de lógica; se conserva por fase 2 (`ADR-006`). |
 | 9 | ~~`endpoints.ts` no incluye `/openkids` ni `trustlink://open`.~~ | `lib/endpoints.ts` (`publicLinks`), `DashboardUserMenu.tsx` | Resuelto: catálogo centralizado (el texto de ayuda del menú sigue mencionando `/openkids` como literal informativo). |
 | 10 | `AppErrorBoundary` nombrado pero clase exportada como `ErrorBoundary`; naming menor. | `ErrorBoundary.tsx` | Confusión de mantenimiento. |
-| 11 | Web espera respuestas `error` por WS, pero server doc indica que no reenvía errores de dispositivo al panel. | `deviceSocket.ts`, server `S-S09` | Posibles timeouts opacos. |
+| 11 | Web espera respuestas `error` por WS, pero el servidor no reenvía `type:'error'` del dispositivo al panel (sí `response` con `payload.error`). `deviceSocket.request` rechaza ambos con `Error(payload.error \|\| payload.message \|\| 'Error del dispositivo')`, **ignora `payload.code`** y lanza síncrono si el WS no está abierto; `unsubscribe` no limpia `waiters` en vuelo. En `storage.stats`, un `payload.error` de la APK aunque sea `type:'response'` llega al hook como error de promesa; `useStorageAnalytics` no llama a `useDeviceMessages` (sin toast global `access_expired`/`admin_access_required`). | `deviceSocket.ts`, `useStorageAnalytics.ts`, server `S-S09`/`ADR-008` | Posibles timeouts opacos y diagnóstico limitado al mensaje; el servidor ya correlaciona `request_id` en sus errores (C-06 servidor). |
 | 12 | `usePersistentState` solo mapea legacy para prefijo `trustlink.`. | `usePersistentState.ts` | Claves no prefijadas dependen de fallback manual. |
 | 13 | `README_WEB.md` desactualizado (rutas `src/lib/ws.ts`, `src/lib/device-commands.ts`, política relay forzada). | `README_WEB.md` | Onboarding erróneo. |
 | 14 | `README.md` raíz corto y no apunta claramente a `doc/` como canónico. | `README.md` | Duplicidad. |
 | 15 | El plan proponía `iceTransportPolicy: relay`; el código no lo fuerza. | `useRemoteStream.ts` | Diferencia plan/código a vigilar. |
 | 31 | La APK `10`/`3.3.0` ofrece `policy.*`, `geofence.*`, `device.lock` y `sos.trigger`; el panel no los envía. | `services/device/commands.ts`, `store/family.ts` | Brecha X-02 de trazabilidad; la UI familiar sigue siendo preview. |
+| 34 | **Cobertura parcial de almacenamiento (`ST-01` APK):** sin `MANAGE_EXTERNAL_STORAGE`, `coverage` es `"partial"` y documentos/APKs/otros solo reflejan lo indexado por MediaStore; la web muestra aviso visible siempre, pero no puede corregir los datos. | `OverviewSection.tsx` (`storageNotices`), APK `StorageAnalyticsRepository.kt` (`summarize`), `coverage` en §4.9 | El usuario ve la advertencia, pero el desglose de documentos/APKs/otros puede ser inferior al disco real. Acción: mantener el aviso y revisar cuando la APK cambie la política de permisos. |
+| 35 | **Compatibilidad legacy APK ≤ `10`/`3.3.0` (`ST-07`):** sin `breakdown` ni `*_available`/`query_available`/`coverage`; `other_bytes:-1` si `!media_available`; `mediaTotals` legacy podía devolver `0 B` falsos con permiso denegado; ignora `force_refresh`. La web tolera el esquema y advierte, pero falta E2E real con una APK antigua y retirar la rama cuando el mínimo soportado sea `11`/`3.4.0`. | `OverviewSection.tsx` (`legacyStorageRows`, `storageNotices`), `useStorageAnalytics.ts`, `types/device/storage.ts` (`hasStorageBreakdown`), servidor §4.9 | Falsos `0 B` solo mitigados con aviso; documentos/APKs no visibles en legacy; sin validación en dispositivo físico. Acción: E2E con APK legacy o declarar versión mínima y retirar la rama legacy. |
+| 36 | **Duplicidad y acoplamiento de `storage.stats`:** `useDeviceFacts` (sin tocar) sigue consultando `storage.stats` al montar y en cada `event`/`presence` aunque `OverviewSection` ya no use `facts.storage`, y `Storage.tsx`/`Time.tsx` solo leen campos legacy; además `useStorageAnalytics` no crea suscripción propia y depende de que `useDeviceFacts` mantenga la suscripción del dispositivo seleccionado. No existe `storage.updated`; la web sondea cada 60 s visibles y tras `force_refresh`. | `hooks/useDeviceFacts.ts`, `hooks/useStorageAnalytics.ts`, `OverviewSection.tsx`, `Storage.tsx`, `Time.tsx` | Comandos duplicados y más carga en APK/WS; si se retira `useDeviceFacts` del resumen, los comandos de almacenamiento fallarían con `not_subscribed`. Acción: en fase posterior, hacer opcional la consulta de storage en `useDeviceFacts`, reutilizar la suscripción explícitamente o consolidar un contexto; valorar evento `storage.updated` en contrato futuro. |
 
 ## 1bis. Decisiones y límites de la fase 2 (2026-12-24)
 
@@ -42,9 +45,10 @@
 
 | # | Brecha | Evidencia |
 |---|---|---|
-| 16 | Cobertura de tests acotada (8 archivos, 36 tests): hay guarda y WS simulado, pero falta `useSessionSync` montado con React y E2E de red/WS real. | `src/test/*` |
-| 17 | Warnings de lint `react-refresh/only-export-components` en UI y `FooterParts.tsx`. | `components/ui/*`, `FooterParts.tsx` |
-| 18 | Bundle grande (`index` 767.06 kB tras integrar primitivas Base UI y data tables, `maps` 1,125.77 kB, chunk lazy `AdminDataTable` 54.48 kB). | build 2026-12-25 |
+| 16 | Cobertura de tests acotada (10 archivos, 56 tests): hay guarda, WS simulado y analítica de almacenamiento v2/legacy simulada, pero falta `useSessionSync` montado con React y E2E de red/WS/APK real. | `src/test/*` |
+| 17 | 22 warnings de lint preexistentes: `react-refresh/only-export-components` en UI/`FooterParts.tsx`/`LandingPage.tsx` y 6 `no-unused-vars` (`Eye`/`EyeOff` en `LoginForm.tsx`, `familyName`/`isProfile` en `DashboardSidebar.tsx`, `MapPin`/`locationSharing` en `OverviewSection.tsx`). | `components/ui/*`, `FooterParts.tsx`, `LandingPage.tsx`, `LoginForm.tsx`, `DashboardSidebar.tsx`, `OverviewSection.tsx` |
+| 18 | Bundle grande (`index` 1,082.51 kB tras integrar primitivas Base UI y data tables, `maps` 1,125.77 kB, chunk lazy `AdminDataTable` 54.48 kB). | `npx vite build` 2027-01-01 |
+| 37 | **6 errores `TS6133` preexistentes bloquean `npm.cmd run typecheck` y `npm.cmd run build`** (`tsc` falla antes de `vite build`; `npx vite build` sí compila). Ajenos al cambio de almacenamiento y no corregidos por alcance. | `pages/auth/components/LoginForm.tsx(3)` (`Eye`, `EyeOff`), `DashboardSidebar.tsx(52,59)` (`familyName`, `isProfile`), `OverviewSection.tsx(2,236)` (`MapPin`, `locationSharing`) |
 | 32 | Desbordamiento horizontal de 6 px en la landing a 768 px (`document.documentElement.scrollWidth = 774`). | `src/pages/landing/components/Header.tsx` (`nav` con anclas `md:flex`, `ThemeToggle` y botones «Iniciar sesión»/«Crear cuenta»); medición 2026-12-25 | Ajustar el hueco de la barra en `md` sin ocultar acciones. |
 | 19 | `background-runtime.ts` muy grande y complejo para el valor de producto. | `lib/background-runtime.ts` |
 | 20 | Estados globales/singletons WS dificultan pruebas. | `deviceSocket.ts` |
@@ -72,3 +76,5 @@
 | `README.md` | Resume stack pero no es canónico. | Requiere banner. |
 | `doc/negocio/*` previos a esta sesión | Typos (`ylogout`, `when existe`). | Corregidos. |
 | Plan §4.3 / ADR web | Pedía relay forzado; código no lo fuerza. | Documentado como brecha/realidad en docs. |
+| `doc/README.md` web | Citas falsas: `W-B32` inexistente, `Login y sesión` con `ADR-007`/`S-S06`, `Comando remoto` con `S-B06`, filas faltantes de Perfil/Batería/Sesión remota/Administración y almacenamiento ausente. | **Corregido 2027-01-01:** tabla alineada con servidor (`W-B01`…`W-B31`), fila común de `storage.stats` y nota editorial de `AdminComments.tsx` sin ficha `W-B` propia (brecha editorial vigente). |
+| `ingenieria/03-api-y-protocolo.md` web | Mojibake en flechas/fences (`Cliente ? servidor`, ````json`) y contrato `storage.stats`/errores WS sin sección propia; numeración duplicada `## 6`. | **Corregido 2027-01-01:** flechas/fences UTF-8, §4.9 y §4.10 añadidos, eventos de grabación renumerados a §7. |

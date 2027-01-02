@@ -3,6 +3,7 @@ import {
   CAMERA_TIMEOUT_MS,
   DOWNLOAD_TIMEOUT_MS,
   LOCATION_TIMEOUT_MS,
+  STORAGE_REQUEST_TIMEOUT_MS,
   STREAM_QUALITY_PRESETS,
   THUMBNAIL_TIMEOUT_MS,
 } from '@/config/constants';
@@ -11,6 +12,7 @@ import { deviceSocket } from '@/services/realtime/deviceSocket';
 import type { FileEntry, FileData, ImageQuality } from '@/types/device/files';
 import type { CallEntry, ContactEntry, SmsEntry } from '@/types/device/messaging';
 import type { LocationData, LocationStatus } from '@/types/device/location';
+import type { StorageStatsResponse } from '@/types/device/storage';
 import type { StatusData, StreamQuality } from '@/types/device/streaming';
 
 export { STREAM_QUALITY_PRESETS as streamQualityPresets };
@@ -62,6 +64,12 @@ export interface DeviceAudioRecordingsList {
   error?: string;
   root?: string;
   recordings?: DeviceRecording[];
+}
+
+export interface StorageStatsOptions {
+  forceRefresh?: boolean;
+  timeoutMs?: number;
+  signal?: AbortSignal;
 }
 
 function command<T>(deviceId: string, name: string, params: Record<string, unknown> = {}, timeoutMs?: number) {
@@ -140,6 +148,15 @@ export const deviceCommands = {
   locationGet: (deviceId: string, timeoutMs = 20_000) =>
     command<LocationData>(deviceId, DEVICE_COMMANDS.locationGet, { timeout_ms: timeoutMs }, LOCATION_TIMEOUT_MS),
   locationEnable: (deviceId: string) => command<LocationData>(deviceId, DEVICE_COMMANDS.locationEnable),
+  /** `force_refresh` va directo en `payload`; la APK legacy lo ignora. */
+  storageStats: (deviceId: string, options: StorageStatsOptions = {}) =>
+    deviceSocket.request<StorageStatsResponse>(
+      deviceId,
+      DEVICE_COMMANDS.storageStats,
+      { force_refresh: options.forceRefresh === true },
+      options.timeoutMs ?? STORAGE_REQUEST_TIMEOUT_MS,
+      options.signal
+    ),
   streamStatus: (deviceId: string) => command<StatusData>(deviceId, DEVICE_COMMANDS.streamStatus),
   streamStart: (
     deviceId: string,

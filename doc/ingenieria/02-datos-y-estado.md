@@ -1,6 +1,6 @@
 # Datos y estado del panel web
 
-> **Última verificación:** 2026-12-28
+> **Última verificación:** 2027-01-01
 > El panel no tiene base de datos propia. Su estado vive en memoria, Zustand
 > persistido y `localStorage` puntual.
 
@@ -71,6 +71,7 @@ flowchart LR
 | `userSyncing`, `refreshing` | `store/auth.ts`, `services/http/client.ts` | Indicador de refresco de perfil y promesa single-flight de renovación. |
 | Cola de toasts y `confirmAction` | `components/ui/toast.tsx`, `store/confirm.ts`, `app/GlobalConfirmDialog.tsx` | Notificaciones y petición de confirmación durante la sesión; sin persistencia. |
 | `createdParentId` | `pages/admin/pages/AdminUsers.tsx` | `parent_id` devuelto por `POST /api/admin/users`, visible una sola vez hasta el siguiente alta o recarga. |
+| `stats`, `loading`, `refreshing`, `error`, refs de generación/época/controladores | `hooks/useStorageAnalytics.ts` | Por instancia de `OverviewSection`; se resetea al cambiar de dispositivo y se pierde al desmontar/recargar. No usa `localStorage`; el snapshot de 30 min es local de la APK (`storage_stats_snapshot.json`). |
 
 ## 5. Migración y compatibilidad
 
@@ -104,5 +105,5 @@ Defaults relevantes:
 ## 8. Contratos consumidos (resumen)
 
 - REST: rutas en `lib/endpoints.ts` (`/api/auth/*` incluyendo `me` y `logout`, `/api/devices/*`, `/api/remote/*`, `/api/webrtc/ice`, `/api/admin/*`, `/api/download/apk*`, `/openkids` y `trustlink://open`).
-- WS: `/ws/signal` con mensajes `subscribe`, `unsubscribe`, `command` y respuestas/eventos.
+- WS: `/ws/signal` con mensajes `subscribe`, `unsubscribe`, `command` y respuestas/eventos. `storage.stats` (wrapper `deviceCommands.storageStats`, `payload.force_refresh`) y su tolerancia legacy/v2 están en `ingenieria/03-api-y-protocolo.md` §4.9.
 - El backend canónico de estos contratos está en `TrustLinkControl-server/doc/ingenieria/03-api-y-protocolo.md`.

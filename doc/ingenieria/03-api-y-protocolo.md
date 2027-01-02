@@ -1,6 +1,6 @@
 # API y protocolo consumidos por el panel web
 
-> **Última verificación:** 2026-12-28
+> **Última verificación:** 2027-01-01
 > La fuente canónica de rutas y nombres es `src/lib/endpoints.ts`. El panel no
 > define el contrato: lo consume del servidor.
 
@@ -79,7 +79,7 @@
 | GET | `/api/admin/db/table/:name?...` | Filas con `_rowid` = PK `id` (cadena). |
 | POST/PATCH/DELETE | `/api/admin/db/table/:name(/:rowid)` | CRUD; columnas protegidas en `devices` y `device_access_sessions` bloqueadas. |
 | POST | `/api/admin/db/query` | SQL (`confirm` para mutaciones). |
-| GET | `/api/admin/db/backup` | Volcado l?gico `.sql` (120 s). |
+| GET | `/api/admin/db/backup` | Volcado lógico `.sql` (120 s). |
 | POST | `/api/admin/db/import` | Importa volcado `{ sql, confirm, filename }`; crea snapshot previo (120 s, 128 MB). |
 | GET | `/api/admin/db/snapshots` | Lista snapshots previos. |
 | GET | `/api/admin/db/snapshots/:id` | Descarga snapshot `.sql`. |
@@ -95,17 +95,17 @@
 ## 3. WebSocket `/ws/signal`
 
 - URL: `env.wsBase + /ws/signal?token=<access_token>`.
-- Conexión: `deviceSocket.connect()`; no duplica `OPEN/CONNECTING`; reconexión fija 2 s.
+- Conexión: `deviceSocket.connect()`; no duplica `OPEN/CONNECTING`; reconexión con backoff 2 s → 30 s (`RECONNECT_DELAY_MS`, `RECONNECT_MAX_DELAY_MS`).
 - Suscripción: `{type:"subscribe", device_id, access_session_id?}` / `{type:"unsubscribe", device_id}`. Ref-count por dispositivo.
 - Al abrir/reconectar reenvía suscripciones activas.
 
-### Cliente ? servidor
-``json
+### Cliente → servidor
+```json
 { "type":"command", "device_id":"<uuid>", "request_id":"status-...", "payload": { "command":"status.get" } }
-``
+```
 `request_id` lo genera el cliente (`${command}-${Date.now()}-${random}`) o lo recibe (stream).
 
-### Servidor ? cliente (consumidos)
+### Servidor → cliente (consumidos)
 | Tipo | Uso |
 |---|---|
 | `response` | Resuelve comandos correlacionados. |
@@ -141,6 +141,7 @@
 | `audio.stop` | — | Detiene audio (send). |
 | `location.status/get` | `timeout_ms?` en get | Estado/ubicación. |
 | `location.enable` | — | Solicita activación. |
+| `storage.stats` | `force_refresh?` (booleano directo en `payload`) | Estadísticas de almacenamiento; ver §4.9. |
 | `stream.status` | — | Estado stream. |
 | `stream.start` | `sdp`, `source`, `facing`, `quality`, `width/height/fps` | Inicia WebRTC (send con requestId). |
 | `stream.candidate` | `candidate`, `sdpMid`, `sdpMLineIndex` | ICE candidato. |
@@ -149,11 +150,46 @@
 
 Notas:
 - `camera.stop`, `audio.stop`, `stream.*candidate/stop/startSend` usan `send()` (sin esperar respuesta normal).
-- `useDeviceFacts` también usa `storage.stats`, `usage.stats`, `usage.settings` (fuera de `DEVICE_COMMANDS` pero enviados por `useDeviceCommand`).
+- `storage.stats` está en `DEVICE_COMMANDS` y tiene wrapper `deviceCommands.storageStats(deviceId, { forceRefresh?, timeoutMs?, signal? })`; `useStorageAnalytics` lo usa en `OverviewSection` (§4.9).
+- `useDeviceFacts` sigue enviando por `useDeviceCommand` los nombres literales `storage.stats`, `usage.stats`, `usage.settings`, `internal.list` (no todos están en `DEVICE_COMMANDS`), con timeouts 15 s/20 s/15 s; `Storage.tsx` y `Time.tsx` consumen su resultado legacy.
+
+### 4.9 `storage.stats` (APK `11`/`3.4.0` y legacy)
+
+Contrato canónico completo: `TrustLinkControl-server/doc/ingenieria/03-api-y-protocolo.md` §4.9; implementación APK: `TrustLinkControl-APK/doc/ingenieria/03-api-y-protocolo.md` §3 y flujo `A-S22`. En web lo consumen `StorageStatsResponse` y `hasStorageBreakdown` (`src/types/device/storage.ts`), `deviceCommands.storageStats` (`src/services/device/commands.ts`), `DEVICE_COMMANDS.storageStats` (`src/lib/endpoints.ts`) y `useStorageAnalytics` (`src/hooks/useStorageAnalytics.ts`); lo pinta `OverviewStoragePanel` (`src/pages/dashboard/pages/OverviewSection.tsx`).
+
+**Petición:** `{ type:'command', device_id:'<uuid>', request_id:'storage.stats-…', payload:{ command:'storage.stats', force_refresh?: boolean } }`. `force_refresh` va **directo en `payload`** (la APK legacy lo ignora). El servidor reenvía el payload opaco y aplica `canAccessDevice(..., 'control')`.
+
+**Respuesta v2 en el cable (`response`):** `type:'response'`, `request_id`, `payload` con `command:'storage.stats'`, `schema_version:1` y:
+
+- `available` (boolean): estado de `StatFs`; en el cable se llama `available` (no `stat_available`, que solo existe en el snapshot en disco de la APK).
+- `total`, `free`, `used` (bytes), `percent` (entero `roundToInt` sobre `total`; `0` si `!statAvailable || total <= 0`).
+- `media_available` (legacy: imágenes && vídeos && audio disponibles); `images_bytes`/`images_count`, `videos_bytes`/`videos_count`, `audio_bytes`/`audio_count` (visibles; `0` si la categoría no está disponible); `other_bytes` (legacy `(used - imágenes - vídeos - audio).coerceAtLeast(0)` si `media_available`, `-1` si no).
+- `*_available` v2: `images_available`/`videos_available`/`audio_available` = `query_available && permiso`; `documents_available`/`apks_available`/`other_files_available` = `query_available`; `query_available` = consulta MediaStore correcta.
+- `documents_bytes`/`documents_count`, `apks_bytes`/`apks_count`, `other_files_bytes`/`other_files_count` (`0` si no disponible), `system_apps_bytes` (`(used - rawFilesTotalBytes).coerceAtLeast(0)` si `query_available && available`), `files_total_bytes`, `files_total_count`.
+- `partial_media_access` (`!manage_all && visualUserSelected && !(permImages && permVideo)`), `permissions:{ manage_all, images, video, audio }` (`video` singular), `coverage:'full'|'partial'` (`full` solo si `manage_all`).
+- `breakdown`: 6 claves `images`, `videos`, `audio`, `documents`, `apks` con `{ bytes, count, percent, available }` (`percent` con 1 decimal sobre `used`; `0.0` si `!available || !statAvailable || used <= 0`) y `other` con `{ bytes, percent, available, files_bytes, files_count, system_bytes }` **sin `count`**; `other.bytes = files_bytes_de_otros + system_apps_bytes` si `other_files_available`, si no `0`.
+- Caché: `from_cache`, `stale`, `refreshing` (boolean), `computed_at` (epoch ms; `0` desconocido), `interval_ms:1800000` (30 min), `warning:'MediaStore no disponible o consulta fallida'` **solo** si `!query_available`.
+
+**Respuestas degradadas:**
+- `scanSharedStorage` captura `StatFs` y MediaStore por separado y guarda snapshot igualmente. Si `!statAvailable`: `available:false` **sin `error`** (con `warning` solo si además `!query_available`). Si `statAvailable && !query_available`: `available:true` con `total`/`free`/`used`/`percent` de `StatFs`, `warning`, categorías `available:false` y bytes/count `0`; la UI pinta el espacio real y avisa del desglose no disponible.
+- Fallo excepcional fuera del scan: cuerpo mínimo **sin `breakdown` ni `total`**: `{ command, schema_version:1, available:false, error:'No se pudo calcular el almacenamiento', from_cache:false, computed_at:0, stale:true, refreshing, interval_ms:1800000 }`; excepción en `CommandRouter`: `{ command:'storage.stats', available:false, error: e.message ?? 'Error al leer almacenamiento' }`.
+- **Ojo con `deviceSocket.request`:** rechaza cualquier respuesta con `payload.error` aunque sea `type:'response'`. En la práctica un `storage.stats` con `error` (cuerpo mínimo o `CommandRouter`) llega al hook como `error` de promesa (no como `stats`), y `useStorageAnalytics` lo muestra sin convertirlo en `0 B`; si había `stats` previos los conserva con «No se pudo actualizar: …». El panel también contempla `available:false` sin `error` (fallo de `StatFs`) y muestra `warning`/genérico sin barra ni `0 B`. `hasStorageBreakdown()` comprueba `breakdown` antes de asumir v2.
+- **Caché y sondeo:** la APK cachea en `filesDir/storage_stats_snapshot.json` solo agregados (`SCHEMA_VERSION=1`), auto-refresh 30 min, cooldown de `force_refresh` 30 s, dedupe si `now - computed_at ∈ 0..5000` ms, primer refresco a los 30 s; sin snapshot calcula síncrono (`from_cache:false`) y con snapshot responde `from_cache:true` y lanza refresco en segundo plano si `stale || (forceRefresh && canForceRefresh)`. **No existe evento `storage.updated`:** `useStorageAnalytics` envía `force_refresh:true` con el botón «Actualizar» y sondea `force_refresh:false` cada 2,5 s mientras `refreshing === true` o hasta `computed_at` nuevo y `stale === false`, con tope de 40 s (máx. 40 s) y timeout de 14 s por petición.
+- **Presentación:** `*_available:false` nunca se pinta como `0 B`; imágenes/vídeos con `partial_media_access===true` muestran «Acceso parcial»; `coverage==='partial'` muestra aviso visible siempre; `other` no muestra `count` inventado; `available` admite `from_cache`/`stale`/`refreshing`/`computed_at` como indicadores.
+
+**Compatibilidad APK ≤ `10`/`3.3.0` (legacy):** respuesta `{ command:'storage.stats', available, total, free, used, percent, media_available, images_bytes, images_count, videos_bytes, videos_count, audio_bytes, audio_count, other_bytes, error? }`, **sin** `breakdown`, `query_available`, `coverage` ni `*_available` por categoría. `other_bytes` vale `-1` si `!media_available`; ignora `force_refresh`. La UI muestra las filas Fotos/Vídeos/Audio/Otros, «Sin permiso» si `media_available:false`, `—` para `other_bytes:-1`, «Actualiza la APK en el teléfono para ver documentos y APKs» y advierte de que un `0 B` legacy puede deberse a falta de permiso (posibles falsos `0 B` de `mediaTotals`).
+
+### 4.10 Errores WS y correlación `request_id`
+
+- El servidor (`requestIdOf(msg)` en `src/realtime/ws.ts`, ADR-008 del servidor) añade `request_id` (`msg.request_id || msg.id`) y `device_id` cuando existe a todos sus `error` previos al reenvío que responden a un mensaje del panel: revalidación lazy, suscripción denegada, comando sin suscripción previa (`not_subscribed`), acceso expirado/denegado, dispositivo fuera del hub (`device_offline`), `sendToDevice=false` (`device_offline`) y `admin_access_required`. Ver tabla completa en el §4.10 del servidor.
+- `deviceSocket.request` correlaciona por `msg.request_id || msg.id` en `RESPONSE_TYPES` y rechaza `type:'error'` o `payload.error` con `Error(String(payload.error || payload.message || 'Error del dispositivo'))`; **ignora `payload.code`** (deuda #48), por lo que la UI muestra el mensaje (`'No estás suscrito a ese dispositivo'`, `'El dispositivo está desconectado'`, `'No se pudo entregar el mensaje al dispositivo'`, `'La sesión de acceso ha expirado'`, etc.).
+- Excepciones espontáneas sin `request_id`: `terminateAccessSession` (`{type:'error', device_id, payload:{ code:'access_expired', message }}`), `pong`, `presence`, `subscribed` y `ready`. No existe frame `type:'access_expired'`.
+- La APK nunca usa `type:'error'` para `storage.stats`: responde `type:'response'`; si trae `payload.error`, `request` lo rechaza (ver §4.9). Si la APK se desconecta con un comando en vuelo, el servidor no rechaza el `pending` del panel y la promesa vence por timeout (14 s en `storage.stats`) o `AbortError`.
+- En web `useStorageAnalytics` mapea: timeout → «Tiempo de espera agotado al consultar el almacenamiento»; `device_offline`/«WebSocket no conectado»/«No se pudo entregar…» → «El dispositivo está desconectado»; «No estás suscrito…» → «No estás suscrito a ese dispositivo»; cualquier otro mensaje (incluido `payload.error` de la APK) se conserva literal. Nunca convierte un error en `0 B`.
 
 ## 5. WebRTC / streaming
 
-- ICE: `GET /api/webrtc/ice` ? `ice_servers`.
+- ICE: `GET /api/webrtc/ice` → `ice_servers`.
 - Oferta: cliente crea `RTCPeerConnection` (sin forzar `relay`), genera offer, envía `stream.start`.
 - Answer: espera mensaje `webrtc` con `payload.command === 'answer'` (15 s).
 - Candidatos: envía `stream.candidate`; recibe `webrtc` candidate y los encola hasta `remoteDescription`.
@@ -167,7 +203,7 @@ Notas:
 - No hay versionado de protocolo en la web; cambios de payload deben coordinarse con servidor/APK.
 - El catálogo de comandos es del panel; la APK puede soportar más/menos según versión (ver trazabilidad).
 
-## 6. Eventos de grabación programada
+## 7. Eventos de grabación programada
 
 - La APK emite `audio.schedule.started` / `audio.schedule.completed` / `audio.schedule.failed` (solo metadatos, nunca audio ni PII). MicPanel.tsx escucha `deviceSocket.on` para refrescar el estado y la lista de grabaciones del teléfono; también refresca al abrir y al reconectar.
-- Descarga preferida: `GET /api/devices/:id/files/range?source=recordings&name=<record-*.m4a>` -> `audio.recordings.read` (4 MiB por chunk, sin `MANAGE_EXTERNAL_STORAGE`); `path` (almacenamiento interno) usa `internal.read` y exige `MANAGE_EXTERNAL_STORAGE`. Requiere dispositivo online y permiso `control`; la captura en sí es offline.
+- Descarga preferida: `GET /api/devices/:id/files/range?source=recordings&name=<record-*.m4a>` → `audio.recordings.read` (4 MiB por chunk, sin `MANAGE_EXTERNAL_STORAGE`); `path` (almacenamiento interno) usa `internal.read` y exige `MANAGE_EXTERNAL_STORAGE`. Requiere dispositivo online y permiso `control`; la captura en sí es offline.

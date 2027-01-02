@@ -1,6 +1,6 @@
 # Glosario del panel web
 
-> **Última verificación:** 2026-12-26
+> **Última verificación:** 2027-01-01
 
 Los términos describen lo que el código hace, no lo que sería deseable.
 
@@ -23,7 +23,9 @@ Los términos describen lo que el código hace, no lo que sería deseable.
 | **Respaldo JPEG** | Fotogramas `camera.photo` periódicos usados cuando WebRTC no entrega vídeo. |
 | **Presencia** | `online` de la BD + `online_ws` del detalle + estado de conexión del WS. |
 | **Dispositivo obsoleto** | `isStaleOffline`: más de 2 min sin `lastSeenAt` fresco; bloquea comandos. |
-| **`canSend`** | `online && connected`; condición para habilitar órdenes en la ficha. |
+| **`canSend`** | `online && connected`; condición para habilitar órdenes en la ficha y en `useStorageAnalytics`. |
+| **`storage.stats`** | Comando WS que pide el resumen de almacenamiento a la APK (`StatFs` + `MediaStore`). APK `11`/`3.4.0` responde esquema v2 con `breakdown` de 6 categorías, `coverage`, `from_cache`/`stale`/`refreshing`/`computed_at`; la web tolera el esquema legacy sin `breakdown`. `force_refresh` viaja directo en `payload`. |
+| **`available:false` / `coverage:'partial'`** | Estados de degradación de `storage.stats`: `available:false` invalida el total (nunca se pinta como `0 B`); `coverage:'partial'` indica que faltan permisos de archivos y documentos/APKs/otros solo reflejan lo indexado por MediaStore (la UI avisa siempre). |
 | **SAF** | Storage Access Framework. La APK lista documentos compartidos con `file.*`; el interno usa `internal.*`. |
 | **Range** | Descarga HTTP parcial de archivos grandes por `/api/devices/:id/files/range`, con `?token=`. |
 | **Store familiar** | `useFamilyStore`: ajustes, actividad, solicitudes y sesiones en memoria, persistidos en `trustlink-family-v1`. |

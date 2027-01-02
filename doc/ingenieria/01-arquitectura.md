@@ -1,6 +1,6 @@
 # Arquitectura del panel web
 
-> **Última verificación:** 2026-12-28
+> **Última verificación:** 2027-01-01
 > Este documento describe la estructura **real** de `src/`.
 
 ## 1. Vista de módulos
@@ -39,7 +39,9 @@ flowchart TD
 | `services/auth/sessionStatus.ts` + `hooks/useSessionStatus.ts` | Estado de conectividad en memoria (`online`/`degraded`/`restoring`), aviso limitado y verificación manual. | Persistir estado en `localStorage` ni cerrar sesión por indisponibilidad. |
 | `services/auth/keepAlive.ts` | Acción manual «Renovar sesión» (`ensureFreshToken()` + `/api/auth/me`). | Ampliar TTL del servidor ni contener lógica de UI. |
 | `services/realtime/deviceSocket.ts` | Conexión WS, `reopen`/`close`, suscripción conservada en renovación, `onAuthRequired`, correlación por `request_id`. | Interpretar comandos ni cerrar sesión. |
-| `services/device/commands.ts` | Wrappers de comandos y conversiones Base64/Range. | Acceder a stores de UI. |
+| `services/device/commands.ts` | Wrappers de comandos (incl. `deviceCommands.storageStats`, timeout 14 s), conversiones Base64/Range. | Acceder a stores de UI. |
+| `hooks/useStorageAnalytics.ts` | Analítica real de almacenamiento (`storage.stats`): consulta al montar, polling 60 s visible, `force_refresh` + sondeo de `refreshing`, errores legibles y descarte de respuestas fuera de orden. | Persistir datos, abrir otra suscripción WS o interpretar el comando en UI. |
+| `types/device/storage.ts` | Contrato `StorageStatsResponse` v2/legacy, `StorageBreakdown` y guard `hasStorageBreakdown`. | Contener lógica de presentación. |
 | `hooks/useSessionSync.ts` | Hidratación, renovación programada, refresco de perfil/rol, sync multi-pestaña, sonda `degraded` y eventos de red. | Autorizar rutas por sí mismo. |
 | `store/auth.ts` | Sesión persistida con `expiresAt` y `isAuthed()`/`isTokenExpiringSoon()`. | Validar JWT contra el servidor. |
 | `store/devices.ts` | Lista/selección de dispositivos. | Decidir permisos. |
@@ -66,7 +68,7 @@ TrustLinkControl-web/
 ¦   +-- components/                 # UI base, brand, dashboard compartido
 ¦   +-- pages/                      # landing, auth, dashboard, admin
 ¦   +-- types/                      # tipos de dominio y API
-¦   +-- test/                       # setup y 6 archivos de pruebas (27 tests)
+¦   +-- test/                       # setup y 10 archivos de pruebas (56 tests)
 +-- public/brand/                   # logos
 +-- index.html                      # script de tema antes de React
 +-- vite.config.ts / vitest.config.ts
@@ -77,13 +79,13 @@ TrustLinkControl-web/
 ## 3. Orden de arranque
 
 1. `index.html` aplica el tema guardado (`trustlink-theme` o legado `airdroid-theme`).
-2. `main.tsx` importa `storage-migration.ts` (copia `airdroid*` ? `trustlink*`).
+2. `main.tsx` importa `storage-migration.ts` (copia `airdroid*` → `trustlink*`).
 3. `initTheme()` sincroniza el DOM con el store.
 4. Se monta `App` en `#app`.
 5. `Providers` monta `useSessionSync()` e instala `ErrorBoundary`, `TooltipProvider` y `Toaster`.
 6. `AppRoutes` resuelve guardas (con espera de hidratación) y carga páginas con `lazy` + `Suspense`.
 
-No hay bootstrap remoto obligatorio para renderizar, pero si el usuario tiene sesión y el servidor no responde, `useSessionSync()`/`client.ts` cierran la sesión y redirigen a `/login`.
+No hay bootstrap remoto obligatorio para renderizar. Si el usuario tiene sesión y el servidor no responde, `useSessionSync()`/`client.ts` pasan a estado `degraded` con aviso (`SessionStatusBanner`) sin cerrar sesión (`ADR-007`); el cierre definitivo solo ocurre ante un `401` de refresh irrecuperable.
 
 ## 4. Ciclo de una vista protegida
 
@@ -112,7 +114,7 @@ sequenceDiagram
 
 - **Rutas**: declarativas en `AppRoutes.tsx`; paths en `route-paths.ts`.
 - **Páginas**: orquestan UI y llaman hooks/servicios; no construyen URLs a mano.
-- **Hooks**: encapsulan carga, polling, suscripciones y estado local (`useSessionSync`, `useDeviceCommand`, `useRemoteStream`, `useDevicePresence`).
+- **Hooks**: encapsulan carga, polling, suscripciones y estado local (`useSessionSync`, `useDeviceCommand`, `useRemoteStream`, `useDevicePresence`, `useStorageAnalytics`).
 - **Servicios**: traducen operaciones a `api`/`deviceSocket` y usan `endpoints.ts`.
 - **Stores**: Zustand con `persist` para sesión/dispositivos/familia/tema.
 - **Tipos**: `src/types/*` define contratos locales y respuestas esperadas.

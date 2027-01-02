@@ -1,6 +1,6 @@
 # Flujos de negocio del panel web
 
-> **Última verificación:** 2026-12-28
+> **Última verificación:** 2027-01-01
 > Plantilla: estado, objetivo, actores, precondiciones, disparador, pasos, código,
 > datos, mensajes, resultado, errores, límites, evidencia y diagrama.
 > Leyenda de estados en [`doc/README.md`](../README.md#leyenda-de-estados).
@@ -222,8 +222,8 @@ sequenceDiagram
 
 ## W-B04 — Panel principal: resumen del ecosistema
 
-**Estado:** Implementado
-**Objetivo:** ofrecer una vista agregada del dispositivo seleccionado, sus datos reales de uso/almacenamiento y el estado de la familia.
+**Estado:** Implementado (analítica de almacenamiento real en `OverviewStoragePanel` con tolerancia legacy; datos familiares locales/preview)
+**Objetivo:** ofrecer una vista agregada del dispositivo seleccionado, sus datos reales de uso y almacenamiento (`storage.stats`) y el estado de la familia.
 **Actores:** tutor.
 **Precondiciones:** sesión iniciada; opcionalmente un dispositivo vinculado.
 
@@ -231,54 +231,81 @@ sequenceDiagram
 
 **Pasos:**
 1. `Dashboard` renderiza `OverviewSection` dentro de `DashboardLayout`.
-2. Se toman los dispositivos del `deviceStore` y el seleccionado.
-3. `useDeviceFacts` consulta `storage.stats` (cada 15 s), `usage.stats` (20 s) y `internal.list` sobre rutas multimedia (15 s por ruta), con deduplicación.
-4. Las tarjetas muestran tiempo de hoy (con su «Límite local»), dispositivos online, «Reglas en vista previa» y almacenamiento; el código distingue los datos reales del estado local.
-5. El gráfico semanal usa `usage.daily`; sin datos explica si falta permiso y ofrece `usage.settings`.
-6. Los paneles de dispositivos, rutinas y almacenamiento navegan a sus secciones.
-7. Si no hay datos reales se muestra un estado vacío explícito («Sin datos reales»).
+2. Se toman los dispositivos del `deviceStore` y el seleccionado; `OverviewSection` invoca `useDeviceFacts(selectedDevice?.id, selectedDevice?.online)` y `useStorageAnalytics(selectedDevice?.id, selectedDevice?.online)`.
+3. `useDeviceFacts` (sin cambios en este cambio) mantiene la suscripción WS del dispositivo (`deviceSocket.subscribe`), consulta al montar/cambiar de dispositivo y ante cada `event`/`presence`: `storage.stats` (timeout 15 s), `usage.stats` (timeout 20 s) e `internal.list` sobre varias rutas multimedia (timeout 15 s por ruta), en paralelo; no tiene temporizador periódico ni dedupe real. `OverviewSection` sigue usando `facts.usage`, `facts.canSend` y `facts.openUsageSettings`, pero `OverviewStats` y `OverviewStoragePanel` ya no leen `facts.storage`. `Storage.tsx` y `Time.tsx` siguen consumiendo `useDeviceFacts` con el esquema legacy; por eso el resumen lanza `storage.stats` dos veces (deuda registrada en `ingenieria/09-deuda-tecnica.md`).
+4. `useStorageAnalytics`:
+   - `canSend = !!deviceId && online && connected`, con `useSocketConnected()` (`src/pages/dashboard/hooks/useDevicePresence.ts`). No crea suscripción propia `presence`/`event`: reutiliza la suscripción que `useDeviceFacts` mantiene para el dispositivo seleccionado y solo envía comandos si `canSend`.
+   - En `useEffect` por `[deviceId, canSend]`: aborta la petición anterior e invalida su generación; resetea `stats`/`error` solo al cambiar de `deviceId`; limpia `loading`/`refreshing`; si `canSend`, consulta al montar/cambiar de dispositivo o al recuperar socket con `deviceCommands.storageStats(deviceId, { forceRefresh:false, timeoutMs: STORAGE_REQUEST_TIMEOUT_MS })` (14 s). Repite cada 60 s (`STORAGE_POLL_INTERVAL_MS`) únicamente con `document.visibilityState === 'visible'` y al volver a visible por `visibilitychange`.
+   - Las respuestas automáticas llevan la época (`manualEpochRef`): una respuesta antigua se descarta si hubo un «Actualizar» posterior; los `AbortError` se ignoran sin mostrarse como error; el desmontaje o cambio de conexión/dispositivo aborta también la petición manual y limpia su estado.
+   - Botón «Actualizar almacenamiento» (`refresh()`): deshabilitado sin dispositivo, sin `canSend` o mientras `refreshing`; envía `force_refresh:true` y, si la respuesta trae `refreshing === true`, sondea cada 2,5 s (`STORAGE_REFRESH_POLL_MS`) con `force_refresh:false` mientras `refreshing === true` o hasta observar `computed_at` nuevo con `stale === false`, con tope de 40 s (`STORAGE_REFRESH_MAX_WAIT_MS`). No existe evento `storage.updated`; si la APK no trae `refreshing` (legacy), no se sondea.
+5. Presentación en `OverviewStoragePanel` (`analytics: StorageAnalyticsState`):
+   - `stats === null`: empty state de selección de dispositivo, «Consultando almacenamiento…», error de transporte o «El dispositivo está desconectado.» / «Sin conexión en tiempo real para consultar el almacenamiento.» según `selectedDevice.online`.
+   - `stats.available !== true`: muestra `stats.error` o `stats.warning` o el genérico «La APK no pudo leer el almacenamiento.»; nunca pinta barra ni `0 B`; `StorageNotices` añade error de actualización, aviso sin conexión o avisos de cobertura/permiso sin duplicar el mensaje principal; «Desactualizado» es un indicador de estado.
+   - `available === true` con `breakdown` (APK `11`/`3.4.0`): `used` / `total`, `Progress` con `percent`, «Libre: free», indicadores «En caché» (`from_cache`), «Desactualizado» (`stale`) y «Actualizando…» (`refreshing`), antigüedad «Calculado …» a partir de `computed_at`; filas Imágenes, Vídeos, Audio, Documentos, APKs y Otros con bytes y conteo cuando está disponible. `breakdown.other` no trae `count` y no se inventa. Una categoría con `available:false` nunca se pinta como `0 B`: imágenes/vídeos con `partial_media_access === true` muestran «Acceso parcial»; el resto, «Sin permiso» o `—`. Con `query_available:false` se muestran `used`/`free` de `StatFs`, el `warning` de MediaStore y las categorías como `—`. Avisos visibles siempre con `coverage === 'partial'`, `partial_media_access`, `stats.warning`, error de refresco o `canSend === false` conservando los últimos datos.
+   - `available === true` sin `breakdown` (APK ≤ `10`/`3.3.0`): filas Fotos, Vídeos, Audio y Otros con `images_bytes`, `videos_bytes`, `audio_bytes` y `other_bytes`; con `media_available === false` los medios muestran «Sin permiso» (no `0 B`) y `other_bytes:-1` muestra `—`. Se muestra «Actualiza la APK en el teléfono para ver documentos y APKs» y, si alguna fila vale `0 B`, el aviso de que en una APK antigua puede deberse a falta de permiso.
+   - `OverviewStats` usa el nuevo `stats` solo para la tarjeta «Almacenamiento usado» (`available` + `percent`/`used`/`total`); sin datos reales muestra `-` y «Sin datos reales». `MockDataBadge` no se aplica a almacenamiento real ni a esta tarjeta; permanece en reglas/rutinas locales.
+6. El gráfico semanal usa `usage.daily`; sin datos explica si falta permiso y ofrece `usage.settings`.
+7. Los paneles de dispositivos, rutinas y almacenamiento navegan a sus secciones.
+8. Si no hay datos reales se muestra un estado vacío explícito.
 
 **Interno (código):**
 - `src/pages/dashboard/pages/Dashboard.tsx` — entrada.
-- `src/pages/dashboard/pages/OverviewSection.tsx` — `OverviewSection`, `OverviewStats`, `WeeklyUsagePanel`, `RoutinesPanel`, `OverviewStoragePanel`.
-- `src/hooks/useDeviceFacts.ts` — consultas periódicas y `refresh`, `openUsageSettings`.
+- `src/pages/dashboard/pages/OverviewSection.tsx` — `OverviewSection`, `OverviewStats`, `WeeklyUsagePanel`, `RoutinesPanel`, `OverviewStoragePanel` y auxiliares `storageBytesLabel`, `breakdownStorageRows`, `legacyStorageRows`, `storageNotices`, `StorageNotices`.
+- `src/hooks/useStorageAnalytics.ts` — `useStorageAnalytics`, `storageErrorMessage`, `StorageAnalyticsState`.
+- `src/types/device/storage.ts` — `StorageStatsResponse`, `StorageBreakdown`, `StorageBreakdownCategory`, `StorageBreakdownOther`, `hasStorageBreakdown`.
+- `src/services/device/commands.ts` — `deviceCommands.storageStats`, `StorageStatsOptions` (wrapper de `deviceSocket.request`).
+- `src/lib/endpoints.ts` — `DEVICE_COMMANDS.storageStats = 'storage.stats'`.
+- `src/config/constants.ts` — `STORAGE_POLL_INTERVAL_MS`, `STORAGE_REQUEST_TIMEOUT_MS`, `STORAGE_REFRESH_POLL_MS`, `STORAGE_REFRESH_MAX_WAIT_MS`.
+- `src/hooks/useDeviceFacts.ts` — consultas reales de uso/medios (no modificado) y suscripción WS; `refresh`, `openUsageSettings`.
 - `src/store/devices.ts` — `useSelectedDevice`.
 
 **Datos y estado:**
 - `deviceStore` persistido (`trustlink-devices-v1`) para lista y selección.
-- `familyStore` persistido (`trustlink-family-v1`) para límites/rutinas.
-- Datos de uso/almacenamiento solo en memoria de la página.
+- `familyStore` persistido (`trustlink-family-v1`) para límites/rutinas (local/preview).
+- `stats`, `loading`, `refreshing`, `error` y refs (`generationRef`, `manualEpochRef`, controladores y `autoInFlightRef`) viven solo en memoria de `useStorageAnalytics`; no se persiste almacenamiento en `localStorage`.
+- La caché de 30 min y el snapshot `storage_stats_snapshot.json` viven únicamente en la APK; la web no cachea entre recargas.
 
 **Mensajes, endpoints o eventos:**
-- Comandos: `storage.stats`, `usage.stats`, `internal.list` (varias rutas), `usage.settings`.
-- WS: `event` y `presence` refrescan las consultas.
+- Comandos: `storage.stats` (con `payload.force_refresh` booleano directo), `usage.stats`, `internal.list` (varias rutas), `usage.settings`.
+- WS: `event` y `presence` refrescan `useDeviceFacts`; `useStorageAnalytics` solo usa el estado de conexión y su propio temporizador/visibilidad. No hay `storage.updated`.
+- Errores correlacionados del servidor (`not_subscribed`, `device_offline`, `access_expired`, `admin_access_required`, `forbidden`): `deviceSocket.request` rechaza con `Error(payload.message)` (ignora `payload.code`).
 
-**Resultado:** resumen comprensible; los datos del dispositivo son reales cuando la APK responde.
+**Resultado:** resumen comprensible con datos reales del dispositivo; el almacenamiento se presenta con desglose real cuando la APK lo envía, degradado de forma explícita si faltan permisos/consulta o si la APK es legacy, sin convertir nunca `available:false` en `0 B`.
 
 **Errores y códigos:**
 | Caso | Respuesta | Efecto |
 |---|---|---|
-| APK no responde | Timeout del comando | `available:false`; estado vacío |
+| APK no responde | Timeout de `storage.stats` (14 s en el hook) | Error «Tiempo de espera agotado al consultar el almacenamiento»; sin `stats` no hay `0 B`; con datos previos se conservan y se avisa «No se pudo actualizar: …» |
+| Dispositivo offline / WS cerrado | `canSend=false` | No se envían comandos; botón deshabilitado; empty «El dispositivo está desconectado.» o aviso si ya había datos |
+| Sin suscripción / acceso denegado | `Error(payload.message)` del servidor | «No estás suscrito a ese dispositivo» o mensaje literal; nunca `0 B` |
+| APK responde `payload.error` | `deviceSocket.request` rechaza aunque sea `type:'response'` | `error` visible; si es la primera carga no hay estadísticas; si había datos se muestran con aviso |
+| `StatFs` falla | `available:false` sin `error` (con o sin `warning`) | Empty con `warning`/genérico «La APK no pudo leer el almacenamiento.»; sin barra ni `0 B` |
+| MediaStore falla con `StatFs` OK | `available:true`, `query_available:false`, `warning` | Se pintan `used`/`free`/`percent` y aviso; categorías `—` |
+| Categoría sin permiso / acceso parcial | `breakdown.*.available:false`, `partial_media_access` | «Acceso parcial» en imágenes/vídeos si aplica; «Sin permiso»/`—`; nunca `0 B` |
+| Cobertura parcial | `coverage:'partial'` | Aviso visible siempre (documentos/APKs/otros pueden estar incompletos) |
+| APK legacy ≤ 10/3.3.0 | Sin `breakdown`; `other_bytes:-1` si `!media_available` | Filas legacy, «Actualiza la APK en el teléfono para ver documentos y APKs» y aviso de falsos `0 B`; sin documentos/APKs |
 | Sin permiso de uso | `usage.permission === false` | CTA «Abrir permiso en el teléfono» |
-| Dispositivo offline | `canSend` falso | No se envían comandos |
 | Sin dispositivos | Lista vacía | Texto «No hay dispositivos vinculados» |
 
-**Límites y casos borde:** «Reglas en vista previa» se calcula con el **estado familiar local**, no con reglas aplicadas por el servidor; el panel de rutinas añade «solo en el panel». El «Límite local» y «Sin datos reales» se muestran como tales, sin presentarlos como valores aplicados al teléfono. Los datos se refrescan solo con la página montada; volver a entrar reinicia el ciclo. La selección de dispositivo se conserva entre sesiones.
+**Límites y casos borde:** «Reglas en vista previa» se calcula con el **estado familiar local**, no con reglas aplicadas por el servidor; el panel de rutinas añade «solo en el panel». El «Límite local» y «Sin datos reales» se muestran como tales, sin presentarlos como valores aplicados al teléfono. La selección de dispositivo se conserva entre sesiones; los datos de almacenamiento se refrescan solo con la página montada y se pierden al recargar (la caché real está en la APK). Con `coverage === 'partial'` (sin acceso total de archivos) documentos/APKs/otros solo reflejan lo indexado por MediaStore (ST-01). Con APK legacy puede haber falsos `0 B` sin permiso (ST-07) y `force_refresh` se ignora. `useDeviceFacts` sigue lanzando `storage.stats` en paralelo en el resumen y `Storage.tsx`/`Time.tsx` aún leen solo campos legacy (fuera de alcance). `deviceSocket.request` no expone `payload.code` (solo el mensaje) y no rechaza `waiters` al hacer `unsubscribe`. La tarjeta superior «Almacenamiento usado» puede mostrar `percent` de `StatFs` con `query_available:false`; el aviso de desglose no disponible está en el panel.
 
-**Evidencia / pruebas:** lectura de `OverviewSection.tsx` y `useDeviceFacts.ts`; prueba de humo.
+**Evidencia / pruebas:** lectura de `OverviewSection.tsx`, `useStorageAnalytics.ts`, `commands.ts`, `endpoints.ts`, `types/device/storage.ts`, `useDeviceFacts.ts` y `deviceSocket.ts`; `src/test/storageAnalytics.test.tsx` (10 tests) y `src/test/overviewStoragePanel.test.tsx` (10 tests); `npm.cmd run test` 10 archivos/56 tests en verde (2027-01-01); `npm.cmd run typecheck` con exactamente los 6 `TS6133` preexistentes y 0 nuevos; `npm.cmd run lint` 0 errores/22 warnings preexistentes; `npx.cmd vite build` OK (el script `build` se detiene en `tsc` por los `TS6133` ajenos). Sin E2E real con APK/servidor en esta sesión (sin dispositivo físico y PostgreSQL local caído).
 
 ```mermaid
 flowchart TD
     A[/dashboard/] --> B[OverviewSection]
     B --> C[deviceStore: seleccionado]
     C --> D[useDeviceFacts]
-    D -->|15 s| E[storage.stats]
-    D -->|20 s| F[usage.stats]
-    D -->|15 s por ruta| G[internal.list]
-    E --> H[Tarjetas y almacenamiento]
+    C --> E[useStorageAnalytics]
+    D -->|timeout 15 s / 20 s / 15 s por ruta; al montar y en event/presence| F[storage.stats · usage.stats · internal.list]
+    D -.->|uso heredado en Storage.tsx y Time.tsx| F
+    E -->|montar, cada 60 s visible, visibilitychange; timeout 14 s| G[storage.stats force_refresh:false]
+    E -->|botón Actualizar: force_refresh:true + sondeo 2,5 s hasta 40 s| G
+    G --> H[deviceCommands.storageStats → deviceSocket.request]
     F --> H
-    G --> H
-    B --> I[familyStore: rutinas y reglas]
+    H --> I[Panel: OverviewStats + OverviewStoragePanel]
+    F -->|usage.daily| J[WeeklyUsagePanel]
+    B --> K[familyStore: rutinas y reglas locales]
 ```
 
 ---

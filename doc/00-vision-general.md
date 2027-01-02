@@ -1,6 +1,6 @@
 # Visión general del panel web
 
-> **Última verificación:** 2026-12-26
+> **Última verificación:** 2027-01-01
 
 ## Qué es
 
@@ -22,7 +22,7 @@ todo lo sensible lo ejecuta la APK y todo lo autoriza el servidor.
 | Tiempo real | `WebSocket` nativa en `src/services/realtime/deviceSocket.ts` |
 | Mapas | MapLibre GL 6.20 (estilos Carto y teselas ArcGIS) |
 | Iconos | `lucide-react` y `@remixicon/react` |
-| Pruebas | Vitest 2 + jsdom + Testing Library; 6 archivos, 27 tests |
+| Pruebas | Vitest 2 + jsdom + Testing Library; 10 archivos, 56 tests (2027-01-01) |
 | Lint/format | ESLint 10, Prettier 3 |
 
 Alias `@` → `./src`. Puerto de desarrollo 5173 con `host: true`.
@@ -48,8 +48,9 @@ canal es `/ws/signal`, donde envía `command` y recibe `response`, `event`,
 ## Qué hace
 
 - Landing pública, registro con Parent ID, login y sesión persistente; envío de comentarios/recomendaciones desde `#contacto` (`POST /api/landing/comments`, sin token, para revisión del administrador).
-- Panel familiar: resumen, dispositivos, tiempo, filtros web, almacenamiento y
-  actividad.
+- Panel familiar: resumen, dispositivos, tiempo, filtros web, almacenamiento real
+  (`storage.stats` con desglose `StatFs`/MediaStore en APK `11`/`3.4.0`, tolerancia
+  legacy y avisos de cobertura parcial) y actividad.
 - Escritorio del dispositivo con ventanas movibles: archivos, cámara, pantalla,
   micrófono, SMS, llamadas, ubicación y notificaciones.
 - Descarga de archivos por HTTP `Range` con `?token=`.
@@ -81,7 +82,7 @@ canal es `/ws/signal`, donde envía `command` y recibe `response`, `event`,
 | App | Rol | Contrato que intercambia |
 |---|---|---|
 | Servidor | Autoridad | `/api/auth/*`, `/api/devices/*`, `/api/remote/*`, `/api/admin/*`, `/ws/signal`, `/api/webrtc/ice`, `/api/download/apk` |
-| APK | Ejecutor | Comandos `storage.*`, `file.*`, `internal.*`, `camera.*`, `stream.*`, `sms.*`, `contacts.*`, `calls.*`, `location.*`, `battery.get` |
+| APK | Ejecutor | Comandos `storage.stats`, `file.*`, `internal.*`, `camera.*`, `stream.*`, `sms.*`, `contacts.*`, `calls.*`, `location.*`, `battery.get`, `usage.*` |
 | Web | Cliente | Envía `command` con `request_id`; consume `response`, `event`, `webrtc`, `file-chunk`, `error` |
 
 ## Principios verificables

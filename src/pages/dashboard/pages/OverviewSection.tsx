@@ -1,9 +1,12 @@
-import { ArrowRight, BatteryMedium, HardDrive, Image as ImageIcon, Info, MapPin, Music2, ShieldCheck, Smartphone, Video } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { ArrowRight, BatteryMedium, FileText, HardDrive, Image as ImageIcon, Info, MapPin, Music2, Package, RefreshCw, ShieldCheck, Smartphone, Video, type LucideIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { formatBytes } from '@/services/device/commands';
 import { formatMinutes, formatRelativeTime } from '@/lib/format';
-import { useDeviceFacts, type StorageStats, type UsageStats } from '@/hooks/useDeviceFacts';
+import { useDeviceFacts, type UsageStats } from '@/hooks/useDeviceFacts';
+import { useStorageAnalytics, type StorageAnalyticsState } from '@/hooks/useStorageAnalytics';
+import { hasStorageBreakdown, type StorageBreakdown, type StorageBreakdownCategory, type StorageStatsResponse } from '@/types/device/storage';
 import type { Device as DeviceData } from '@/store/devices';
 import { useDeviceStore, useSelectedDevice } from '@/store/devices';
 import type { DeviceSettings } from '@/store/family';
@@ -34,7 +37,7 @@ function OverviewStats({
   selectedDevice?: DeviceData;
   settings: DeviceSettings;
   devices: DeviceData[];
-  storage: StorageStats | null;
+  storage: StorageStatsResponse | null;
   todayMinutes?: number;
 }) {
   const online = devices.filter((device) => device.online).length;
@@ -248,13 +251,186 @@ function RoutinesPanel({ selectedDevice, settings, onNavigate }: { selectedDevic
   );
 }
 
-function OverviewStoragePanel({ selectedDevice, storage, onNavigate }: { selectedDevice?: DeviceData; storage: StorageStats | null; onNavigate: () => void }) {
-  const ready = !!selectedDevice && !!storage?.available;
-  const rows = [
-    { label: 'Fotos', value: storage?.media_available ? storage.images_bytes : null, icon: ImageIcon },
-    { label: 'Vídeos', value: storage?.media_available ? storage.videos_bytes : null, icon: Video },
-    { label: 'Audio', value: storage?.media_available ? storage.audio_bytes : null, icon: Music2 },
+type StorageRow = { label: string; value: string; icon: LucideIcon; count?: number };
+
+function storageBytesLabel(value: number | undefined): string {
+  return typeof value === 'number' && Number.isFinite(value) ? formatBytes(value) : '—';
+}
+
+function breakdownStorageRows(stats: StorageStatsResponse, breakdown: StorageBreakdown): StorageRow[] {
+  const mediaValue = (item: StorageBreakdownCategory | undefined, allowPartial: boolean) => {
+    if (item?.available === true) return storageBytesLabel(item.bytes);
+    if (stats.query_available === false) return '—';
+    if (allowPartial && stats.partial_media_access === true) return 'Acceso parcial';
+    return 'Sin permiso';
+  };
+  const row = (label: string, icon: LucideIcon, item: StorageBreakdownCategory | undefined, value: string): StorageRow => ({
+    label,
+    icon,
+    value,
+    count: item?.available === true && typeof item.count === 'number' ? item.count : undefined,
+  });
+  return [
+    row('Imágenes', ImageIcon, breakdown.images, mediaValue(breakdown.images, true)),
+    row('Vídeos', Video, breakdown.videos, mediaValue(breakdown.videos, true)),
+    row('Audio', Music2, breakdown.audio, mediaValue(breakdown.audio, false)),
+    row('Documentos', FileText, breakdown.documents, breakdown.documents?.available === true ? storageBytesLabel(breakdown.documents.bytes) : '—'),
+    row('APKs', Package, breakdown.apks, breakdown.apks?.available === true ? storageBytesLabel(breakdown.apks.bytes) : '—'),
+    // `breakdown.other` no trae `count`: no se inventa ninguno en la UI.
+    row('Otros', HardDrive, undefined, breakdown.other?.available === true ? storageBytesLabel(breakdown.other.bytes) : '—'),
   ];
+}
+
+function legacyStorageRows(stats: StorageStatsResponse): { rows: StorageRow[]; hasZero: boolean } {
+  const media = stats.media_available === true;
+  const otherBytes = typeof stats.other_bytes === 'number' && stats.other_bytes >= 0 ? stats.other_bytes : null;
+  const rows: StorageRow[] = [
+    { label: 'Fotos', icon: ImageIcon, value: media ? storageBytesLabel(stats.images_bytes) : 'Sin permiso' },
+    { label: 'Vídeos', icon: Video, value: media ? storageBytesLabel(stats.videos_bytes) : 'Sin permiso' },
+    { label: 'Audio', icon: Music2, value: media ? storageBytesLabel(stats.audio_bytes) : 'Sin permiso' },
+    { label: 'Otros', icon: HardDrive, value: otherBytes != null ? formatBytes(otherBytes) : '—' },
+  ];
+  return { rows, hasZero: rows.some((row) => row.value === '0 B') };
+}
+
+function storageNotices(
+  stats: StorageStatsResponse,
+  options: { legacy?: boolean; legacyZero?: boolean; error?: string | null; canSend?: boolean; skip?: string } = {}
+): string[] {
+  const notices: string[] = [];
+  if (stats.warning) notices.push(stats.warning);
+  if (stats.error) notices.push(stats.error);
+  if (options.legacy) {
+    notices.push('Actualiza la APK en el teléfono para ver documentos y APKs');
+    if (options.legacyZero) notices.push('En una APK antigua, un valor 0 B puede deberse a falta de permiso.');
+  }
+  if (stats.coverage === 'partial') {
+    notices.push('Cobertura parcial: algunos archivos pueden no estar indexados por MediaStore y quedan en «Otros».');
+  }
+  if (stats.partial_media_access === true) {
+    notices.push('Acceso parcial a fotos y vídeos: faltan permisos en la APK.');
+  }
+  if (options.error) notices.push(`No se pudo actualizar: ${options.error}`);
+  if (options.canSend === false) notices.push('El dispositivo está desconectado; se muestran los últimos datos recibidos.');
+  return notices.filter((notice) => notice !== options.skip);
+}
+
+function StorageNotices({ notices }: { notices: string[] }) {
+  if (!notices.length) return null;
+  return (
+    <div className="mt-2 flex flex-col gap-1.5">
+      {notices.map((notice, index) => (
+        <p key={`${index}-${notice}`} className="rounded-md bg-muted px-2.5 py-1.5 text-xs leading-relaxed text-muted-foreground">{notice}</p>
+      ))}
+    </div>
+  );
+}
+
+export function OverviewStoragePanel({ selectedDevice, analytics, onNavigate }: { selectedDevice?: DeviceData; analytics: StorageAnalyticsState; onNavigate: () => void }) {
+  const { stats, loading, refreshing, error, canSend, refresh } = analytics;
+  let content: ReactNode;
+
+  if (!selectedDevice) {
+    content = (
+      <Empty className="min-h-[150px] gap-2 !rounded-none !border-0 !p-0 text-base text-muted-foreground">
+        <EmptyHeader className="max-w-none gap-2">
+          <EmptyMedia className="mb-0"><HardDrive size={19} /></EmptyMedia>
+          <EmptyDescription className="text-base">Selecciona un dispositivo para consultar su almacenamiento.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  } else if (!stats && !canSend) {
+    content = (
+      <Empty className="min-h-[150px] gap-2 !rounded-none !border-0 !p-0 text-base text-muted-foreground">
+        <EmptyHeader className="max-w-none gap-2">
+          <EmptyMedia className="mb-0"><HardDrive size={19} /></EmptyMedia>
+          <EmptyDescription className="text-base">
+            {selectedDevice.online ? 'Sin conexión en tiempo real para consultar el almacenamiento.' : 'El dispositivo está desconectado.'}
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  } else if (!stats && loading) {
+    content = <p className="py-8 text-center text-sm text-muted-foreground">Consultando almacenamiento…</p>;
+  } else if (!stats && error) {
+    content = (
+      <Empty className="min-h-[150px] gap-2 !rounded-none !border-0 !p-0 text-base text-muted-foreground">
+        <EmptyHeader className="max-w-none gap-2">
+          <EmptyMedia className="mb-0"><HardDrive size={19} /></EmptyMedia>
+          <EmptyDescription className="text-base">{error}</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  } else if (!stats) {
+    content = <p className="py-8 text-center text-sm text-muted-foreground">Sin datos de almacenamiento.</p>;
+  } else if (stats.available !== true) {
+    const primary = stats.error || stats.warning || 'La APK no pudo leer el almacenamiento.';
+    const notices = storageNotices(stats, { error, canSend, skip: primary });
+    content = (
+      <>
+        <Empty className="min-h-[150px] gap-2 !rounded-none !border-0 !p-0 text-base text-muted-foreground">
+          <EmptyHeader className="max-w-none gap-2">
+            <EmptyMedia className="mb-0"><HardDrive size={19} /></EmptyMedia>
+            <EmptyDescription className="text-base">{primary}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+        <StorageNotices notices={notices} />
+      </>
+    );
+  } else {
+    const breakdown = hasStorageBreakdown(stats) ? stats.breakdown : null;
+    const legacy = breakdown ? null : legacyStorageRows(stats);
+    const rows = breakdown ? breakdownStorageRows(stats, breakdown) : legacy?.rows ?? [];
+    const notices = storageNotices(stats, {
+      legacy: !breakdown,
+      legacyZero: legacy?.hasZero === true,
+      error,
+      canSend,
+    });
+    const indicators: string[] = [];
+    if (stats.from_cache === true) indicators.push('En caché');
+    if (stats.stale === true) indicators.push('Desactualizado');
+    if (stats.refreshing === true || refreshing) indicators.push('Actualizando…');
+    const computedLabel = typeof stats.computed_at === 'number' && stats.computed_at > 0
+      ? `Calculado ${formatRelativeTime(new Date(stats.computed_at).toISOString()).toLowerCase()}`
+      : null;
+    const percent = typeof stats.percent === 'number' && Number.isFinite(stats.percent)
+      ? Math.max(0, Math.min(100, stats.percent))
+      : 0;
+    const freeLabel = typeof stats.free === 'number' && Number.isFinite(stats.free) ? formatBytes(stats.free) : null;
+
+    content = (
+      <>
+        <div className="my-1 flex items-baseline justify-between gap-2">
+          <strong className="text-2xl font-semibold tracking-tight">{storageBytesLabel(stats.used)}</strong>
+          <span className="text-right text-sm text-muted-foreground">de {storageBytesLabel(stats.total)} utilizados</span>
+        </div>
+        <Progress className="[&_[data-slot=progress-track]]:h-full" value={percent} />
+        {(freeLabel != null || indicators.length > 0 || computedLabel != null) && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            {freeLabel != null && <span>Libre: {freeLabel}</span>}
+            {indicators.map((indicator) => (
+              <span key={indicator} className="rounded-full bg-muted px-2 py-0.5 font-medium text-muted-foreground">{indicator}</span>
+            ))}
+            {computedLabel != null && <span>{computedLabel}</span>}
+          </div>
+        )}
+        <div className="mt-[14px] flex flex-col gap-2">
+          {rows.map(({ label, value, icon: Icon, count }) => (
+            <span key={label} className="flex items-center gap-[7px] text-sm text-muted-foreground">
+              <Icon size={13} /> {label}
+              <b className="ml-auto text-sm font-medium text-foreground">
+                {value}
+                {count != null && <span className="ml-1 font-normal text-muted-foreground">· {count.toLocaleString('es-ES')}</span>}
+              </b>
+            </span>
+          ))}
+        </div>
+        <StorageNotices notices={notices} />
+      </>
+    );
+  }
+
   return (
     <Card className={cardClass}>
       <CardHeader className={cardHeaderClass}>
@@ -262,36 +438,22 @@ function OverviewStoragePanel({ selectedDevice, storage, onNavigate }: { selecte
           <CardTitle className="text-lg font-semibold tracking-tight text-foreground">Almacenamiento</CardTitle>
           <CardDescription className="mt-1 text-base text-muted-foreground">Datos reales de StatFs y MediaStore</CardDescription>
         </div>
-        <CardAction>
+        <CardAction className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Actualizar almacenamiento"
+            title="Actualizar"
+            disabled={!selectedDevice || !canSend || refreshing}
+            onClick={refresh}
+            className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <RefreshCw size={16} className={cn(refreshing && 'animate-spin')} />
+          </Button>
           <Button variant="ghost" size="icon" aria-label="Ver archivos" onClick={onNavigate} className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"><ArrowRight size={17} /></Button>
         </CardAction>
       </CardHeader>
-      <CardContent className={cardContentClass}>
-        {ready ? (
-          <>
-            <div className="my-1 flex items-baseline justify-between">
-              <strong className="text-2xl font-semibold tracking-tight">{formatBytes(storage!.used || 0)}</strong>
-              <span className="text-sm text-muted-foreground">de {formatBytes(storage!.total || 0)} utilizados</span>
-            </div>
-            <Progress className="[&_[data-slot=progress-track]]:h-full" value={Math.max(0, Math.min(100, storage!.percent || 0))} />
-            <div className="mt-[14px] flex flex-col gap-2">
-              {rows.map(({ label, value, icon: Icon }) => (
-                <span key={label} className="flex items-center gap-[7px] text-sm text-muted-foreground">
-                  <Icon size={13} /> {label}
-                  <b className="ml-auto text-sm font-medium text-foreground">{value == null ? '—' : formatBytes(value)}</b>
-                </span>
-              ))}
-            </div>
-          </>
-        ) : (
-          <Empty className="min-h-[150px] gap-2 !rounded-none !border-0 !p-0 text-base text-muted-foreground">
-            <EmptyHeader className="max-w-none gap-2">
-              <EmptyMedia className="mb-0"><HardDrive size={19} /></EmptyMedia>
-              <EmptyDescription className="text-base">{selectedDevice ? 'La APK no ha devuelto estadísticas reales de almacenamiento.' : 'Selecciona un dispositivo para consultar su almacenamiento.'}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        )}
-      </CardContent>
+      <CardContent className={cardContentClass}>{content}</CardContent>
     </Card>
   );
 }
@@ -306,6 +468,7 @@ export function OverviewSection() {
   const { openPairing } = useDashboardUI();
   const details = sectionDetails.overview;
   const facts = useDeviceFacts(selectedDevice?.id, selectedDevice?.online);
+  const storageAnalytics = useStorageAnalytics(selectedDevice?.id, selectedDevice?.online);
   const chart = (facts.usage?.daily || []).map((day) => ({
     day: new Date(`${day.date}T12:00:00`).toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', ''),
     minutes: day.minutes,
@@ -317,7 +480,7 @@ export function OverviewSection() {
 
       <Separator />
 
-      <OverviewStats selectedDevice={selectedDevice} settings={settings} devices={devices} storage={facts.storage} todayMinutes={facts.usage?.today_minutes} />
+      <OverviewStats selectedDevice={selectedDevice} settings={settings} devices={devices} storage={storageAnalytics.stats} todayMinutes={facts.usage?.today_minutes} />
 
       <div className="grid grid-cols-[minmax(0,1.43fr)_minmax(310px,0.9fr)] gap-3 max-[820px]:grid-cols-1">
         <WeeklyUsagePanel selectedDevice={selectedDevice} usage={facts.usage} chart={chart} canOpenSettings={facts.canSend} onOpenSettings={() => void facts.openUsageSettings()} />
@@ -332,7 +495,7 @@ export function OverviewSection() {
 
       <div className="grid grid-cols-[minmax(0,1.14fr)_minmax(300px,0.86fr)] gap-3 max-[820px]:grid-cols-1">
         <RoutinesPanel selectedDevice={selectedDevice} settings={settings} onNavigate={() => navigate(sectionDetails.time.path)} />
-        <OverviewStoragePanel selectedDevice={selectedDevice} storage={facts.storage} onNavigate={() => navigate(sectionDetails.storage.path)} />
+        <OverviewStoragePanel selectedDevice={selectedDevice} analytics={storageAnalytics} onNavigate={() => navigate(sectionDetails.storage.path)} />
       </div>
 
       <Item className="w-full gap-[7px] rounded-none border-0 bg-transparent p-0" size="xs">

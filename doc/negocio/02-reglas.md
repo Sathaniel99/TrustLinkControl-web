@@ -1,6 +1,6 @@
 # Reglas de negocio verificables del panel web
 
-> **Última verificación:** 2026-12-28
+> **Última verificación:** 2027-01-01
 
 ## Sesión y roles
 
@@ -24,7 +24,20 @@
 | `renameDevice` y `setMinor` solo actualizan el store si el servidor responde OK. | `src/store/devices.ts` |
 | La revocación del tutor usa `POST /api/devices/:id/revoke`. | `src/services/devices/devicesService.ts` |
 | Un dispositivo con más de 2 minutos sin señal se considera obsoleto y se bloquea el envío de comandos. | `src/pages/dashboard/hooks/useStaleDevice.ts` |
-| Se puede enviar un comando solo si el dispositivo está online y el WS está conectado (`canSend`). | `src/pages/dashboard/Device.tsx` |
+| Se puede enviar un comando solo si el dispositivo está online y el WS está conectado (`canSend`). | `src/pages/dashboard/Device.tsx`, `src/hooks/useStorageAnalytics.ts` |
+
+## Almacenamiento real (`storage.stats`)
+
+| Regla | Evidencia |
+|---|---|
+| La tarjeta de almacenamiento del panel principal (`OverviewStoragePanel`) y la tarjeta «Almacenamiento usado» de `OverviewStats` usan datos reales de `storage.stats` obtenidos por `useStorageAnalytics`; viven en el flujo `W-B04` y no son estado simulado ni llevan `MockDataBadge`. | `src/pages/dashboard/pages/OverviewSection.tsx`, `src/hooks/useStorageAnalytics.ts` |
+| El comando se envía por `deviceCommands.storageStats` → `deviceSocket.request` con `request_id` y `payload.force_refresh` booleano directo; el catálogo es `DEVICE_COMMANDS.storageStats` y los tipos `StorageStatsResponse`/`StorageBreakdown`. | `src/lib/endpoints.ts`, `src/services/device/commands.ts`, `src/types/device/storage.ts` |
+| La consulta automática usa `force_refresh:false` al montar/cambiar de dispositivo, al recuperar la conexión, cada 60 s con la pestaña visible y al volver a visible (`visibilitychange`); el botón «Actualizar» envía `force_refresh:true` y, si la APK responde `refreshing:true`, sondea cada 2,5 s con `force_refresh:false` hasta ver `computed_at` nuevo y `stale:false` o hasta 40 s. No existe evento `storage.updated`. | `src/hooks/useStorageAnalytics.ts`, `src/config/constants.ts` (`STORAGE_POLL_INTERVAL_MS`, `STORAGE_REQUEST_TIMEOUT_MS`, `STORAGE_REFRESH_POLL_MS`, `STORAGE_REFRESH_MAX_WAIT_MS`) |
+| Cada petición vence a los 14 s (`STORAGE_REQUEST_TIMEOUT_MS`); los errores de red/socket/suscripción/APK se muestran como texto y nunca se convierten en `0 B`; «Sin suscripción» se muestra como «No estás suscrito a ese dispositivo» y la desconexión como «El dispositivo está desconectado». | `src/hooks/useStorageAnalytics.ts` (`storageErrorMessage`), `src/services/realtime/deviceSocket.ts` |
+| Con `available:false` (StatFs fallido o error) no se pinta barra ni `0 B`: se muestra `error`/`warning`/genérico; si ya había estadísticas se conservan con un aviso «No se pudo actualizar: …». Con `available:true` y `query_available:false` se muestran `used`/`free`/`percent` de `StatFs` y el `warning`, con categorías `—`. | `src/pages/dashboard/pages/OverviewSection.tsx`, `src/hooks/useStorageAnalytics.ts` |
+| Una categoría con `available:false` nunca se muestra como `0 B`: imágenes/vídeos con `partial_media_access:true` muestran «Acceso parcial»; el resto, «Sin permiso» o `—`. `coverage:'partial'` muestra siempre aviso visible. `breakdown.other` no tiene `count` y no se inventa. | `src/pages/dashboard/pages/OverviewSection.tsx` (`breakdownStorageRows`, `storageNotices`), `src/types/device/storage.ts` |
+| Con APK legacy ≤ `10`/`3.3.0` (sin `breakdown`) se muestran Fotos/Vídeos/Audio/Otros con `*_bytes`; `media_available:false` pinta «Sin permiso», `other_bytes:-1` pinta `—`, se muestra «Actualiza la APK en el teléfono para ver documentos y APKs» y se advierte de que un `0 B` antiguo puede ser falta de permiso. | `src/pages/dashboard/pages/OverviewSection.tsx` (`legacyStorageRows`, `storageNotices`), `src/types/device/storage.ts` (`hasStorageBreakdown`) |
+| Las estadísticas de almacenamiento viven solo en memoria del hook; no se persisten en `localStorage`. La caché de 30 min/snapshot vive solo en la APK. | `src/hooks/useStorageAnalytics.ts`, `src/store/*` |
 
 ## Acceso administrativo auditado
 
