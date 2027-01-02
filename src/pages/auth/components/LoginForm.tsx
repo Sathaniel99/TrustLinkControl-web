@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, Eye, EyeIcon, EyeOff, EyeOffIcon, LockIcon } from 'lucide-react';
+import { AlertCircle, EyeIcon, EyeOffIcon, LockIcon } from 'lucide-react';
 import api from '@/services/http/client';
 import { useAuthStore } from '@/store/auth';
 import { Button } from '@/components/ui/button';

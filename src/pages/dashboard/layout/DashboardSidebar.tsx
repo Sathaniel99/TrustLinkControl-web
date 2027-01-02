@@ -49,14 +49,12 @@ export function DashboardSidebar({ deviceCount }: Props) {
   const { user } = useAuthStore();
   const selectedDevice = useSelectedDevice();
   const { state, isMobile, setOpenMobile } = useSidebar();
-  const familyName = user?.email || 'Mi familia';
   const collapsed = state === 'collapsed' && !isMobile;
   const hideText = collapsed ? 'hidden' : '';
   const hideFlex = collapsed ? 'hidden' : '';
   const centered = collapsed ? 'justify-center px-0' : '';
   const pathname = location.pathname;
   const isOverview = isCurrentPath(pathname, sectionDetails.overview.path);
-  const isProfile = isCurrentPath(pathname, sectionDetails.profile.path);
   const isDevices = pathname.startsWith('/dashboard/device/') || isCurrentPath(pathname, sectionDetails.devices.path);
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
   const isSectionActive = (id: DashboardSection) => id === 'devices' ? isDevices : isCurrentPath(pathname, sectionDetails[id].path);

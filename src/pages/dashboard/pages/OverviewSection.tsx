@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowRight, BatteryMedium, FileText, HardDrive, Image as ImageIcon, Info, MapPin, Music2, Package, RefreshCw, ShieldCheck, Smartphone, Video, type LucideIcon } from 'lucide-react';
+import { ArrowRight, BatteryMedium, FileText, HardDrive, Image as ImageIcon, Info, Music2, Package, RefreshCw, ShieldCheck, Smartphone, Video, type LucideIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { formatBytes } from '@/services/device/commands';
@@ -233,13 +233,11 @@ function FamilyDeviceButton({
 function FamilyDevicesPanel({
   devices,
   selectedId,
-  locationSharing,
   onSelect,
   onNavigate,
 }: {
   devices: DeviceData[];
   selectedId: string | null;
-  locationSharing: boolean;
   onSelect: (id: string) => void;
   onNavigate: () => void;
 }) {
@@ -537,7 +535,6 @@ export function OverviewSection() {
         <FamilyDevicesPanel
           devices={devices}
           selectedId={selectedId}
-          locationSharing={settings.locationSharing}
           onSelect={selectDevice}
           onNavigate={() => navigate(sectionDetails.devices.path)}
         />
