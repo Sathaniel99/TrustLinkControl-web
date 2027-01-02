@@ -24,6 +24,7 @@
   "registries": {
     "@hairline": "https://hairlineui.com/r/{name}.json",
     "@diceui": "https://diceui.com/r/{style}/{name}.json",
-    "@acme": "https://acme.com/r/{name}.json"
+    "@acme": "https://acme.com/r/{name}.json",
+    "@reui": "https://reui.io/r/{style}/{name}.json"
   }
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { AlertCircle, Eye, EyeIcon, EyeOff, EyeOffIcon, LockIcon } from 'lucide-react';
 import api from '@/services/http/client';
 import { useAuthStore } from '@/store/auth';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { DASHBOARD_SECTION_PATHS } from '@/app/route-paths';
 import { API_ENDPOINTS } from '@/lib/endpoints';
 import { notify, notifyFromError } from '@/lib/notifications';
+import { Field } from '@/components/ui/field';
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 
 type Props = {
   onSuccess?: () => void;
@@ -58,20 +60,40 @@ export function LoginForm({ onSuccess, onSwitchRegister, showRegisterLink = true
         </Alert>
       )}
 
-      <div className="space-y-2">
-        <Label htmlFor="login-email">Correo electrónico</Label>
+      <Field className="">
+        <Label htmlFor="login-email">Correo electrónico:</Label>
         <Input id="login-email" type="email" placeholder="nombre@correo.com" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" />
-      </div>
+      </Field>
 
-      <div className="space-y-2">
-        <Label htmlFor="login-password">Contraseña</Label>
-        <div className="relative">
-          <Input id="login-password" type={showPassword ? 'text' : 'password'} className="pr-10" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" />
-          <Button type="button" variant="ghost" size="icon" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} className="absolute right-0 top-0 text-muted-foreground hover:text-foreground">
-            {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-          </Button>
-        </div>
-      </div>
+      <Field className="">
+        <Field className='flex-row'>
+          <Label htmlFor="login-password">Contraseña:</Label>
+          <Button variant="link" size="xs" render={<Link to="/forgot-password" />} nativeButton={false} className="p-0 text-sm font-medium transition-all">Has olvidado tu contraseña?</Button>
+        </Field>
+        <InputGroup className='rounded border border-ring/30 pe-1'>
+          <InputGroupAddon>
+            <LockIcon className="text-muted-foreground size-4" />
+          </InputGroupAddon>
+          <InputGroupInput
+            type={showPassword ? "text" : "password"}
+            placeholder="Enter password"
+            className='rounded'
+            id="login-password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password"
+          />
+          <InputGroupButton
+            variant="ghost"
+            className={"h-7 w-7 border border-border rounded!"}
+            onClick={() => setShowPassword(!showPassword)}
+            aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+          >
+            {showPassword ? (
+              <EyeOffIcon className="text-muted-foreground size-4" />
+            ) : (
+              <EyeIcon className="text-muted-foreground size-4" />
+            )}
+          </InputGroupButton>
+        </InputGroup>
+      </Field>
 
       <Button type="submit" className="w-full gap-2" disabled={loading}>
         {loading ? <><Spinner /> Accediendo...</> : 'Iniciar sesión'}
