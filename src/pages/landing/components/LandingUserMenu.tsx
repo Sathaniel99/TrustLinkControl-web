@@ -12,6 +12,7 @@ import {
 import { useAuthStore } from '@/store/auth';
 import { terminateSession } from '@/services/auth/session';
 import { ROUTES } from '@/app/route-paths';
+import { Label } from '@/components/ui/label';
 
 export function LandingUserMenu() {
   const user = useAuthStore((state) => state.user);
@@ -28,7 +29,7 @@ export function LandingUserMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="Menú de usuario"
-        className="flex items-center gap-2 rounded border border-transparent hover:border-border hover:bg-muted/70 active:bg-muted/20 visited:bg-mauve-900 px-2 py-1.5 text-sm font-medium text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex items-center gap-1 rounded border border-transparent hover:border-border hover:bg-muted/70 active:bg-muted/20 visited:bg-mauve-900 px-2 py-1.5 text-sm font-medium text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/15 text-sm font-semibold text-foreground">
           {initial.toUpperCase()}
@@ -38,9 +39,9 @@ export function LandingUserMenu() {
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="font-normal">
-            <div className="flex flex-col space-y-1">
-              <p className="text-sm font-medium leading-none">{user?.display_name || 'Usuario'}</p>
-              <p className="text-xs leading-none text-muted-foreground">{user?.email}</p>
+            <div className="flex flex-col p-1">
+              <Label className="text-sm p-0! font-medium leading-none">{user?.display_name || 'Usuario'}</Label>
+              <Label className="text-xs p-0! leading-none text-muted-foreground">{user?.email}asd</Label>
             </div>
           </DropdownMenuLabel>
         </DropdownMenuGroup>

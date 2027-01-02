@@ -11,6 +11,7 @@ import { WebFilterStep } from "./steps/WebFilterStep"
 import { ActivityStep } from "./steps/ActivityStep"
 import { AlertsStep } from "./steps/AlertsStep"
 
+
 interface Step {
     title: string
     description: string
@@ -55,12 +56,14 @@ const steps: Step[] = [
     },
 ]
 
-export function ComoFunciona() {
-    const storySteps: ScrollStoryStep[] = steps.map((step) => ({
-        title: step.title,
-        body: step.description,
-        visual: step.visual,
-    }))
+const storySteps: ScrollStoryStep[] = steps.map((step) => ({
+    title: step.title,
+    body: step.description,
+    visual: step.visual,
+}))
+
+export function ComoFunciona({ handled }: { handled: () => void }) {
+
 
     return (
         <section className="relative overflow-hidden rounded-2xl border border-border bg-card">
@@ -92,7 +95,7 @@ export function ComoFunciona() {
                         cuestión de minutos tendrás todo funcionando.
                     </p>
 
-                    <Button className="mt-7 w-fit rounded-full" size="lg">
+                    <Button className="mt-7 w-fit rounded-full" size="lg" onClick={handled}>
                         Comenzar ahora
                         <ArrowRight className="size-4" />
                     </Button>
@@ -106,10 +109,10 @@ export function ComoFunciona() {
                 <div className="relative flex-4/6 min-w-0">
                     <div
                         className="
-              max-h-[24rem] sm:max-h-[28rem] lg:max-h-[36rem]
+              max-h-96 sm:max-h-112 lg:max-h-144
               overflow-y-auto overscroll-contain
               pr-2 pb-12
-              [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent]
+              scrollbar-thin [scrollbar-color:var(--border)_transparent]
               [&::-webkit-scrollbar]:w-1.5
               [&::-webkit-scrollbar-track]:bg-transparent
               [&::-webkit-scrollbar-thumb]:rounded-full

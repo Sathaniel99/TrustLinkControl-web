@@ -301,7 +301,7 @@ export function ThemeToggle({
           variant === "pill" ? "gap-2 pl-2.5 pr-3.5 text-[13px] font-medium" : "w-9"
         }`}
       >
-        <SunMoon dark={dark} reduced={motion} className={iconSize === 18 ? "size-[18px]" : "size-4"} />
+        <SunMoon dark={dark} reduced={motion} className={iconSize === 18 ? "size-4.5" : "size-4"} />
         {variant === "pill" && <TextMorph>{label}</TextMorph>}
       </Button>
     </div>

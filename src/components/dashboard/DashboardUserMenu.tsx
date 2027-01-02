@@ -19,6 +19,7 @@ import { API_ENDPOINTS } from "@/lib/endpoints";
 import { terminateSession } from "@/services/auth/session";
 import { sessionKeepAlive } from "@/services/auth/keepAlive";
 import { useAuthStore } from "@/store/auth";
+import { Field } from "../ui/field";
 
 export function DashboardUserMenu() {
   const navigate = useNavigate();
@@ -73,12 +74,19 @@ export function DashboardUserMenu() {
         </Avatar>
         <span className="hidden max-w-35 truncate min-[1121px]:inline">{user?.display_name || user?.email}</span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={8} className="min-w-52">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="truncate">{user?.display_name || 'Nombre de perfil'}</DropdownMenuLabel>
-          <DropdownMenuLabel className="font-normal text-muted-foreground">
-            {user?.email || 'Email'}
-          </DropdownMenuLabel>
+      <DropdownMenuContent align="end" className="min-w-52">
+        <DropdownMenuGroup className={"flex gap-2"}>
+          <Avatar className="size-8">
+            <AvatarFallback className="bg-primary/15 text-sm font-semibold text-foreground">
+              {initials.toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <Field className="flex-col flex-1 gap-0 pe-9">
+            <DropdownMenuLabel className="p-0 w-full text-start truncate text-[15px] m-0 text-accent-foreground font-bold">{user?.display_name || 'Nombre de perfil'}</DropdownMenuLabel>
+            <DropdownMenuLabel className="p-0 w-full text-start font-normal text-muted-foreground m-0">
+              {user?.email || 'Email'}
+            </DropdownMenuLabel>
+          </Field>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
 

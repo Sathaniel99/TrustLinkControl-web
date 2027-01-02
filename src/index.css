@@ -1,9 +1,9 @@
-@import "tailwindcss";
-@import "tw-animate-css";
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/geist-mono";
-@import "@fontsource-variable/outfit";
-@import "@fontsource-variable/space-grotesk";
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+@import '@fontsource-variable/outfit';
+@import '@fontsource-variable/space-grotesk';
 
 /* Modo oscuro por clase: <html class="dark"> (o cualquier ancestro). */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -58,24 +58,30 @@
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning: var(--warning);
+  --color-success-foreground: var(--success-foreground);
+  --color-success: var(--success);
+  --color-info-foreground: var(--info-foreground);
+  --color-info: var(--info);
   @keyframes ui-col-in {
-  from {
-    max-width: 0;
-    opacity: 0;
+    from {
+      max-width: 0;
+      opacity: 0;
     }
-  to {
-    max-width: 1em;
-    opacity: 1;
+    to {
+      max-width: 1em;
+      opacity: 1;
     }
   }
   @keyframes ui-col-out {
-  from {
-    max-width: 1em;
-    opacity: 1;
+    from {
+      max-width: 1em;
+      opacity: 1;
     }
-  to {
-    max-width: 0;
-    opacity: 0;
+    to {
+      max-width: 0;
+      opacity: 0;
     }
   }
 }
@@ -87,19 +93,46 @@
   --animate-aurora-wave: aurora-wave 20s ease-in-out infinite alternate;
   --container-2xl: 1400px;
 
-  @keyframes accordion-down { from { height: 0; } to { height: var(--radix-accordion-content-height); } }
-  @keyframes accordion-up { from { height: var(--radix-accordion-content-height); } to { height: 0; } }
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+    }
+  }
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+    to {
+      height: 0;
+    }
+  }
   @keyframes aurora-drift {
-    from { transform: translateX(-53%) rotate(-4deg) scaleX(.94); opacity: .16; }
-    to { transform: translateX(-46%) rotate(4deg) scaleX(1.06); opacity: .28; }
+    from {
+      transform: translateX(-53%) rotate(-4deg) scaleX(0.94);
+      opacity: 0.16;
+    }
+    to {
+      transform: translateX(-46%) rotate(4deg) scaleX(1.06);
+      opacity: 0.28;
+    }
   }
   @keyframes aurora-wave {
-    from { transform: translate(-5%, 0) rotate(-7deg) scaleY(.9); }
-    to { transform: translate(7%, 22px) rotate(8deg) scaleY(1.1); }
+    from {
+      transform: translate(-5%, 0) rotate(-7deg) scaleY(0.9);
+    }
+    to {
+      transform: translate(7%, 22px) rotate(8deg) scaleY(1.1);
+    }
   }
 }
 
-button, a { cursor: pointer !important; }
+button,
+a {
+  cursor: pointer !important;
+}
 
 /* =========================
    TEMA CLARO (default) - familiar, suave, azul/blanco/gris
@@ -107,9 +140,9 @@ button, a { cursor: pointer !important; }
 :root {
   color-scheme: light;
 
-  --font-app-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-app-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
-  --font-app-heading: "Outfit Variable", sans-serif;
+  --font-app-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-app-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, monospace;
+  --font-app-heading: 'Outfit Variable', sans-serif;
 
   --background: #edf3f9;
   --foreground: #1f3b5c;
@@ -161,12 +194,17 @@ button, a { cursor: pointer !important; }
 
   --success: #43b89c;
   --warning: #f6c86a;
+  --info: var(--color-blue-500);
+  --info-foreground: var(--color-blue-700);
+  --success-foreground: var(--color-emerald-700);
+  --warning-foreground: var(--color-amber-700);
 }
 
 /* =========================
    TEMA OSCURO - navy suave
    ========================= */
-.dark, :root[data-theme='dark'] {
+.dark,
+:root[data-theme='dark'] {
   color-scheme: dark;
   --background: #12243a;
   --foreground: #eef6ff;
@@ -214,7 +252,7 @@ button, a { cursor: pointer !important; }
 }
 
 /* Landing: misma paleta familiar, un poco más luminosa */
-.landing-page {
+/* .landing-page {
   --background: #eef5fb;
   --foreground: #1f3b5c;
   --card: #ffffff;
@@ -234,45 +272,84 @@ button, a { cursor: pointer !important; }
   --input: #f8fbfe;
   --ring: #7fb3e3;
   --panel-glow: #dceefb;
-}
-.landing-page :is(input[data-slot='input'], textarea[data-slot='textarea']) {
+} */
+/* .landing-page :is(input[data-slot='input'], textarea[data-slot='textarea']) {
   border-color: var(--border);
   background-color: var(--input);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent);
-}
-.landing-page :is(input[data-slot='input'], textarea[data-slot='textarea']):focus-visible { background-color: var(--card); }
+} */
+/* .landing-page :is(input[data-slot='input'], textarea[data-slot='textarea']):focus-visible { background-color: var(--card); }
 .landing-page [data-slot='card'] {
   border: 1px solid color-mix(in srgb, var(--border) 90%, white);
   box-shadow: 0 1px 2px rgba(15, 35, 60, 0.06);
-}
-:root[data-theme='dark'] .landing-page, .dark .landing-page {
-  --background: #12243a; --foreground: #eef6ff; --card: #1a3250; --card-foreground: #eef6ff;
-  --popover: #1a3250; --popover-foreground: #eef6ff; --primary: #7ec0f2; --primary-foreground: #0f2238; --primary-ink: #7ec0f2;
-  --secondary: #223e5d; --secondary-foreground: #eef6ff; --muted: #203a57; --muted-foreground: #a9bfd6;
-  --accent: #244467; --accent-foreground: #eef6ff; --border: #2b4a6a; --input: #223e5d; --ring: #7ec0f2; --panel-glow: #24517a;
-}
+} */
+/* :root[data-theme='dark'] .landing-page,
+.dark .landing-page {
+  --background: #12243a;
+  --foreground: #eef6ff;
+  --card: #1a3250;
+  --card-foreground: #eef6ff;
+  --popover: #1a3250;
+  --popover-foreground: #eef6ff;
+  --primary: #7ec0f2;
+  --primary-foreground: #0f2238;
+  --primary-ink: #7ec0f2;
+  --secondary: #223e5d;
+  --secondary-foreground: #eef6ff;
+  --muted: #203a57;
+  --muted-foreground: #a9bfd6;
+  --accent: #244467;
+  --accent-foreground: #eef6ff;
+  --border: #2b4a6a;
+  --input: #223e5d;
+  --ring: #7ec0f2;
+  --panel-glow: #24517a;
+} */
 
 /* Compat: tema claro explicito */
-:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='light'] {
+  color-scheme: light;
+}
 
-.theme { --font-app-sans: "Geist Variable", sans-serif; --font-app-heading: "Outfit Variable", sans-serif; }
+.theme {
+  --font-app-sans: 'Geist Variable', sans-serif;
+  --font-app-heading: 'Outfit Variable', sans-serif;
+}
 
-html, body, #app { min-height: 100%; }
-html { font-family: var(--font-app-sans); }
-body { margin: 0; font-family: var(--font-app-sans); font-size: 1rem; -webkit-font-smoothing: antialiased; background-color: var(--background); color: var(--foreground); }
-
-/* Foco siempre visible, incluso donde un componente Base UI lo había suprimido. */
-:where(a, button, input, select, textarea, summary, [role='button'], [role='tab'], [role='switch'], [tabindex]:not([tabindex='-1'])):focus-visible,
-:where(a, button, input, select, textarea, summary, [role='button'], [role='tab'], [role='switch'], [tabindex]:not([tabindex='-1'])).outline-none:focus-visible {
-  outline: 2px solid var(--ring) !important;
-  outline-offset: 2px !important;
+html,
+body,
+#app {
+  min-height: 100%;
+}
+html {
+  font-family: var(--font-app-sans);
+}
+body {
+  margin: 0;
+  font-family: var(--font-app-sans);
+  font-size: 1rem;
+  -webkit-font-smoothing: antialiased;
+  background-color: var(--background);
+  color: var(--foreground);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+.dark {
+  --destructive-foreground: var(--color-red-400);
+  --info: var(--color-blue-500);
+  --info-foreground: var(--color-blue-400);
+  --success: var(--color-emerald-500);
+  --success-foreground: var(--color-emerald-400);
+  --warning: var(--color-amber-500);
+  --warning-foreground: var(--color-amber-400);
 }

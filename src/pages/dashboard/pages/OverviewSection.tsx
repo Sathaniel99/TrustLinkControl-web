@@ -103,7 +103,7 @@ function WeeklyUsagePanel({ selectedDevice, usage, chart, canOpenSettings, onOpe
     <Card className={cardClass}>
       <CardHeader className={cardHeaderClass}>
         <div className="min-w-0">
-          <CardTitle className="text-lg font-semibold tracking-tight text-foreground">Uso de {name}</CardTitle>
+          <CardTitle className="text-lg font-semibold tracking-tight text-foreground">Uso de ( {name} )</CardTitle>
           <CardDescription className="mt-1 text-base text-muted-foreground">Tiempo de pantalla real de los últimos 7 días</CardDescription>
         </div>
         <DeviceSelector compact />
@@ -156,20 +156,76 @@ function FamilyDeviceButton({
       variant="ghost"
       type="button"
       onClick={onSelect}
-      className={cn('flex h-auto w-full cursor-pointer items-center gap-2.5 whitespace-normal rounded-none rounded-b-lg border-b border-border p-0 py-2.5 text-left font-normal last:border-b-0 hover:bg-muted/40', active && 'bg-[color-mix(in_srgb,var(--primary)_10%,transparent)]')}
+      className={cn(
+        'group relative flex h-auto w-full cursor-pointer items-center gap-3 whitespace-normal rounded-lg border border-transparent p-3 text-left font-normal transition-all duration-150',
+        'hover:border-border hover:bg-muted/50',
+        active &&
+        'border-primary/20 bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] hover:bg-[color-mix(in_srgb,var(--primary)_12%,transparent)]'
+      )}
     >
-      <span className="grid h-9 w-9 shrink-0 place-items-center text-[color:var(--primary)]">
+      {/* Icono con contenedor */}
+      <span
+        className={cn(
+          'grid h-10 w-10 shrink-0 place-items-center rounded-lg transition-colors',
+          active
+            ? 'bg-[color-mix(in_srgb,var(--primary)_15%,transparent)] text-[color:var(--primary)]'
+            : 'bg-muted text-muted-foreground group-hover:bg-muted/80 group-hover:text-foreground'
+        )}
+      >
         <Smartphone size={20} />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-1.25">
-        <strong className="truncate text-base font-semibold">{device.name || device.model || 'Dispositivo'}</strong>
-        <span className="flex items-center gap-1.25 text-sm text-muted-foreground">
-          <i className={cn('h-1.5 w-1.5 rounded-full', device.online ? 'bg-primary' : 'bg-muted-foreground')} />
-          {device.online ? 'En línea' : 'Desconectado'} · {formatRelativeTime(device.last_seen_at)}
+
+      {/* Nombre + estado */}
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex items-center gap-2">
+          <strong className="truncate text-sm font-semibold text-foreground">
+            {device.name || device.model || 'Dispositivo'}
+          </strong>
+          {active && (
+            <span className="inline-flex shrink-0 items-center rounded-full bg-[color-mix(in_srgb,var(--primary)_15%,transparent)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--primary)]">
+              Activo
+            </span>
+          )}
+        </span>
+
+        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="relative flex h-2 w-2">
+            {device.online && (
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
+            )}
+            <span
+              className={cn(
+                'relative inline-flex h-2 w-2 rounded-full',
+                device.online ? 'bg-primary' : 'bg-muted-foreground/60'
+              )}
+            />
+          </span>
+          <span className={cn(device.online && 'text-foreground/80')}>
+            {device.online ? 'En línea' : 'Desconectado'}
+          </span>
+          <span className="text-muted-foreground/40">·</span>
+          <span>{formatRelativeTime(device.last_seen_at)}</span>
         </span>
       </span>
-      <span className="flex items-center gap-1 text-base text-muted-foreground"><BatteryMedium size={15} /> {device.battery_level != null ? `${device.battery_level}%${device.charging ? ' (cargando)' : ''}` : '-'}</span>
-      {active && <span className="text-sm font-semibold text-primary">Activo</span>}
+
+      {/* Batería como chip semántico */}
+      <span
+        className={cn(
+          'flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium tabular-nums transition-colors',
+          device.battery_level == null
+            ? 'bg-muted text-muted-foreground'
+            : device.charging
+              ? 'bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-[color:var(--primary)]'
+              : device.battery_level <= 20
+                ? 'bg-destructive/10 text-destructive'
+                : 'bg-muted text-muted-foreground'
+        )}
+      >
+        <BatteryMedium size={14} />
+        {device.battery_level != null
+          ? `${device.battery_level}%${device.charging ? ' ⚡' : ''}`
+          : '—'}
+      </span>
     </Button>
   );
 }
@@ -188,8 +244,8 @@ function FamilyDevicesPanel({
   onNavigate: () => void;
 }) {
   return (
-    <Card className={cardClass}>
-      <CardHeader className={cardHeaderClass}>
+    <Card className={`gap-0 ${cardClass}`}>
+      <CardHeader className={`border-b border-border ${cardHeaderClass}`}>
         <div className="min-w-0">
           <CardTitle className="text-lg font-semibold tracking-tight text-foreground">Dispositivos de la familia</CardTitle>
           <CardDescription className="mt-1 text-base text-muted-foreground">Selecciona uno para actualizar el panel</CardDescription>
@@ -208,12 +264,6 @@ function FamilyDevicesPanel({
           />
         ))}
         {!devices.length && <p className="py-3 text-base text-muted-foreground">No hay dispositivos vinculados.</p>}
-        <div className="flex items-center gap-2 pt-3 text-sm text-muted-foreground">
-          <MapPin size={15} className="text-chart-2" />
-          <span>Ubicación {locationSharing ? 'compartida' : 'privada'}</span>
-          <MockDataBadge compact className="ml-1" />
-          <span className="ml-auto text-primary">{locationSharing ? 'Activa' : 'Configurable'}</span>
-        </div>
       </CardContent>
     </Card>
   );

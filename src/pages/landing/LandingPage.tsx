@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Bell, MapPin, ShieldCheck, Smartphone, Timer, Users } from 'lucide-react';
 import { useThemeStore } from '@/store/theme';
 import { ROUTES } from '@/app/route-paths';
@@ -55,8 +55,6 @@ export default function LandingPage() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [registerOpen, setRegisterOpen] = useState(false);
 
-
-
   const HUBS = [
     // --- Originales ---
     { label: "NYC", lat: 40.71, lon: -74.01 },
@@ -89,10 +87,13 @@ export default function LandingPage() {
     { label: "MOW", lat: 55.76, lon: 37.62 },   // Moscú 🇷🇺
   ];
 
+  const navigate = useNavigate();
+
   return (
     <ScrollSpy className="landing-page min-h-svh bg-border dark:bg-background text-foreground flex flex-col">
 
       <Header setRegisterOpen={setRegisterOpen} setLoginOpen={setLoginOpen} />
+
 
       <ScrollSpyViewport className='block'>
 
@@ -111,11 +112,11 @@ export default function LandingPage() {
 
               <div className="mt-8 flex flex-wrap gap-3">
                 {isAuthed ? (
-                  <Button size="lg" render={<Link to="/dashboard" />} nativeButton={false}>
+                  <Button size="lg" className="rounded-2xl" render={<Link to="/dashboard" />} nativeButton={false}>
                     Abrir panel
                   </Button>
                 ) : (
-                  <Button size="lg" onClick={() => setRegisterOpen(true)}>
+                  <Button size="lg" className="rounded-2xl" onClick={() => setRegisterOpen(true)}>
                     Crear cuenta
                   </Button>
                 )}
@@ -188,7 +189,7 @@ export default function LandingPage() {
           </ScrollSpySection>
 
           <ScrollSpySection value="como-funciona" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-            <ComoFunciona />
+            <ComoFunciona handled={() => isAuthed ? navigate("/dashboard") : setLoginOpen(true)} />
           </ScrollSpySection>
 
           <Contact />
