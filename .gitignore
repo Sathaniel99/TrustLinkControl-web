@@ -13,7 +13,8 @@ out/
 # Variables de entorno (se conserva la plantilla)
 .env
 .env.*
-!.env.example
+!.env.example3
+opencode.json
 
 # Logs
 logs/
